@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Play in Godot 4.8",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "C:\\Users\\yt\\OneDrive\\바탕 화면\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64\\Godot_v4.8-stable_mono_win64_console.exe",
+      "args": [
+        "--path",
+        "${workspaceFolder}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false
+    }
+  ]
+}

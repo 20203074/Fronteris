@@ -1,0 +1,75 @@
+# =============================================================================
+# Godot 4 + .NET (C#)
+# =============================================================================
+.godot/
+.import/
+.mono/
+data_*/
+mono_crash.*.json
+*.translation
+
+# Export credentials / local export artifacts
+# (Keep export_presets.cfg tracked if shared; uncomment below if it holds local secrets)
+# export_presets.cfg
+*export_credentials.cfg
+
+# Note: Keep *.import files tracked! Godot stores texture/model import settings in them.
+
+# =============================================================================
+# .NET / C# Build Artifacts
+# =============================================================================
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.csproj.user
+*.csproj.old
+TestResults/
+*.nupkg
+
+# =============================================================================
+# Art Source Backups & Temp Files (art_src/)
+# =============================================================================
+# Blender
+*.blend1
+*.blend2
+*.blend@
+*.blend~
+
+# Krita
+*.kra~
+*.kra-autosave.kra
+.~*.kra
+*.ora~
+
+# Pixelorama
+*.pxo~
+*.bak
+
+# =============================================================================
+# IDEs & Editors
+# =============================================================================
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+# VS Code (keep shared Godot C# debug/task configs tracked)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# =============================================================================
+# OS Files
+# =============================================================================
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*

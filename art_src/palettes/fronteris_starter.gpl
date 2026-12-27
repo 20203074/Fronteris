@@ -1,0 +1,28 @@
+GIMP Palette
+Name: Fronteris Starter
+Columns: 6
+# Shared palette for Krita & Pixelorama (smoke test & starter colors)
+ 24  22  34	ink
+ 68  72  86	stone_dark
+108 114 128	stone_mid
+152 158 170	stone_light
+188 194 202	stone_hi
+ 52  92  62	moss_dark
+ 88 142  82	moss_mid
+138 186 102	moss_light
+ 82  50  38	wood_dark
+128  78  52	wood_mid
+172 114  72	wood_light
+124 152 176	skin_shadow
+164 196 214	skin_mid
+206 232 242	skin_hi
+132  36  46	red_dark
+196  58  64	red_mid
+236 102  92	red_hi
+168 122  46	gold_dark
+228 184  82	gold_mid
+252 230 146	gold_hi
+ 36  44  74	navy_dark
+ 58  72 114	navy_mid
+104 224 216	spirit_cyan
+242 236 222	white_warm
