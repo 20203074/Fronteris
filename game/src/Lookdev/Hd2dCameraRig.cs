@@ -30,6 +30,12 @@ public partial class Hd2dCameraRig : Node3D
     public float CurrentFarDistance { get; private set; }
 
     private CameraAttributesPractical? _runtimeAttributes;
+    private float _shakeIntensity;
+    private float _shakeRemaining;
+    private float _shakeDuration = 0.14f;
+    private float _shakeStepTimer;
+    private Vector3 _currentShakeOffset;
+    private int _shakeTick;
 
     public override void _Ready()
     {
@@ -83,7 +89,47 @@ public partial class Hd2dCameraRig : Node3D
         float t = 1.0f - Mathf.Exp(-FollowSharpness * (float)delta);
         GlobalPosition = GlobalPosition.Lerp(desiredRigPos, t);
 
+        UpdateCameraShake((float)delta);
         UpdateAutoFocusDepth();
+    }
+
+    public void AddShake(float intensity, float duration = 0.14f)
+    {
+        _shakeIntensity = Mathf.Max(_shakeIntensity, intensity);
+        _shakeDuration = Mathf.Max(0.05f, duration);
+        _shakeRemaining = Mathf.Max(_shakeRemaining, _shakeDuration);
+        _shakeStepTimer = 0.0f;
+    }
+
+    private void UpdateCameraShake(float dt)
+    {
+        if (Camera == null) return;
+
+        if (_shakeRemaining <= 0.0f)
+        {
+            if (_currentShakeOffset.LengthSquared() > 0.00001f)
+            {
+                _currentShakeOffset = Vector3.Zero;
+                Camera.Position = Vector3.Zero;
+            }
+            _shakeIntensity = 0.0f;
+            return;
+        }
+
+        _shakeRemaining = Mathf.Max(0.0f, _shakeRemaining - dt);
+        _shakeStepTimer -= dt;
+        if (_shakeStepTimer <= 0.0f)
+        {
+            // Stepped micro-shake (~24Hz) so pixel art feels punchy instead of jittery noise
+            _shakeStepTimer = 0.038f;
+            _shakeTick++;
+            float decay = _shakeRemaining / _shakeDuration;
+            float amp = _shakeIntensity * decay;
+            float sx = ((_shakeTick % 2 == 0) ? 1.0f : -1.0f) * amp;
+            float sy = (((_shakeTick / 2) % 2 == 0) ? 0.65f : -0.65f) * amp;
+            _currentShakeOffset = new Vector3(sx, sy, 0.0f);
+            Camera.Position = _currentShakeOffset;
+        }
     }
 
     public void SnapToTarget()

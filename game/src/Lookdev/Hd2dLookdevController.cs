@@ -1,6 +1,9 @@
 #nullable enable
 using Godot;
 using System.Collections.Generic;
+using Fronteris.Classes;
+using Fronteris.Skills;
+using Fronteris.UI;
 
 namespace Fronteris.Lookdev;
 
@@ -20,12 +23,35 @@ public partial class Hd2dLookdevController : Node3D
     [Export] public Node3D? StreetLanternsRoot { get; set; }
     [Export] public Label? HudLabel { get; set; }
 
+    [ExportGroup("Skill System References")]
+    [Export] public Hd2dSkillCaster? SkillCaster { get; set; }
+    [Export] public SkillTreeOverlay? SkillOverlay { get; set; }
+    [Export] public Label? SlotQLabel { get; set; }
+    [Export] public Label? SlotELabel { get; set; }
+    [Export] public Label? SlotRLabel { get; set; }
+    [Export] public Button? OpenTreeButton { get; set; }
+
+    [ExportGroup("Class Switcher Buttons")]
+    [Export] public Button? ClassPaladinButton { get; set; }
+    [Export] public Button? ClassPriestButton { get; set; }
+    [Export] public Button? ClassArcherButton { get; set; }
+    [Export] public Button? ClassFireButton { get; set; }
+    [Export] public Button? ClassRogueButton { get; set; }
+
     public LightingPreset CurrentPreset { get; private set; } = LightingPreset.GoldenHour;
+    public int ActiveClassIndex { get; private set; }
+    public CharacterClassData ActiveClass => CharacterClassCatalog.GetByIndex(ActiveClassIndex);
+
+    public SkillTreeData? SkillTree { get; private set; }
+    public SkillBuildState? SkillState { get; private set; }
+    public SkillTreeEvaluator? SkillEvaluator { get; private set; }
+    public CompiledSkillLoadout? CurrentLoadout { get; private set; }
 
     private Environment? _runtimeEnv;
     private ProceduralSkyMaterial? _runtimeSkyMat;
     private readonly List<OmniLight3D> _streetLanterns = new();
     private readonly List<float> _baseStreetLanternEnergies = new();
+    private Button?[] _classButtons = System.Array.Empty<Button?>();
 
     public override void _Ready()
     {
@@ -50,18 +76,170 @@ public partial class Hd2dLookdevController : Node3D
             CollectOmniLights(StreetLanternsRoot);
         }
 
+        WireClassButtons();
+        InitializeSkillSystem();
+        SelectCharacterClass(0, flash: false);
         ApplyLightingPreset(LightingPreset.GoldenHour);
         UpdateHudText();
+        UpdateSkillBarHud();
+    }
+
+    private void WireClassButtons()
+    {
+        _classButtons = new[]
+        {
+            ClassPaladinButton,
+            ClassPriestButton,
+            ClassArcherButton,
+            ClassFireButton,
+            ClassRogueButton,
+        };
+
+        for (int i = 0; i < _classButtons.Length; i++)
+        {
+            int idx = i;
+            Button? btn = _classButtons[i];
+            if (btn != null)
+            {
+                btn.Pressed += () => SelectCharacterClass(idx);
+            }
+        }
+    }
+
+    public void SelectCharacterClass(int index, bool flash = true)
+    {
+        int count = CharacterClassCatalog.All.Count;
+        ActiveClassIndex = ((index % count) + count) % count;
+        CharacterClassData cls = CharacterClassCatalog.GetByIndex(ActiveClassIndex);
+
+        Player?.ApplyCharacterClass(cls, flash);
+        SkillOverlay?.SetActiveCharacterClass(cls.DisplayName, cls.Subtitle, cls.AccentColor);
+        UpdateClassButtonHighlights();
+        UpdateHudText();
+    }
+
+    public void CycleCharacterClass()
+    {
+        SelectCharacterClass(ActiveClassIndex + 1);
+    }
+
+    private void UpdateClassButtonHighlights()
+    {
+        for (int i = 0; i < _classButtons.Length; i++)
+        {
+            Button? btn = _classButtons[i];
+            if (btn == null) continue;
+            CharacterClassData cls = CharacterClassCatalog.GetByIndex(i);
+            btn.Modulate = i == ActiveClassIndex
+                ? cls.AccentColor.Lightened(0.28f)
+                : new Color(0.76f, 0.78f, 0.86f, 0.82f);
+        }
+    }
+
+    private void InitializeSkillSystem()
+    {
+        SkillTree = StarterSkillTreeFactory.CreateStarterTree();
+        SkillState = new SkillBuildState(SkillTree);
+        SkillEvaluator = new SkillTreeEvaluator(SkillTree, SkillState);
+
+        // Preset 1 (default): Base Q/E/R unlocked (3 SP spent, 12 SP remaining)
+        SkillState.SwitchPreset(0);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.AtkWhirlwindId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobDashId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.DefAegisId);
+
+        // Preset 2: Evolution B (Eclipse Crescent Wave) + Multi-Projectile (3-way fan)
+        SkillState.SwitchPreset(1);
+        for (int i = 0; i < 3; i++) SkillEvaluator.TryAllocate(StarterSkillTreeFactory.AtkWhirlwindId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.AtkEvoCrescentId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobDashId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobHasteId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobMultiProjId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobMultiProjId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.DefAegisId);
+
+        // Preset 3: Evolution A (Crimson Vortex 5-hit + Heal) + Cyclone Dash + Counter Slash
+        SkillState.SwitchPreset(2);
+        for (int i = 0; i < 3; i++) SkillEvaluator.TryAllocate(StarterSkillTreeFactory.AtkWhirlwindId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.AtkEvoCrimsonId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobDashId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobDashId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobHasteId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.MobHasteId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.BridgeCycloneDashId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.DefAegisId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.DefAegisId);
+        SkillEvaluator.TryAllocate(StarterSkillTreeFactory.BridgeCounterSlashId);
+
+        SkillState.SwitchPreset(0);
+
+        if (SkillOverlay != null)
+        {
+            SkillOverlay.Initialize(SkillTree, SkillState, SkillEvaluator);
+            SkillOverlay.Visible = false;
+            SkillOverlay.BuildChanged += OnSkillBuildChanged;
+            SkillOverlay.OverlayVisibilityChanged += OnSkillOverlayVisibilityChanged;
+        }
+
+        if (OpenTreeButton != null)
+        {
+            OpenTreeButton.Pressed += () => SkillOverlay?.ToggleOpen();
+        }
+
+        RecompileSkills();
+    }
+
+    private void OnSkillBuildChanged()
+    {
+        RecompileSkills();
+    }
+
+    private void OnSkillOverlayVisibilityChanged(bool isOpen)
+    {
+        if (Player != null)
+        {
+            Player.InputLocked = isOpen;
+        }
+        if (SkillCaster != null)
+        {
+            SkillCaster.InputLocked = isOpen;
+        }
+    }
+
+    private void RecompileSkills()
+    {
+        if (SkillTree == null || SkillState == null)
+        {
+            return;
+        }
+
+        CurrentLoadout = SkillCompiler.Compile(SkillTree, SkillState);
+        SkillCaster?.SetLoadout(CurrentLoadout);
+        UpdateSkillBarHud();
     }
 
     public override void _Process(double delta)
     {
         UpdateHudText();
+        UpdateSkillBarHud();
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is not InputEventKey key || !key.Pressed || key.Echo)
+        {
+            return;
+        }
+
+        if (key.Keycode == Key.K)
+        {
+            SkillOverlay?.ToggleOpen();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        // Ignore lookdev field hotkeys while Skill Tree overlay is open
+        if (SkillOverlay?.IsOpen == true)
         {
             return;
         }
@@ -107,6 +285,37 @@ public partial class Hd2dLookdevController : Node3D
 
             case Key.L:
                 Player?.ToggleLantern();
+                GetViewport().SetInputAsHandled();
+                break;
+
+            // Live 5-class switcher: Tab cycles, 6/7/8/9/0 direct select
+            case Key.Tab:
+                CycleCharacterClass();
+                GetViewport().SetInputAsHandled();
+                break;
+
+            case Key.Key6:
+                SelectCharacterClass(0);
+                GetViewport().SetInputAsHandled();
+                break;
+
+            case Key.Key7:
+                SelectCharacterClass(1);
+                GetViewport().SetInputAsHandled();
+                break;
+
+            case Key.Key8:
+                SelectCharacterClass(2);
+                GetViewport().SetInputAsHandled();
+                break;
+
+            case Key.Key9:
+                SelectCharacterClass(3);
+                GetViewport().SetInputAsHandled();
+                break;
+
+            case Key.Key0:
+                SelectCharacterClass(4);
                 GetViewport().SetInputAsHandled();
                 break;
         }
@@ -245,9 +454,49 @@ public partial class Hd2dLookdevController : Node3D
         string lanternState = (Player?.LanternEnabled ?? false) ? "ON" : "OFF";
 
         HudLabel.Text =
-            $"Fronteris HD-2D Lookdev | FPS: {fps:F0} | 시간대: {presetName}\n" +
-            $"자동 초점 거리 (Depth): {depth:F2}m (선명 구간 {nearDist:F1}m ~ {farDist:F1}m) | 위치: ({pPos.X:F1}, {pPos.Y:F1}, {pPos.Z:F1})\n" +
-            $"[1] DoF: {dofState}   [2] Glow: {glowState}   [3] SSAO: {ssaoState}   [4] Fog: {fogState}   [5] 프리셋 전환   [L] 등불: {lanternState}\n" +
-            $"조작: WASD / 방향키 이동  |  Shift 달리기  |  Space 점프";
+            $"Fronteris HD-2D | 직업: {ActiveClass.FullLabel} | FPS: {fps:F0} | {presetName}\n" +
+            $"자동 초점 거리 (Depth): {depth:F2}m ({nearDist:F1}m ~ {farDist:F1}m) | 위치: ({pPos.X:F1}, {pPos.Y:F1}, {pPos.Z:F1})\n" +
+            $"[1] DoF: {dofState}  [2] Glow: {glowState}  [3] SSAO: {ssaoState}  [4] Fog: {fogState}  [5] 프리셋  [L] 등불: {lanternState}\n" +
+            $"WASD 이동 | Shift 달리기 | Space 점프 | Q/E/R 스킬 | K 스킬트리 | Tab·6~0 직업전환";
+    }
+
+    private void UpdateSkillBarHud()
+    {
+        if (CurrentLoadout == null)
+        {
+            return;
+        }
+
+        UpdateSingleSlotLabel(SlotQLabel, SkillSlot.ActiveQ, CurrentLoadout.ActiveQ);
+        UpdateSingleSlotLabel(SlotELabel, SkillSlot.ActiveE, CurrentLoadout.ActiveE);
+        UpdateSingleSlotLabel(SlotRLabel, SkillSlot.ActiveR, CurrentLoadout.ActiveR);
+
+        if (OpenTreeButton != null && SkillState != null)
+        {
+            OpenTreeButton.Text = $"[K] 스킬 트리\nSP: {SkillState.RemainingSp} (프리셋 {SkillState.ActivePresetIndex + 1})";
+        }
+    }
+
+    private void UpdateSingleSlotLabel(Label? label, SkillSlot slot, CompiledSkillSpec spec)
+    {
+        if (label == null) return;
+
+        string keyName = SkillDisplayText.SlotName(slot);
+        if (!spec.IsUnlocked)
+        {
+            label.Text = $"[{keyName}] {spec.DisplayName}\n(미습득 — K키로 투자)";
+            label.Modulate = new Color(0.62f, 0.64f, 0.72f, 0.85f);
+            return;
+        }
+
+        float remCd = SkillCaster?.GetRemainingCooldown(slot) ?? 0.0f;
+        string status = remCd > 0.05f ? $"쿨타임 {remCd:F1}s" : $"준비 ({spec.Cooldown:F1}s)";
+        string tags = SkillDisplayText.FormatTagSummary(spec.EffectiveTags);
+        string projNote = spec.ProjectileCount > 1 ? $" · {spec.ProjectileCount}발" : string.Empty;
+
+        label.Text = $"[{keyName}] {spec.DisplayName} Lv.{spec.Level}{projNote}\n{tags} | {status}";
+        label.Modulate = remCd > 0.05f
+            ? new Color(0.70f, 0.72f, 0.80f, 0.90f)
+            : new Color(1.0f, 0.96f, 0.86f, 1.0f);
     }
 }
