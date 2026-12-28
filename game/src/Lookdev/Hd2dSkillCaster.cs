@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Fronteris.Classes;
 using Fronteris.Skills;
 using Godot;
 
@@ -8,6 +9,11 @@ namespace Fronteris.Lookdev;
 
 public partial class Hd2dSkillCaster : Node3D
 {
+    public const float BasicAttackCooldown = 0.35f;
+    public const int BasicAttackDamage = 55;
+    public const int BasicCombo2Damage = 70;
+    public const float SkillWindupDelay = Hd2dPixelCharacterRig.WindupDuration; // 0.08s windup for PartRig/Legacy fallback
+
     public event Action<SkillSlot, CompiledSkillSpec>? SkillCast;
 
     [Export] public Hd2dPlayerController? Player { get; set; }
@@ -17,6 +23,12 @@ public partial class Hd2dSkillCaster : Node3D
 
     public bool InputLocked { get; set; }
     public CompiledSkillLoadout? Loadout { get; private set; }
+    public float BasicAttackCooldownRemaining => Mathf.Max(0.0f, _basicCooldownRemaining);
+
+    /// <summary>Diagnostics for automated verification of FullSheetAnims hitFrame synchronization.</summary>
+    public int HitFrameEventsHandled { get; private set; }
+    public string LastHitFrameEventTag { get; private set; } = string.Empty;
+    public int LastAfterimageUsedAtlas { get; private set; }
 
     private readonly Dictionary<SkillSlot, float> _cooldownRemaining = new()
     {
@@ -33,10 +45,19 @@ public partial class Hd2dSkillCaster : Node3D
     private Texture2D? _texCrescentWave;
     private Texture2D? _texAegisBarrier;
     private Texture2D? _texHitSpark;
+    private Texture2D? _texBasicProj;
     private Shader? _solidTintShader;
     private Font? _popupFont;
 
+    private float _basicCooldownRemaining;
     private float _hitstopRemaining;
+
+    // Pending FullSheetAnims hitFrames contexts
+    private CharacterClassData? _pendingBasicClass;
+    private CompiledSkillSpec? _pendingSkillQSpec;
+    private int _pendingSkillQHitIndex;
+    private CompiledSkillSpec? _pendingSkillRSpec;
+    private bool _pendingSkillRFired;
 
     private sealed class ActiveProjectile
     {
@@ -47,7 +68,11 @@ public partial class Hd2dSkillCaster : Node3D
         public float FrameTimer { get; set; }
         public int Damage { get; init; }
         public float HitRadius { get; init; }
+        public bool Piercing { get; init; }
+        public float HitstopSeconds { get; init; }
+        public float ShakeIntensity { get; init; }
         public Color AccentColor { get; init; }
+        public int FixedRow { get; init; }
         public HashSet<ulong> HitTargetIds { get; } = new();
     }
 
@@ -73,6 +98,7 @@ public partial class Hd2dSkillCaster : Node3D
         _texCrescentWave = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_crescent_wave.png");
         _texAegisBarrier = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_aegis_barrier.png");
         _texHitSpark = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_hit_spark.png");
+        _texBasicProj = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_basic_proj.png");
         _solidTintShader = ResourceLoader.Load<Shader>("res://assets/shaders/sprite_solid_tint.gdshader");
 
         _popupFont = new SystemFont
@@ -80,6 +106,72 @@ public partial class Hd2dSkillCaster : Node3D
             FontNames = new[] { "Malgun Gothic", "NanumGothic", "Noto Sans KR", "Sans-Serif" },
             FontWeight = 700,
         };
+
+        if (Player != null)
+        {
+            Player.OnAnimHitFrame += HandlePlayerAnimHitFrame;
+            Player.OnAnimStarted += HandlePlayerAnimStarted;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (Player != null)
+        {
+            Player.OnAnimHitFrame -= HandlePlayerAnimHitFrame;
+            Player.OnAnimStarted -= HandlePlayerAnimStarted;
+        }
+    }
+
+    private void HandlePlayerAnimStarted(string animName)
+    {
+        if (Player == null) return;
+        if (string.Equals(animName, CharacterAnimKeys.Attack2, StringComparison.OrdinalIgnoreCase))
+        {
+            _pendingBasicClass = Player.CurrentClass;
+            _basicCooldownRemaining = BasicAttackCooldown;
+            // Fallback timer only if attack_2 exists without hitFrames
+            if (!Player.HasFullSheetAnimWithHitFrames(CharacterAnimKeys.Attack2))
+            {
+                CharacterClassData cls = Player.CurrentClass;
+                Tween windup = CreateTween();
+                windup.TweenInterval(SkillWindupDelay);
+                windup.TweenCallback(Callable.From(() => ExecuteBasicAttackImpact(cls, isComboSecondHit: true)));
+            }
+        }
+    }
+
+    private void HandlePlayerAnimHitFrame(string animName, int frame)
+    {
+        if (Player == null || !Player.UsingFullSheetAnims) return;
+
+        HitFrameEventsHandled++;
+        LastHitFrameEventTag = $"{animName}@{frame}";
+
+        if (string.Equals(animName, CharacterAnimKeys.Attack1, StringComparison.OrdinalIgnoreCase))
+        {
+            ExecuteBasicAttackImpact(_pendingBasicClass ?? Player.CurrentClass, isComboSecondHit: false, hitstopSec: 0.045f);
+            return;
+        }
+
+        if (string.Equals(animName, CharacterAnimKeys.Attack2, StringComparison.OrdinalIgnoreCase))
+        {
+            ExecuteBasicAttackImpact(_pendingBasicClass ?? Player.CurrentClass, isComboSecondHit: true, hitstopSec: 0.045f);
+            return;
+        }
+
+        if (string.Equals(animName, CharacterAnimKeys.SkillQ, StringComparison.OrdinalIgnoreCase) && _pendingSkillQSpec != null)
+        {
+            ExecuteSkillQSingleHitFrame(_pendingSkillQSpec, _pendingSkillQHitIndex);
+            _pendingSkillQHitIndex++;
+            return;
+        }
+
+        if (string.Equals(animName, CharacterAnimKeys.SkillR, StringComparison.OrdinalIgnoreCase) && _pendingSkillRSpec != null && !_pendingSkillRFired)
+        {
+            _pendingSkillRFired = true;
+            ExecuteAegisImpact(_pendingSkillRSpec);
+        }
     }
 
     public void SetLoadout(CompiledSkillLoadout loadout)
@@ -103,17 +195,36 @@ public partial class Hd2dSkillCaster : Node3D
         _cooldownRemaining[SkillSlot.ActiveQ] = 0.0f;
         _cooldownRemaining[SkillSlot.ActiveE] = 0.0f;
         _cooldownRemaining[SkillSlot.ActiveR] = 0.0f;
+        _basicCooldownRemaining = 0.0f;
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (InputLocked || @event is not InputEventKey key || !key.Pressed || key.Echo)
+        if (InputLocked)
+        {
+            return;
+        }
+
+        // Left mouse click in world (UI buttons consume clicks before _UnhandledInput!) -> Basic weapon attack
+        if (@event is InputEventMouseButton mb && mb.ButtonIndex == MouseButton.Left && mb.Pressed)
+        {
+            if (TryBasicAttack())
+            {
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+
+        if (@event is not InputEventKey key || !key.Pressed || key.Echo)
         {
             return;
         }
 
         switch (key.Keycode)
         {
+            case Key.J:
+                if (TryBasicAttack()) GetViewport().SetInputAsHandled();
+                break;
             case Key.Q:
                 if (TryCast(SkillSlot.ActiveQ)) GetViewport().SetInputAsHandled();
                 break;
@@ -130,7 +241,11 @@ public partial class Hd2dSkillCaster : Node3D
     {
         float dt = (float)delta;
 
-        // Always tick cooldowns so nothing ever freezes permanently
+        if (_basicCooldownRemaining > 0.0f)
+        {
+            _basicCooldownRemaining = Mathf.Max(0.0f, _basicCooldownRemaining - dt);
+        }
+
         SkillSlot[] slots = { SkillSlot.ActiveQ, SkillSlot.ActiveE, SkillSlot.ActiveR };
         foreach (SkillSlot slot in slots)
         {
@@ -140,7 +255,6 @@ public partial class Hd2dSkillCaster : Node3D
             }
         }
 
-        // Safe brief hitstop pause on projectiles & flipbooks (strictly bounded countdown)
         if (_hitstopRemaining > 0.0f)
         {
             _hitstopRemaining = Mathf.Max(0.0f, _hitstopRemaining - dt);
@@ -149,6 +263,151 @@ public partial class Hd2dSkillCaster : Node3D
 
         UpdateProjectiles(dt);
         UpdateFlipbooks(dt);
+    }
+
+    /// <summary>
+    /// Class-specific basic weapon attack (J / Left Click):
+    /// - FullSheetAnims: triggers attack_1, allows 2-hit attack_1 -> attack_2 combo buffering during final 3 frames,
+    ///   and fires impact/projectile strictly on OnAnimHitFrame events!
+    /// - PartRig / LegacySheet: existing 0.08s windup synchronization preserved 100%.
+    /// </summary>
+    public bool TryBasicAttack()
+    {
+        if (Player == null) return false;
+
+        CharacterClassData cls = Player.CurrentClass;
+
+        if (Player.UsingFullSheetAnims)
+        {
+            // Allow buffering attack_2 during final 3 frames of attack_1 even if cooldown hasn't fully expired
+            bool inComboWindow = Player.IsInFullSheetAttack1ComboWindow();
+            if (!inComboWindow && _basicCooldownRemaining > 0.001f)
+            {
+                return false;
+            }
+
+            _pendingBasicClass = cls;
+            BasicAttackRequestResult res = Player.RequestFullSheetBasicAttack();
+            if (res == BasicAttackRequestResult.Ignored)
+            {
+                return false;
+            }
+            if (res == BasicAttackRequestResult.BufferedCombo)
+            {
+                return true;
+            }
+
+            _basicCooldownRemaining = BasicAttackCooldown;
+            // If attack_1 has hitFrames, HandlePlayerAnimHitFrame fires the impact on exact frame; otherwise fallback 0.08s
+            if (!Player.HasFullSheetAnimWithHitFrames(CharacterAnimKeys.Attack1))
+            {
+                Tween fallbackWindup = CreateTween();
+                fallbackWindup.TweenInterval(SkillWindupDelay);
+                fallbackWindup.TweenCallback(Callable.From(() => ExecuteBasicAttackImpact(cls, isComboSecondHit: false)));
+            }
+            return true;
+        }
+
+        // PartRig / LegacySheet fallback (exact existing 0.08s windup sync!)
+        if (_basicCooldownRemaining > 0.001f)
+        {
+            return false;
+        }
+
+        _basicCooldownRemaining = BasicAttackCooldown;
+        Player.PlayBasicAttackPose(Hd2dPixelCharacterRig.DefaultAttackDuration);
+
+        Tween windup = CreateTween();
+        windup.TweenInterval(SkillWindupDelay);
+        windup.TweenCallback(Callable.From(() => ExecuteBasicAttackImpact(cls, isComboSecondHit: false)));
+        return true;
+    }
+
+    private void ExecuteBasicAttackImpact(CharacterClassData cls, bool isComboSecondHit, float hitstopSec = 0.035f)
+    {
+        if (Player == null) return;
+
+        int dmg = isComboSecondHit ? BasicCombo2Damage : BasicAttackDamage;
+        Vector3 forward = GetFlatForward();
+        if (cls.IsRangedBasicAttack)
+        {
+            SpawnBasicRangedProjectile(cls, forward, dmg, hitstopSec);
+            return;
+        }
+
+        Vector3 strikeCenter = Player.GlobalPosition + forward * 0.92f + new Vector3(0.0f, 0.44f, 0.0f);
+        Color tint = cls.Id == CharacterClassCatalog.FlameRogueId
+            ? new Color(1.0f, 0.48f, 0.78f, 1.0f)
+            : (isComboSecondHit ? new Color(1.0f, 0.78f, 0.34f, 1.0f) : new Color(1.0f, 0.92f, 0.58f, 1.0f));
+
+        float slashRadius = isComboSecondHit ? 1.15f : 0.96f;
+        SpawnSlashArcFlipbook(Player.GlobalPosition + forward * 0.45f, slashRadius, tint, isComboSecondHit ? 1 : 0, heightY: 0.46f, fps: 18.0f);
+        if (cls.Id == CharacterClassCatalog.FlameRogueId || isComboSecondHit)
+        {
+            SpawnHitSparkFlipbook(strikeCenter, tint);
+        }
+
+        int hits = ApplyMeleeForwardDamage(Player.GlobalPosition, forward, reach: isComboSecondHit ? 2.10f : 1.95f, damage: dmg, accentColor: tint);
+        if (hits > 0)
+        {
+            TriggerImpactJuice(hitstopSec, isComboSecondHit ? 0.08f : 0.06f);
+        }
+    }
+
+    private void SpawnBasicRangedProjectile(CharacterClassData cls, Vector3 forward, int damage, float hitstopSec)
+    {
+        if (Player == null || _texBasicProj == null) return;
+
+        Vector3 muzzlePos = Player.GetWeaponMuzzleWorldPosition();
+        float yaw = Mathf.Atan2(-forward.Z, forward.X);
+
+        var root = new Node3D();
+        var spr = new Sprite3D
+        {
+            Texture = _texBasicProj,
+            Hframes = 4,
+            Vframes = 3,
+            FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
+            PixelSize = 0.022f,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            Shaded = false,
+            DoubleSided = true,
+            AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+            Modulate = new Color(1.32f, 1.32f, 1.32f, 1.0f),
+            RotationDegrees = new Vector3(-30.0f, 0.0f, 0.0f),
+        };
+        root.AddChild(spr);
+
+        var light = new OmniLight3D
+        {
+            LightColor = cls.AccentColor,
+            LightEnergy = 1.9f,
+            OmniRange = 2.8f,
+            ShadowEnabled = false,
+        };
+        root.AddChild(light);
+
+        GetVfxContainer().AddChild(root);
+        root.GlobalPosition = muzzlePos;
+        root.Rotation = new Vector3(0.0f, yaw, 0.0f);
+
+        SpawnHitSparkFlipbook(muzzlePos, cls.AccentColor, pixelSize: 0.014f);
+
+        float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : 10.2f;
+        _projectiles.Add(new ActiveProjectile
+        {
+            Root = root,
+            Sprite = spr,
+            Velocity = forward * speed,
+            LifeRemaining = 0.78f,
+            Damage = damage,
+            HitRadius = 0.34f,
+            Piercing = false,
+            HitstopSeconds = hitstopSec,
+            ShakeIntensity = 0.055f,
+            AccentColor = cls.AccentColor,
+            FixedRow = cls.BasicProjectileRow,
+        });
     }
 
     public bool TryCast(SkillSlot slot)
@@ -192,62 +451,89 @@ public partial class Hd2dSkillCaster : Node3D
     {
         if (Player == null) return;
 
-        // Bridge: Cyclone Dash — dash forward with stepped-alpha solid silhouette afterimages!
+        // Bridge: Cyclone Dash
         if ((spec.BehaviorFlags & SkillBehaviorFlags.CycloneDash) != 0 && spec.MoveDistance > 0.0f)
         {
             Color trailTint = (spec.BehaviorFlags & SkillBehaviorFlags.CrimsonVortex) != 0
                 ? new Color(1.0f, 0.32f, 0.20f, 1.0f)
                 : Player.CurrentClass.AccentColor;
-            Player.StartDashOverride(Player.FacingDirection, spec.MoveDistance, 0.22f);
+            Player.StartDashOverride(Player.FacingDirection, spec.MoveDistance, 0.24f);
             SpawnSteppedSilhouetteAfterimages(trailTint);
         }
 
-        // Evolution B: Eclipse Crescent Wave (2D pixel crescent flipbook projectiles!)
-        if ((spec.BehaviorFlags & SkillBehaviorFlags.CrescentProjectile) != 0)
+        // FullSheetAnims: drive multi-hit Q / Crescent wave directly from OnAnimHitFrame!
+        if (Player.HasFullSheetAnimWithHitFrames(CharacterAnimKeys.SkillQ))
         {
-            Player.PlayActionPose(0.34f);
-            FireCrescentProjectiles(spec);
+            _pendingSkillQSpec = spec;
+            _pendingSkillQHitIndex = 0;
+            Player.PlayFullSheetAction(CharacterAnimKeys.SkillQ);
             return;
         }
 
-        // Evolution A (Crimson Vortex 5-hit pixel flame + heal) vs Base Whirlwind (3-hit pixel slash arc)
+        // PartRig / LegacySheet fallback: existing 0.08s windup timing preserved!
+        if ((spec.BehaviorFlags & SkillBehaviorFlags.CrescentProjectile) != 0)
+        {
+            Player.PlaySkillSlashPose(0.36f, slashCount: 1);
+            Tween windup = CreateTween();
+            windup.TweenInterval(SkillWindupDelay);
+            windup.TweenCallback(Callable.From(() => FireCrescentProjectiles(spec)));
+            return;
+        }
+
         bool isCrimson = (spec.BehaviorFlags & SkillBehaviorFlags.CrimsonVortex) != 0;
         int hits = Math.Max(1, spec.HitCount);
         float interval = isCrimson ? 0.11f : 0.14f;
-        int dmgPerHit = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
 
-        Player.PlayActionPose(isCrimson ? 0.52f : 0.40f);
-
-        Color accentCol = isCrimson
-            ? new Color(1.0f, 0.44f, 0.18f, 1.0f)
-            : new Color(1.0f, 0.90f, 0.56f, 1.0f);
+        Player.PlaySkillSlashPose(isCrimson ? 0.62f : 0.48f, slashCount: isCrimson ? 3 : 2);
 
         Tween seq = CreateTween();
+        seq.TweenInterval(SkillWindupDelay);
         for (int i = 0; i < hits; i++)
         {
             int hitIdx = i;
-            seq.TweenCallback(Callable.From(() =>
-            {
-                if (Player == null) return;
-                Vector3 origin = Player.GlobalPosition;
-                if (isCrimson)
-                {
-                    SpawnCrimsonVortexFlipbook(origin, spec.Radius, hitIdx);
-                }
-                else
-                {
-                    SpawnSlashArcFlipbook(origin, spec.Radius, accentCol, hitIdx);
-                }
-                int hitCount = ApplyAoEDamage(origin, spec.Radius, dmgPerHit, accentCol, isStagger: false, triggerHitstop: hitIdx == 0);
-                if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
-                {
-                    SpawnPlayerHealPopup(spec.HealPerHit * hitCount);
-                }
-            }));
+            seq.TweenCallback(Callable.From(() => ExecuteSkillQSingleHitFrame(spec, hitIdx)));
             if (i < hits - 1)
             {
                 seq.TweenInterval(interval);
             }
+        }
+    }
+
+    private void ExecuteSkillQSingleHitFrame(CompiledSkillSpec spec, int hitIdx)
+    {
+        if (Player == null) return;
+
+        if ((spec.BehaviorFlags & SkillBehaviorFlags.CrescentProjectile) != 0)
+        {
+            if (hitIdx == 0)
+            {
+                FireCrescentProjectiles(spec);
+            }
+            return;
+        }
+
+        bool isCrimson = (spec.BehaviorFlags & SkillBehaviorFlags.CrimsonVortex) != 0;
+        int dmgPerHit = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
+        Color accentCol = isCrimson
+            ? new Color(1.0f, 0.44f, 0.18f, 1.0f)
+            : new Color(1.0f, 0.90f, 0.56f, 1.0f);
+
+        Vector3 forward = GetFlatForward();
+        Vector3 origin = Player.GlobalPosition;
+        Vector3 vfxOrigin = origin + forward * 0.22f;
+        if (isCrimson)
+        {
+            SpawnCrimsonVortexFlipbook(vfxOrigin, spec.Radius, hitIdx);
+        }
+        else
+        {
+            SpawnSlashArcFlipbook(vfxOrigin, spec.Radius, accentCol, hitIdx, heightY: 0.46f + (hitIdx % 2) * 0.10f);
+        }
+
+        int hitCount = ApplyAoEDamage(origin, spec.Radius, dmgPerHit, accentCol, isStagger: false, triggerHitstop: hitIdx == 0);
+        if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
+        {
+            SpawnPlayerHealPopup(spec.HealPerHit * hitCount);
         }
     }
 
@@ -257,18 +543,15 @@ public partial class Hd2dSkillCaster : Node3D
 
         int count = Math.Max(1, spec.ProjectileCount);
         int damage = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
-        Vector3 forward = new Vector3(Player.FacingDirection.X, 0.0f, Player.FacingDirection.Z);
-        if (forward.LengthSquared() < 0.001f) forward = Vector3.Right;
-        forward = forward.Normalized();
+        Vector3 forward = GetFlatForward();
 
         float fanStepDeg = count == 2 ? 22.0f : 20.0f;
         float startDeg = -(count - 1) * fanStepDeg * 0.5f;
 
-        Vector3 spawnOrigin = Player.GlobalPosition + new Vector3(0.0f, 0.48f, 0.0f);
+        Vector3 spawnOrigin = Player.GetWeaponMuzzleWorldPosition();
         Color violetLightCol = new Color(0.76f, 0.38f, 1.0f, 1.0f);
 
-        // Crisp purple-tinted pixel slash burst at caster
-        SpawnSlashArcFlipbook(Player.GlobalPosition, 1.25f, new Color(0.84f, 0.56f, 1.0f, 1.0f), 0);
+        SpawnSlashArcFlipbook(Player.GlobalPosition + forward * 0.35f, 1.30f, new Color(0.84f, 0.56f, 1.0f, 1.0f), 0, heightY: 0.48f);
 
         for (int i = 0; i < count; i++)
         {
@@ -282,13 +565,12 @@ public partial class Hd2dSkillCaster : Node3D
                 Hframes = 4,
                 Vframes = 1,
                 Frame = 0,
-                PixelSize = 0.022f, // Crisp ~1.4m wide pixel crescent wave
+                PixelSize = 0.022f,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
                 Shaded = false,
                 DoubleSided = true,
                 AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
                 Modulate = new Color(1.30f, 1.24f, 1.38f, 1.0f),
-                // Tilted back cleanly toward the -34 deg quarter-view camera while +X points strictly forward!
                 RotationDegrees = new Vector3(-56.0f, 0.0f, 0.0f),
             };
             root.AddChild(spr);
@@ -303,7 +585,7 @@ public partial class Hd2dSkillCaster : Node3D
             root.AddChild(light);
 
             GetVfxContainer().AddChild(root);
-            root.GlobalPosition = spawnOrigin + dir * 0.42f;
+            root.GlobalPosition = spawnOrigin + dir * 0.25f;
             float yaw = Mathf.Atan2(-dir.Z, dir.X);
             root.Rotation = new Vector3(0.0f, yaw, 0.0f);
 
@@ -315,7 +597,11 @@ public partial class Hd2dSkillCaster : Node3D
                 LifeRemaining = 0.72f,
                 Damage = damage,
                 HitRadius = 0.36f,
+                Piercing = true,
+                HitstopSeconds = 0.045f,
+                ShakeIntensity = 0.08f,
                 AccentColor = new Color(0.92f, 0.62f, 1.0f, 1.0f),
+                FixedRow = -1,
             });
         }
     }
@@ -333,16 +619,33 @@ public partial class Hd2dSkillCaster : Node3D
     {
         if (Player == null) return;
 
-        Player.PlayActionPose(0.38f);
+        // FullSheetAnims: drive Aegis Guard impact directly from skill_r hitFrames!
+        if (Player.HasFullSheetAnimWithHitFrames(CharacterAnimKeys.SkillR))
+        {
+            _pendingSkillRSpec = spec;
+            _pendingSkillRFired = false;
+            Player.PlayFullSheetAction(CharacterAnimKeys.SkillR);
+            return;
+        }
 
-        Vector3 origin = Player.GlobalPosition;
+        // PartRig / LegacySheet fallback: existing 0.08s windup sync preserved!
+        Player.PlayGuardPose(Mathf.Min(0.85f, spec.Duration));
+        Tween windup = CreateTween();
+        windup.TweenInterval(SkillWindupDelay);
+        windup.TweenCallback(Callable.From(() => ExecuteAegisImpact(spec)));
+    }
+
+    private void ExecuteAegisImpact(CompiledSkillSpec spec)
+    {
+        if (Player == null) return;
+
         int mainDamage = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
         Color goldCol = new Color(1.0f, 0.86f, 0.38f, 1.0f);
+        Vector3 origin = Player.GlobalPosition;
 
         SpawnAegisPixelBarrierVfx(spec.Radius, spec.Duration, goldCol);
         ApplyAoEDamage(origin, spec.Radius, mainDamage, goldCol, isStagger: true, triggerHitstop: true);
 
-        // Passive: Thorns Holy Burst (second expanding golden pixel magic circle!)
         if ((spec.BehaviorFlags & SkillBehaviorFlags.ThornsBurst) != 0 && spec.BonusBurstMultiplier > 0.0f)
         {
             int burstDmg = Mathf.RoundToInt(BaseAttackPower * spec.BonusBurstMultiplier);
@@ -357,7 +660,6 @@ public partial class Hd2dSkillCaster : Node3D
             }));
         }
 
-        // Bridge: Counter Slash — auto-chain golden pixel slash arc with zero cooldown!
         if ((spec.BehaviorFlags & SkillBehaviorFlags.CounterSlash) != 0)
         {
             CompiledSkillSpec? specQ = Loadout?.ActiveQ;
@@ -370,9 +672,14 @@ public partial class Hd2dSkillCaster : Node3D
             chainTw.TweenCallback(Callable.From(() =>
             {
                 if (Player == null) return;
-                Player.PlayActionPose(0.28f);
+                Player.PlaySkillSlashPose(0.32f, slashCount: 1);
+            }));
+            chainTw.TweenInterval(SkillWindupDelay);
+            chainTw.TweenCallback(Callable.From(() =>
+            {
+                if (Player == null) return;
                 Vector3 pos = Player.GlobalPosition;
-                SpawnSlashArcFlipbook(pos, counterRadius, new Color(1.40f, 1.18f, 0.50f, 1.0f), 0);
+                SpawnSlashArcFlipbook(pos + GetFlatForward() * 0.25f, counterRadius, new Color(1.40f, 1.18f, 0.50f, 1.0f), 0, heightY: 0.48f);
                 ApplyAoEDamage(pos, counterRadius, counterDmg, new Color(1.0f, 0.90f, 0.42f, 1.0f), isStagger: false, triggerHitstop: true);
             }));
         }
@@ -408,11 +715,20 @@ public partial class Hd2dSkillCaster : Node3D
             if (proj.FrameTimer >= frameStep)
             {
                 proj.FrameTimer -= frameStep;
-                proj.Sprite.Frame = (proj.Sprite.Frame + 1) % proj.Sprite.Hframes;
+                if (proj.FixedRow >= 0)
+                {
+                    int nextCol = (proj.Sprite.FrameCoords.X + 1) % proj.Sprite.Hframes;
+                    proj.Sprite.FrameCoords = new Vector2I(nextCol, proj.FixedRow);
+                }
+                else
+                {
+                    proj.Sprite.Frame = (proj.Sprite.Frame + 1) % proj.Sprite.Hframes;
+                }
             }
 
             Vector3 pPos = proj.Root.GlobalPosition;
             bool hitAnyThisFrame = false;
+            bool shouldDestroy = false;
 
             foreach (Node node in targets)
             {
@@ -427,12 +743,26 @@ public partial class Hd2dSkillCaster : Node3D
                     dummy.TakeHit(proj.Damage, pPos, proj.AccentColor, isStagger: false);
                     SpawnHitSparkFlipbook(dummy.GlobalPosition + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
                     hitAnyThisFrame = true;
+                    if (!proj.Piercing)
+                    {
+                        shouldDestroy = true;
+                        break;
+                    }
                 }
             }
 
             if (hitAnyThisFrame)
             {
-                TriggerImpactJuice(0.045f, 0.08f);
+                TriggerImpactJuice(proj.HitstopSeconds, proj.ShakeIntensity);
+            }
+
+            if (shouldDestroy)
+            {
+                if (IsInstanceValid(proj.Root))
+                {
+                    proj.Root.QueueFree();
+                }
+                _projectiles.RemoveAt(i);
             }
         }
     }
@@ -481,6 +811,29 @@ public partial class Hd2dSkillCaster : Node3D
         }
     }
 
+    private int ApplyMeleeForwardDamage(Vector3 origin, Vector3 forward, float reach, int damage, Color accentColor)
+    {
+        int hits = 0;
+        Vector2 fFlat = new Vector2(forward.X, forward.Z).Normalized();
+        Godot.Collections.Array<Node> targets = GetTree().GetNodesInGroup(SkillTargetDummy.TargetGroup);
+        foreach (Node node in targets)
+        {
+            if (node is not SkillTargetDummy dummy) continue;
+            Vector2 delta = new Vector2(dummy.GlobalPosition.X - origin.X, dummy.GlobalPosition.Z - origin.Z);
+            float dist = delta.Length();
+            if (dist > reach + 0.35f) continue;
+
+            float forwardDot = dist > 0.05f ? delta.Normalized().Dot(fFlat) : 1.0f;
+            if (dist <= 0.75f || forwardDot >= 0.15f)
+            {
+                dummy.TakeHit(damage, origin, accentColor, isStagger: false);
+                SpawnHitSparkFlipbook(dummy.GlobalPosition + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
+                hits++;
+            }
+        }
+        return hits;
+    }
+
     private int ApplyAoEDamage(Vector3 origin, float radius, int damage, Color accentColor, bool isStagger, bool triggerHitstop)
     {
         int hits = 0;
@@ -511,15 +864,25 @@ public partial class Hd2dSkillCaster : Node3D
         CameraRig?.AddShake(shakeIntensity, 0.14f);
     }
 
-    private void SpawnSlashArcFlipbook(Vector3 origin, float radius, Color tint, int hitIdx)
+    private Vector3 GetFlatForward()
+    {
+        if (Player == null) return Vector3.Right;
+        Vector3 fwd = new Vector3(Player.FacingDirection.X, 0.0f, Player.FacingDirection.Z);
+        if (fwd.LengthSquared() < 0.001f)
+        {
+            fwd = Player.IsFacingRight ? Vector3.Right : Vector3.Left;
+        }
+        return fwd.Normalized();
+    }
+
+    private void SpawnSlashArcFlipbook(Vector3 origin, float radius, Color tint, int hitIdx, float heightY = 0.44f, float fps = 14.0f)
     {
         if (_texSlashArc == null) return;
 
-        // 96px sprite scaled so outer pixel arc matches spec.Radius cleanly!
         float pixelSize = (radius * 2.15f) / 96.0f;
         var root = new Node3D
         {
-            Position = origin + new Vector3(0.0f, 0.24f + (hitIdx % 2) * 0.14f, 0.0f),
+            Position = origin + new Vector3(0.0f, heightY, 0.0f),
             RotationDegrees = new Vector3(0.0f, hitIdx * 115.0f, 0.0f),
         };
 
@@ -534,7 +897,7 @@ public partial class Hd2dSkillCaster : Node3D
             Shaded = false,
             DoubleSided = true,
             Modulate = new Color(tint.R * 1.25f, tint.G * 1.25f, tint.B * 1.25f, 1.0f),
-            RotationDegrees = new Vector3(-80.0f, 0.0f, 0.0f),
+            RotationDegrees = new Vector3(-76.0f, 0.0f, 0.0f),
         };
         root.AddChild(spr);
 
@@ -555,9 +918,9 @@ public partial class Hd2dSkillCaster : Node3D
             Light = light,
             InitialLightEnergy = 2.4f,
             TotalFrames = 6,
-            Fps = 14.0f,
+            Fps = fps,
             Loop = false,
-            TotalDuration = 6.0f / 14.0f,
+            TotalDuration = 6.0f / fps,
         });
     }
 
@@ -568,11 +931,10 @@ public partial class Hd2dSkillCaster : Node3D
         float pixelSize = (radius * 2.15f) / 128.0f;
         var root = new Node3D
         {
-            Position = origin + new Vector3(0.0f, 0.16f + (hitIdx % 3) * 0.14f, 0.0f),
+            Position = origin + new Vector3(0.0f, 0.28f + (hitIdx % 3) * 0.14f, 0.0f),
             RotationDegrees = new Vector3(0.0f, hitIdx * 68.0f, 0.0f),
         };
 
-        // Ground swirling pixel fire spiral
         var groundSpr = new Sprite3D
         {
             Texture = _texCrimsonVortex,
@@ -584,7 +946,7 @@ public partial class Hd2dSkillCaster : Node3D
             Shaded = false,
             DoubleSided = true,
             Modulate = new Color(1.38f, 1.15f, 1.05f, 1.0f),
-            RotationDegrees = new Vector3(-84.0f, 0.0f, 0.0f),
+            RotationDegrees = new Vector3(-82.0f, 0.0f, 0.0f),
         };
         root.AddChild(groundSpr);
 
@@ -615,10 +977,8 @@ public partial class Hd2dSkillCaster : Node3D
     {
         if (Player == null || _texAegisBarrier == null) return;
 
-        // 1. Ground golden pixel magic circle attached under player
         SpawnAegisGroundRing(Vector3.Zero, radius, duration, new Color(1.32f, 1.24f, 0.88f, 1.0f), attachToPlayer: true);
 
-        // 2. Upright pixel sacred cross pillar crest rising behind/around player!
         float pillarPx = (radius * 1.15f) / 128.0f;
         var pillarRoot = new Node3D { Position = new Vector3(0.0f, 0.85f, -0.08f) };
         var pillarSpr = new Sprite3D
@@ -699,7 +1059,7 @@ public partial class Hd2dSkillCaster : Node3D
         });
     }
 
-    private void SpawnHitSparkFlipbook(Vector3 worldPos, Color tint)
+    private void SpawnHitSparkFlipbook(Vector3 worldPos, Color tint, float pixelSize = 0.022f)
     {
         if (_texHitSpark == null) return;
 
@@ -710,7 +1070,7 @@ public partial class Hd2dSkillCaster : Node3D
             Hframes = 4,
             Vframes = 1,
             Frame = 0,
-            PixelSize = 0.022f,
+            PixelSize = pixelSize,
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
             Shaded = false,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
@@ -726,8 +1086,8 @@ public partial class Hd2dSkillCaster : Node3D
         var light = new OmniLight3D
         {
             LightColor = tint,
-            LightEnergy = 2.6f,
-            OmniRange = 2.8f,
+            LightEnergy = 2.4f,
+            OmniRange = 2.6f,
             ShadowEnabled = false,
         };
         root.AddChild(light);
@@ -738,7 +1098,7 @@ public partial class Hd2dSkillCaster : Node3D
             Root = root,
             Sprite = spr,
             Light = light,
-            InitialLightEnergy = 2.6f,
+            InitialLightEnergy = 2.4f,
             TotalFrames = 4,
             Fps = 15.0f,
             Loop = false,
@@ -764,12 +1124,20 @@ public partial class Hd2dSkillCaster : Node3D
         if (Player?.CharacterSprite == null) return;
 
         Sprite3D src = Player.CharacterSprite;
+        if (!Player.TryCaptureAfterimageFrame(out Texture2D? frozenTex, out bool useSingleQuad) || frozenTex == null)
+        {
+            return;
+        }
+
+        bool isAtlas = frozenTex is AtlasTexture;
+        LastAfterimageUsedAtlas = isAtlas ? 1 : 0;
+
         var ghost = new Sprite3D
         {
-            Texture = src.Texture,
-            Hframes = src.Hframes,
-            Vframes = src.Vframes,
-            FrameCoords = src.FrameCoords,
+            Texture = frozenTex,
+            Hframes = useSingleQuad ? 1 : src.Hframes,
+            Vframes = useSingleQuad ? 1 : src.Vframes,
+            FrameCoords = useSingleQuad ? Vector2I.Zero : src.FrameCoords,
             FlipH = src.FlipH,
             Offset = src.Offset,
             PixelSize = src.PixelSize,
@@ -779,11 +1147,16 @@ public partial class Hd2dSkillCaster : Node3D
             TopLevel = true,
         };
 
+        // For AtlasTexture, Sprite3D builds mesh UVs for the exact frame Region; bind underlying strip texture to shader sampler!
+        Texture2D shaderAlbedo = frozenTex is AtlasTexture atlasTex && atlasTex.Atlas != null
+            ? atlasTex.Atlas
+            : frozenTex;
+
         ShaderMaterial? silMat = null;
-        if (_solidTintShader != null && src.Texture != null)
+        if (_solidTintShader != null)
         {
             silMat = new ShaderMaterial { Shader = _solidTintShader };
-            silMat.SetShaderParameter("albedo_tex", src.Texture);
+            silMat.SetShaderParameter("albedo_tex", shaderAlbedo);
             silMat.SetShaderParameter("tint_color", new Color(silhouetteColor.R, silhouetteColor.G, silhouetteColor.B, 0.75f));
             silMat.SetShaderParameter("emission_boost", 1.55f);
             ghost.MaterialOverride = silMat;

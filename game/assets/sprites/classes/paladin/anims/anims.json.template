@@ -1,0 +1,132 @@
+{
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "baselineY": 118,
+  "defaultFacingRight": false,
+  "animations": {
+    "idle": {
+      "file": "idle.png",
+      "normalFile": "idle_normal.png",
+      "frameCount": 6,
+      "fps": 6,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "idle_special": {
+      "file": "idle_special.png",
+      "normalFile": "idle_special_normal.png",
+      "frameCount": 8,
+      "fps": 8,
+      "loop": false,
+      "hitFrames": [],
+      "nextAnim": "idle",
+      "allowMove": true
+    },
+    "walk": {
+      "file": "walk.png",
+      "normalFile": "walk_normal.png",
+      "frameCount": 8,
+      "fps": 10,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "run": {
+      "file": "run.png",
+      "normalFile": "run_normal.png",
+      "frameCount": 8,
+      "fps": 12,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "dash": {
+      "file": "dash.png",
+      "normalFile": "dash_normal.png",
+      "frameCount": 4,
+      "fps": 12,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "jump_rise": {
+      "file": "jump_rise.png",
+      "normalFile": "jump_rise_normal.png",
+      "frameCount": 3,
+      "fps": 10,
+      "loop": false,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "fall": {
+      "file": "fall.png",
+      "normalFile": "fall_normal.png",
+      "frameCount": 3,
+      "fps": 10,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true
+    },
+    "land": {
+      "file": "land.png",
+      "normalFile": "land_normal.png",
+      "frameCount": 3,
+      "fps": 12,
+      "loop": false,
+      "hitFrames": [],
+      "nextAnim": "idle",
+      "allowMove": true
+    },
+    "attack_1": {
+      "file": "attack_1.png",
+      "normalFile": "attack_1_normal.png",
+      "frameCount": 6,
+      "fps": 12,
+      "loop": false,
+      "hitFrames": [2],
+      "nextAnim": "idle",
+      "allowMove": false
+    },
+    "attack_2": {
+      "file": "attack_2.png",
+      "normalFile": "attack_2_normal.png",
+      "frameCount": 6,
+      "fps": 12,
+      "loop": false,
+      "hitFrames": [2],
+      "nextAnim": "idle",
+      "allowMove": false
+    },
+    "skill_q": {
+      "file": "skill_q.png",
+      "normalFile": "skill_q_normal.png",
+      "frameCount": 10,
+      "fps": 14,
+      "loop": false,
+      "hitFrames": [2, 5, 8],
+      "nextAnim": "idle",
+      "allowMove": false
+    },
+    "skill_r": {
+      "file": "skill_r.png",
+      "normalFile": "skill_r_normal.png",
+      "frameCount": 8,
+      "fps": 12,
+      "loop": false,
+      "hitFrames": [2],
+      "nextAnim": "idle",
+      "allowMove": false
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "normalFile": "hurt_normal.png",
+      "frameCount": 4,
+      "fps": 12,
+      "loop": false,
+      "hitFrames": [],
+      "nextAnim": "idle",
+      "allowMove": false
+    }
+  }
+}

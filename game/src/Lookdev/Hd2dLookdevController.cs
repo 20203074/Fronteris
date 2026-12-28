@@ -26,6 +26,7 @@ public partial class Hd2dLookdevController : Node3D
     [ExportGroup("Skill System References")]
     [Export] public Hd2dSkillCaster? SkillCaster { get; set; }
     [Export] public SkillTreeOverlay? SkillOverlay { get; set; }
+    [Export] public Label? SlotBasicLabel { get; set; }
     [Export] public Label? SlotQLabel { get; set; }
     [Export] public Label? SlotELabel { get; set; }
     [Export] public Label? SlotRLabel { get; set; }
@@ -453,11 +454,18 @@ public partial class Hd2dLookdevController : Node3D
         string fogState = (_runtimeEnv?.VolumetricFogEnabled ?? false) ? "ON" : "OFF";
         string lanternState = (Player?.LanternEnabled ?? false) ? "ON" : "OFF";
 
+        string renderMode = Player?.RenderModeName ?? "PartRig";
+        string normalTag = (Player?.HasActiveNormalMap ?? false) ? " + NormalMap" : string.Empty;
+        string animName = Player?.CurrentAnimName ?? "idle";
+        int animFrame = (Player?.CurrentAnimFrame ?? 0) + 1;
+        int animTotal = Player?.CurrentAnimFrameCount ?? 1;
+
         HudLabel.Text =
             $"Fronteris HD-2D | 직업: {ActiveClass.FullLabel} | FPS: {fps:F0} | {presetName}\n" +
+            $"렌더 모드: {renderMode}{normalTag} | 모션: {animName} [{animFrame}/{animTotal}]\n" +
             $"자동 초점 거리 (Depth): {depth:F2}m ({nearDist:F1}m ~ {farDist:F1}m) | 위치: ({pPos.X:F1}, {pPos.Y:F1}, {pPos.Z:F1})\n" +
             $"[1] DoF: {dofState}  [2] Glow: {glowState}  [3] SSAO: {ssaoState}  [4] Fog: {fogState}  [5] 프리셋  [L] 등불: {lanternState}\n" +
-            $"WASD 이동 | Shift 달리기 | Space 점프 | Q/E/R 스킬 | K 스킬트리 | Tab·6~0 직업전환";
+            $"WASD 이동 | Shift 달리기 | Space 점프 | J/클릭 기본타격 | Q/E/R 스킬 | K 스킬트리 | Tab·6~0 직업전환";
     }
 
     private void UpdateSkillBarHud()
@@ -465,6 +473,17 @@ public partial class Hd2dLookdevController : Node3D
         if (CurrentLoadout == null)
         {
             return;
+        }
+
+        if (SlotBasicLabel != null)
+        {
+            float basicCd = SkillCaster?.BasicAttackCooldownRemaining ?? 0.0f;
+            string style = ActiveClass.IsRangedBasicAttack ? "원거리" : "근접";
+            string cdStr = basicCd > 0.03f ? $"쿨 {basicCd:F2}s" : "준비";
+            SlotBasicLabel.Text = $"[J / 클릭] 기본 무기 타격\n{ActiveClass.DisplayName} ({style}) | {cdStr}";
+            SlotBasicLabel.Modulate = basicCd > 0.03f
+                ? new Color(0.74f, 0.76f, 0.84f, 0.90f)
+                : ActiveClass.AccentColor.Lightened(0.45f);
         }
 
         UpdateSingleSlotLabel(SlotQLabel, SkillSlot.ActiveQ, CurrentLoadout.ActiveQ);
