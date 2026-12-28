@@ -1,0 +1,145 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "animagine-xl-3.1.safetensors"
+    },
+    "_meta": { "title": "Load Checkpoint (SDXL)" }
+  },
+  "2": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "model": ["1", 0],
+      "clip": ["1", 1],
+      "lora_name": "pixel-art-xl-v1.1.safetensors",
+      "strength_model": 0.85,
+      "strength_clip": 0.85
+    },
+    "_meta": { "title": "Load LoRA (SDXL Pixel Art)" }
+  },
+  "3": {
+    "class_type": "IPAdapterUnifiedLoader",
+    "inputs": {
+      "model": ["2", 0],
+      "preset": "PLUS (high strength)"
+    },
+    "_meta": { "title": "IPAdapter Unified Loader (PLUS)" }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "paladin_ref_gray_1024.png"
+    },
+    "_meta": { "title": "Load Character Ref (Neutral Gray #808080)" }
+  },
+  "5": {
+    "class_type": "PrepImageForClipVision",
+    "inputs": {
+      "image": ["4", 0],
+      "interpolation": "LANCZOS",
+      "crop_position": "pad",
+      "sharpening": 0.0
+    },
+    "_meta": { "title": "Prep Image For CLIPVision (Pad)" }
+  },
+  "6": {
+    "class_type": "IPAdapterAdvanced",
+    "inputs": {
+      "model": ["3", 0],
+      "ipadapter": ["3", 1],
+      "image": ["5", 0],
+      "weight": 0.82,
+      "weight_type": "style and composition",
+      "combine_embeds": "concat",
+      "start_at": 0.0,
+      "end_at": 0.92,
+      "embeds_scaling": "V only"
+    },
+    "_meta": { "title": "IPAdapter Advanced (Style & Composition)" }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["2", 1],
+      "text": "pixel art sprite, 2D JRPG chibi holy knight paladin girl, blonde ponytail with golden flower ribbon, blue and white silver armor, holding golden cross shield and one-handed steel sword, facing left, full body visible including boots, crisp dark pixel outline, flat solid bright green chroma key background #00FF00, no ground shadow"
+    },
+    "_meta": { "title": "Positive Prompt (Paladin + #00FF00 Chroma)" }
+  },
+  "8": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["2", 1],
+      "text": "3d render, photorealistic, blurry, soft shading, anti-aliased, gradient background, floor shadow, drop shadow, scenery, grass, multiple views, character sheet, cropped feet, extra limbs, text, watermark, signature"
+    },
+    "_meta": { "title": "Negative Prompt" }
+  },
+  "9": {
+    "class_type": "ControlNetLoader",
+    "inputs": {
+      "control_net_name": "thibaud_xl_openpose.safetensors"
+    },
+    "_meta": { "title": "Load ControlNet (SDXL OpenPose)" }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "idle_00.png"
+    },
+    "_meta": { "title": "Load OpenPose Frame Guide (1024x1024)" }
+  },
+  "11": {
+    "class_type": "ControlNetApplyAdvanced",
+    "inputs": {
+      "positive": ["7", 0],
+      "negative": ["8", 0],
+      "control_net": ["9", 0],
+      "image": ["10", 0],
+      "strength": 0.78,
+      "start_percent": 0.0,
+      "end_percent": 0.85,
+      "vae": ["1", 2]
+    },
+    "_meta": { "title": "Apply ControlNet (OpenPose)" }
+  },
+  "12": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "_meta": { "title": "Empty Latent (1024x1024, Serial batch_size=1)" }
+  },
+  "13": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["6", 0],
+      "positive": ["11", 0],
+      "negative": ["11", 1],
+      "latent_image": ["12", 0],
+      "seed": 420128,
+      "steps": 26,
+      "cfg": 6.5,
+      "sampler_name": "euler_ancestral",
+      "scheduler": "karras",
+      "denoise": 1.0
+    },
+    "_meta": { "title": "KSampler (Fixed Seed)" }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["13", 0],
+      "vae": ["1", 2]
+    },
+    "_meta": { "title": "VAE Decode" }
+  },
+  "15": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["14", 0],
+      "filename_prefix": "fronteris_paladin"
+    },
+    "_meta": { "title": "Save Image" }
+  }
+}

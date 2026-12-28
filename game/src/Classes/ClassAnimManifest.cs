@@ -31,7 +31,7 @@ public static class CharacterAnimKeys
     public const string Hurt = "hurt";
 }
 
-public sealed class ClassAnimEntry
+public sealed class ClassAnimClipData
 {
     [JsonPropertyName("file")]
     public string File { get; set; } = string.Empty;
@@ -73,13 +73,13 @@ public sealed class ClassAnimManifest
     public bool DefaultFacingRight { get; set; }
 
     [JsonPropertyName("animations")]
-    public Dictionary<string, ClassAnimEntry> Animations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ClassAnimClipData> Animations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class LoadedClassAnimClip
 {
     public string Name { get; init; } = string.Empty;
-    public ClassAnimEntry Entry { get; init; } = null!;
+    public ClassAnimClipData Entry { get; init; } = null!;
     public Texture2D DiffuseTexture { get; init; } = null!;
     public Texture2D? NormalTexture { get; init; }
     public Texture2D DisplayTexture { get; init; } = null!;
@@ -163,10 +163,10 @@ public static class ClassAnimManifestLoader
         var loadedClips = new Dictionary<string, LoadedClassAnimClip>(StringComparer.OrdinalIgnoreCase);
         bool anyNormal = false;
 
-        foreach (KeyValuePair<string, ClassAnimEntry> kv in manifest.Animations)
+        foreach (KeyValuePair<string, ClassAnimClipData> kv in manifest.Animations)
         {
             string animName = kv.Key.Trim();
-            ClassAnimEntry entry = kv.Value;
+            ClassAnimClipData entry = kv.Value;
             if (string.IsNullOrEmpty(animName) || entry == null || string.IsNullOrWhiteSpace(entry.File))
             {
                 continue;

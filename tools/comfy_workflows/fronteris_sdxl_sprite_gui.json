@@ -1,0 +1,371 @@
+{
+  "last_node_id": 18,
+  "last_link_id": 24,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [40, 80],
+      "size": [320, 98],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "outputs": [
+        { "name": "MODEL", "type": "MODEL", "links": [1], "slot_index": 0 },
+        { "name": "CLIP", "type": "CLIP", "links": [2], "slot_index": 1 },
+        { "name": "VAE", "type": "VAE", "links": [16, 19, 23], "slot_index": 2 }
+      ],
+      "title": "1. Load Checkpoint (SDXL)",
+      "properties": { "Node name for S&R": "CheckpointLoaderSimple" },
+      "widgets_values": ["animagine-xl-3.1.safetensors"]
+    },
+    {
+      "id": 2,
+      "type": "LoraLoader",
+      "pos": [400, 80],
+      "size": [320, 126],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        { "name": "model", "type": "MODEL", "link": 1 },
+        { "name": "clip", "type": "CLIP", "link": 2 }
+      ],
+      "outputs": [
+        { "name": "MODEL", "type": "MODEL", "links": [3], "slot_index": 0 },
+        { "name": "CLIP", "type": "CLIP", "links": [7, 8], "slot_index": 1 }
+      ],
+      "title": "2. Load LoRA (SDXL Pixel Art)",
+      "properties": { "Node name for S&R": "LoraLoader" },
+      "widgets_values": ["pixel-art-xl-v1.1.safetensors", 0.85, 0.85]
+    },
+    {
+      "id": 3,
+      "type": "IPAdapterUnifiedLoader",
+      "pos": [760, 80],
+      "size": [315, 78],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        { "name": "model", "type": "MODEL", "link": 3 }
+      ],
+      "outputs": [
+        { "name": "MODEL", "type": "MODEL", "links": [4], "slot_index": 0 },
+        { "name": "IPADAPTER", "type": "IPADAPTER", "links": [5], "slot_index": 1 }
+      ],
+      "title": "3. IPAdapter Unified Loader (PLUS)",
+      "properties": { "Node name for S&R": "IPAdapterUnifiedLoader" },
+      "widgets_values": ["PLUS (high strength)"]
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [400, 260],
+      "size": [315, 314],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [6], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "title": "4. Character Ref (paladin_ref_gray_1024.png)",
+      "properties": { "Node name for S&R": "LoadImage" },
+      "widgets_values": ["paladin_ref_gray_1024.png", "image"]
+    },
+    {
+      "id": 5,
+      "type": "PrepImageForClipVision",
+      "pos": [760, 220],
+      "size": [315, 106],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        { "name": "image", "type": "IMAGE", "link": 6 }
+      ],
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [9], "slot_index": 0 }
+      ],
+      "title": "5. PrepImageForClipVision (pad)",
+      "properties": { "Node name for S&R": "PrepImageForClipVision" },
+      "widgets_values": ["LANCZOS", "pad", 0.0]
+    },
+    {
+      "id": 6,
+      "type": "IPAdapterAdvanced",
+      "pos": [1120, 80],
+      "size": [320, 254],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        { "name": "model", "type": "MODEL", "link": 4 },
+        { "name": "ipadapter", "type": "IPADAPTER", "link": 5 },
+        { "name": "image", "type": "IMAGE", "link": 9 }
+      ],
+      "outputs": [
+        { "name": "MODEL", "type": "MODEL", "links": [17], "slot_index": 0 }
+      ],
+      "title": "6. IPAdapterAdvanced (style and composition)",
+      "properties": { "Node name for S&R": "IPAdapterAdvanced" },
+      "widgets_values": [0.82, "style and composition", "concat", 0.0, 0.92, "V only"]
+    },
+    {
+      "id": 7,
+      "type": "CLIPTextEncode",
+      "pos": [760, 380],
+      "size": [340, 140],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        { "name": "clip", "type": "CLIP", "link": 7 }
+      ],
+      "outputs": [
+        { "name": "CONDITIONING", "type": "CONDITIONING", "links": [10], "slot_index": 0 }
+      ],
+      "title": "7. Positive Prompt (Paladin #00FF00)",
+      "properties": { "Node name for S&R": "CLIPTextEncode" },
+      "widgets_values": [
+        "pixel art sprite, 2D JRPG chibi holy knight paladin girl, blonde ponytail with golden flower ribbon, blue and white silver armor, holding golden cross shield and one-handed steel sword, facing left, full body visible including boots, crisp dark pixel outline, flat solid bright green chroma key background #00FF00, no ground shadow"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "CLIPTextEncode",
+      "pos": [760, 560],
+      "size": [340, 120],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        { "name": "clip", "type": "CLIP", "link": 8 }
+      ],
+      "outputs": [
+        { "name": "CONDITIONING", "type": "CONDITIONING", "links": [11], "slot_index": 0 }
+      ],
+      "title": "8. Negative Prompt",
+      "properties": { "Node name for S&R": "CLIPTextEncode" },
+      "widgets_values": [
+        "3d render, photorealistic, blurry, soft shading, anti-aliased, gradient background, floor shadow, drop shadow, scenery, grass, multiple views, character sheet, cropped feet, extra limbs, text, watermark, signature"
+      ]
+    },
+    {
+      "id": 9,
+      "type": "ControlNetLoader",
+      "pos": [760, 720],
+      "size": [340, 58],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "outputs": [
+        { "name": "CONTROL_NET", "type": "CONTROL_NET", "links": [12], "slot_index": 0 }
+      ],
+      "title": "9. ControlNet Loader (OpenPose SDXL)",
+      "properties": { "Node name for S&R": "ControlNetLoader" },
+      "widgets_values": ["thibaud_xl_openpose.safetensors"]
+    },
+    {
+      "id": 10,
+      "type": "LoadImage",
+      "pos": [760, 820],
+      "size": [340, 314],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [13], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "title": "10. OpenPose Guide Frame (1024x1024)",
+      "properties": { "Node name for S&R": "LoadImage" },
+      "widgets_values": ["idle_00.png", "image"]
+    },
+    {
+      "id": 11,
+      "type": "ControlNetApplyAdvanced",
+      "pos": [1140, 420],
+      "size": [315, 186],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        { "name": "positive", "type": "CONDITIONING", "link": 10 },
+        { "name": "negative", "type": "CONDITIONING", "link": 11 },
+        { "name": "control_net", "type": "CONTROL_NET", "link": 12 },
+        { "name": "image", "type": "IMAGE", "link": 13 },
+        { "name": "vae", "type": "VAE", "link": 16 }
+      ],
+      "outputs": [
+        { "name": "positive", "type": "CONDITIONING", "links": [14], "slot_index": 0 },
+        { "name": "negative", "type": "CONDITIONING", "links": [15], "slot_index": 1 }
+      ],
+      "title": "11. Apply ControlNet (OpenPose)",
+      "properties": { "Node name for S&R": "ControlNetApplyAdvanced" },
+      "widgets_values": [0.78, 0.0, 0.85]
+    },
+    {
+      "id": 16,
+      "type": "ControlNetLoader",
+      "pos": [1140, 680],
+      "size": [315, 58],
+      "flags": {},
+      "order": 11,
+      "mode": 4,
+      "outputs": [
+        { "name": "CONTROL_NET", "type": "CONTROL_NET", "links": [20], "slot_index": 0 }
+      ],
+      "title": "Optional: ControlNet Loader (Canny SDXL — Bypassed by default)",
+      "properties": { "Node name for S&R": "ControlNetLoader" },
+      "widgets_values": ["diffusers_xl_canny_mid.safetensors"]
+    },
+    {
+      "id": 17,
+      "type": "LoadImage",
+      "pos": [1140, 780],
+      "size": [315, 314],
+      "flags": {},
+      "order": 12,
+      "mode": 4,
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [21], "slot_index": 0 },
+        { "name": "MASK", "type": "MASK", "links": null }
+      ],
+      "title": "Optional: Canny Guide Frame (1024x1024)",
+      "properties": { "Node name for S&R": "LoadImage" },
+      "widgets_values": ["canny_idle_00.png", "image"]
+    },
+    {
+      "id": 18,
+      "type": "ControlNetApplyAdvanced",
+      "pos": [1500, 420],
+      "size": [315, 186],
+      "flags": {},
+      "order": 13,
+      "mode": 4,
+      "inputs": [
+        { "name": "positive", "type": "CONDITIONING", "link": 14 },
+        { "name": "negative", "type": "CONDITIONING", "link": 15 },
+        { "name": "control_net", "type": "CONTROL_NET", "link": 20 },
+        { "name": "image", "type": "IMAGE", "link": 21 },
+        { "name": "vae", "type": "VAE", "link": 19 }
+      ],
+      "outputs": [
+        { "name": "positive", "type": "CONDITIONING", "links": [22], "slot_index": 0 },
+        { "name": "negative", "type": "CONDITIONING", "links": [24], "slot_index": 1 }
+      ],
+      "title": "Optional: Apply ControlNet (Canny — Enable with Ctrl+B)",
+      "properties": { "Node name for S&R": "ControlNetApplyAdvanced" },
+      "widgets_values": [0.35, 0.0, 0.65]
+    },
+    {
+      "id": 12,
+      "type": "EmptyLatentImage",
+      "pos": [1500, 120],
+      "size": [315, 106],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "outputs": [
+        { "name": "LATENT", "type": "LATENT", "links": [18], "slot_index": 0 }
+      ],
+      "title": "12. Empty Latent (1024x1024, batch_size=1)",
+      "properties": { "Node name for S&R": "EmptyLatentImage" },
+      "widgets_values": [1024, 1024, 1]
+    },
+    {
+      "id": 13,
+      "type": "KSampler",
+      "pos": [1880, 140],
+      "size": [315, 262],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        { "name": "model", "type": "MODEL", "link": 17 },
+        { "name": "positive", "type": "CONDITIONING", "link": 22 },
+        { "name": "negative", "type": "CONDITIONING", "link": 24 },
+        { "name": "latent_image", "type": "LATENT", "link": 18 }
+      ],
+      "outputs": [
+        { "name": "LATENT", "type": "LATENT", "links": [25], "slot_index": 0 }
+      ],
+      "title": "13. KSampler (RTX 3060 12GB Serial Fixed Seed)",
+      "properties": { "Node name for S&R": "KSampler" },
+      "widgets_values": [420128, "fixed", 26, 6.5, "euler_ancestral", "karras", 1.0]
+    },
+    {
+      "id": 14,
+      "type": "VAEDecode",
+      "pos": [2240, 140],
+      "size": [210, 46],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        { "name": "samples", "type": "LATENT", "link": 25 },
+        { "name": "vae", "type": "VAE", "link": 23 }
+      ],
+      "outputs": [
+        { "name": "IMAGE", "type": "IMAGE", "links": [26], "slot_index": 0 }
+      ],
+      "title": "14. VAE Decode",
+      "properties": { "Node name for S&R": "VAEDecode" }
+    },
+    {
+      "id": 15,
+      "type": "SaveImage",
+      "pos": [2490, 140],
+      "size": [315, 270],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        { "name": "images", "type": "IMAGE", "link": 26 }
+      ],
+      "title": "15. Save Image (1024x1024 #00FF00)",
+      "properties": {},
+      "widgets_values": ["fronteris_paladin"]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "MODEL"],
+    [2, 1, 1, 2, 1, "CLIP"],
+    [3, 2, 0, 3, 0, "MODEL"],
+    [4, 3, 0, 6, 0, "MODEL"],
+    [5, 3, 1, 6, 1, "IPADAPTER"],
+    [6, 4, 0, 5, 0, "IMAGE"],
+    [7, 2, 1, 7, 0, "CLIP"],
+    [8, 2, 1, 8, 0, "CLIP"],
+    [9, 5, 0, 6, 2, "IMAGE"],
+    [10, 7, 0, 11, 0, "CONDITIONING"],
+    [11, 8, 0, 11, 1, "CONDITIONING"],
+    [12, 9, 0, 11, 2, "CONTROL_NET"],
+    [13, 10, 0, 11, 3, "IMAGE"],
+    [14, 11, 0, 18, 0, "CONDITIONING"],
+    [15, 11, 1, 18, 1, "CONDITIONING"],
+    [16, 1, 2, 11, 4, "VAE"],
+    [17, 6, 0, 13, 0, "MODEL"],
+    [18, 12, 0, 13, 3, "LATENT"],
+    [19, 1, 2, 18, 4, "VAE"],
+    [20, 16, 0, 18, 2, "CONTROL_NET"],
+    [21, 17, 0, 18, 3, "IMAGE"],
+    [22, 18, 0, 13, 1, "CONDITIONING"],
+    [23, 1, 2, 14, 1, "VAE"],
+    [24, 18, 1, 13, 2, "CONDITIONING"],
+    [25, 13, 0, 14, 0, "LATENT"],
+    [26, 14, 0, 15, 0, "IMAGE"]
+  ],
+  "groups": [
+    {
+      "title": "Fronteris SDXL Pixel Sprite Pipeline (RTX 3060 12GB — Serial batch_size=1)",
+      "bounding": [20, 20, 2820, 1140],
+      "color": "#3f789e"
+    }
+  ],
+  "config": {},
+  "extra": { "ds": { "scale": 0.65, "offset": [0, 0] } },
+  "version": 0.4
+}
