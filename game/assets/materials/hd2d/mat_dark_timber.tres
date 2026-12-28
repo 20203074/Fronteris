@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" uid="uid://gaufsrvrboq3" path="res://assets/textures/hd2d/wood_plaster_normal.png" id="1_norm"]
+[ext_resource type="Texture2D" uid="uid://ccwa0ewwmwq1d" path="res://assets/textures/hd2d/wood_plaster_roughness.png" id="2_rough"]
+
+[resource]
+resource_name = "Mat_DarkTimber"
+albedo_color = Color(0.28, 0.2, 0.16, 1)
+metallic = 0.06
+roughness = 0.82
+roughness_texture = ExtResource("2_rough")
+normal_enabled = true
+normal_scale = 0.55
+normal_texture = ExtResource("1_norm")
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 2

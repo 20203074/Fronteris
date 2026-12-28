@@ -1,0 +1,1044 @@
+[gd_scene load_steps=95 format=3]
+
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dLookdevController.cs" id="1_ctrl"]
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dPlayerController.cs" id="2_player"]
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dCameraRig.cs" id="3_camrig"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_cobblestone.tres" id="4_cobble"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_roof_tile.tres" id="5_roof"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_wood_plaster.tres" id="6_wood_plaster"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_lantern_glow.tres" id="7_lantern_glow"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_dark_timber.tres" id="8_dark_timber"]
+[ext_resource type="Material" path="res://assets/materials/hd2d/mat_stone_trim.tres" id="9_stone_trim"]
+[ext_resource type="Texture2D" uid="uid://be7rrokjrves1" path="res://assets/sprites/lookdev_traveler_sheet.png" id="10_traveler"]
+[ext_resource type="Texture2D" uid="uid://bgqxer50cmqpy" path="res://assets/textures/hd2d/contact_shadow.png" id="11_shadow"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hd2d"]
+sky_top_color = Color(0.18, 0.22, 0.38, 1)
+sky_horizon_color = Color(0.68, 0.44, 0.36, 1)
+ground_bottom_color = Color(0.1, 0.1, 0.18, 1)
+ground_horizon_color = Color(0.28, 0.24, 0.34, 1)
+
+[sub_resource type="Sky" id="Sky_hd2d"]
+sky_material = SubResource("ProceduralSkyMaterial_hd2d")
+
+[sub_resource type="Environment" id="Environment_hd2d"]
+background_mode = 2
+sky = SubResource("Sky_hd2d")
+ambient_light_source = 3
+ambient_light_color = Color(0.26, 0.28, 0.46, 1)
+ambient_light_sky_contribution = 0.55
+ambient_light_energy = 0.72
+tonemap_mode = 4
+ssao_enabled = true
+ssao_radius = 0.85
+ssao_intensity = 2.0
+glow_enabled = true
+glow_intensity = 0.52
+glow_strength = 0.88
+glow_bloom = 0.14
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.015
+volumetric_fog_albedo = Color(0.76, 0.65, 0.72, 1)
+volumetric_fog_emission = Color(0.22, 0.16, 0.26, 1)
+volumetric_fog_emission_energy = 0.14
+volumetric_fog_anisotropy = 0.48
+volumetric_fog_length = 42.0
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_dof"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 11.9
+dof_blur_far_transition = 4.2
+dof_blur_near_enabled = true
+dof_blur_near_distance = 7.2
+dof_blur_near_transition = 2.4
+dof_blur_amount = 0.14
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.28
+height = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.07, 0.12, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.72, 0.44, 0.45)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="SystemFont" id="SystemFont_hud"]
+font_names = PackedStringArray("Malgun Gothic", "NanumGothic", "Noto Sans KR", "Sans-Serif")
+font_weight = 500
+subpixel_positioning = 1
+
+[sub_resource type="LabelSettings" id="LabelSettings_hud"]
+font = SubResource("SystemFont_hud")
+font_size = 15
+font_color = Color(0.96, 0.94, 0.88, 1)
+outline_size = 2
+outline_color = Color(0.04, 0.04, 0.08, 0.85)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1"]
+size = Vector3(16.0, 0.6, 8.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+material = ExtResource("4_cobble")
+size = Vector3(16.0, 0.6, 8.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2"]
+material = ExtResource("9_stone_trim")
+size = Vector3(16.2, 2.4, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(4.6, 0.5, 6.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+material = ExtResource("4_cobble")
+size = Vector3(4.6, 0.5, 6.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.22, 0.52, 6.82)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3"]
+size = Vector3(1.62, 0.22, 2.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5"]
+material = ExtResource("4_cobble")
+size = Vector3(1.62, 0.22, 2.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6"]
+material = ExtResource("9_stone_trim")
+size = Vector3(1.62, 0.26, 0.16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(0.55, 0.25, 1.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.55, 0.25, 1.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5"]
+size = Vector3(4.2, 2.8, 3.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8"]
+material = ExtResource("6_wood_plaster")
+size = Vector3(4.2, 2.8, 3.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+material = ExtResource("9_stone_trim")
+size = Vector3(4.32, 0.45, 3.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_10"]
+material = ExtResource("8_dark_timber")
+size = Vector3(1.16, 1.06, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_11"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.96, 0.86, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_12"]
+material = ExtResource("8_dark_timber")
+size = Vector3(1.05, 1.65, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = ExtResource("5_roof")
+size = Vector3(4.8, 0.22, 2.25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_14"]
+material = ExtResource("8_dark_timber")
+size = Vector3(4.9, 0.22, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+material = ExtResource("5_roof")
+size = Vector3(4.4, 0.14, 1.25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_16"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.14, 2.22, 0.14)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6"]
+size = Vector3(0.68, 0.68, 0.68)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.68, 0.68, 0.68)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_18"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(4.4, 3.2, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_19"]
+material = ExtResource("6_wood_plaster")
+size = Vector3(4.4, 3.2, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_20"]
+material = ExtResource("9_stone_trim")
+size = Vector3(4.52, 0.5, 3.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_21"]
+material = ExtResource("8_dark_timber")
+size = Vector3(1.28, 1.04, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_22"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(1.08, 0.84, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_23"]
+material = ExtResource("5_roof")
+size = Vector3(5.0, 0.24, 2.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_24"]
+material = ExtResource("8_dark_timber")
+size = Vector3(5.1, 0.24, 0.26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_9"]
+size = Vector3(2.2, 0.85, 0.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_25"]
+material = ExtResource("8_dark_timber")
+size = Vector3(2.2, 0.85, 0.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_26"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.12, 2.15, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_27"]
+material = ExtResource("5_roof")
+size = Vector3(2.55, 0.14, 1.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(0.64, 0.64, 0.64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_28"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.64, 0.64, 0.64)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_11"]
+size = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_29"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.48, 0.48, 0.48)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_12"]
+size = Vector3(16.0, 3.0, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_13"]
+size = Vector3(0.5, 3.0, 10.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_30"]
+material = ExtResource("9_stone_trim")
+size = Vector3(5.4, 0.88, 0.48)
+
+[sub_resource type="BoxMesh" id="BoxMesh_31"]
+material = ExtResource("4_cobble")
+size = Vector3(5.55, 0.16, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_32"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.58, 1.45, 0.58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_33"]
+material = ExtResource("9_stone_trim")
+size = Vector3(5.6, 0.82, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_34"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.56, 1.85, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_35"]
+material = ExtResource("8_dark_timber")
+size = Vector3(3.7, 0.34, 0.64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_36"]
+material = ExtResource("4_cobble")
+size = Vector3(26.0, 0.6, 14.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_37"]
+material = ExtResource("6_wood_plaster")
+size = Vector3(4.2, 2.4, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_38"]
+material = ExtResource("5_roof")
+size = Vector3(4.8, 0.24, 2.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_39"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.76, 0.72, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_40"]
+material = ExtResource("6_wood_plaster")
+size = Vector3(4.8, 2.5, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_41"]
+material = ExtResource("5_roof")
+size = Vector3(5.4, 0.24, 2.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_42"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.68, 0.68, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_43"]
+material = ExtResource("6_wood_plaster")
+size = Vector3(4.4, 2.8, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_44"]
+material = ExtResource("5_roof")
+size = Vector3(5.0, 0.24, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_45"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.72, 0.74, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_46"]
+material = ExtResource("5_roof")
+size = Vector3(7.2, 0.24, 3.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_47"]
+material = ExtResource("9_stone_trim")
+size = Vector3(4.8, 4.2, 3.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_48"]
+material = ExtResource("9_stone_trim")
+size = Vector3(8.5, 6.2, 3.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_49"]
+material = ExtResource("9_stone_trim")
+size = Vector3(8.5, 6.6, 3.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_50"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.52, 0.16, 0.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_51"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.3, 0.72, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_52"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.44, 0.1, 0.44)
+
+[sub_resource type="BoxMesh" id="BoxMesh_53"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.24, 0.3, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_54"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.04, 0.32, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxMesh_55"]
+material = ExtResource("5_roof")
+size = Vector3(0.56, 0.14, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_56"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.18, 0.12, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_57"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.34, 0.28, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_58"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.14, 2.3, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_59"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.72, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_60"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.28, 0.08, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_61"]
+material = ExtResource("7_lantern_glow")
+size = Vector3(0.22, 0.3, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_62"]
+material = ExtResource("8_dark_timber")
+size = Vector3(0.26, 0.06, 0.26)
+
+[node name="Hd2dLookdev" type="Node3D" node_paths=PackedStringArray("Player", "CameraRig", "WorldEnv", "SunLight", "StreetLanternsRoot", "HudLabel")]
+script = ExtResource("1_ctrl")
+Player = NodePath("Player")
+CameraRig = NodePath("CameraRig")
+WorldEnv = NodePath("WorldEnvironment")
+SunLight = NodePath("DirectionalLight3D")
+StreetLanternsRoot = NodePath("Diorama/StreetLanterns")
+HudLabel = NodePath("HUD/PanelContainer/HudLabel")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_hd2d")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, 0.335313, -0.516337, 0, 0.838671, 0.544639, 0.615661, -0.429181, 0.660881, -6, 9, 6)
+light_color = Color(1, 0.84, 0.6, 1)
+light_energy = 2.05
+shadow_enabled = true
+shadow_bias = 0.04
+directional_shadow_max_distance = 45.0
+
+[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("CharacterSprite", "PlayerLantern", "ContactShadow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+script = ExtResource("2_player")
+CharacterSprite = NodePath("CharacterSprite")
+PlayerLantern = NodePath("PlayerLantern")
+ContactShadow = NodePath("ContactShadow")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="CharacterSprite" type="Sprite3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1.18, 0, 0, 0, 1, 0, 0, 0)
+offset = Vector2(0, 32)
+pixel_size = 0.015625
+shaded = true
+alpha_cut = 2
+texture_filter = 0
+texture = ExtResource("10_traveler")
+hframes = 4
+
+[node name="PlayerLantern" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.56, 0.38)
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 0.95
+omni_range = 5.4
+omni_attenuation = 1.25
+
+[node name="ContactShadow" type="Decal" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, 0)
+size = Vector3(0.72, 0.56, 0.72)
+texture_albedo = ExtResource("11_shadow")
+upper_fade = 0.2
+lower_fade = 0.4
+modulate = Color(1, 1, 1, 0.85)
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Target", "Camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.81, 9.42)
+script = ExtResource("3_camrig")
+Target = NodePath("../Player")
+Camera = NodePath("Camera3D")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.829038, 0.559193, 0, -0.559193, 0.829038, 0, 0, 0)
+attributes = SubResource("CameraAttributesPractical_dof")
+current = true
+fov = 28.0
+near = 0.1
+far = 120.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="PanelContainer" type="PanelContainer" parent="HUD"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 660.0
+offset_bottom = 118.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+
+[node name="HudLabel" type="Label" parent="HUD/PanelContainer"]
+texture_filter = 2
+layout_mode = 2
+text = "Fronteris HD-2D Lookdev"
+label_settings = SubResource("LabelSettings_hud")
+
+[node name="Diorama" type="Node3D" parent="."]
+
+[node name="Midground" type="Node3D" parent="Diorama"]
+
+[node name="MainCobbleStreet" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.25)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/MainCobbleStreet"]
+shape = SubResource("BoxShape3D_1")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/MainCobbleStreet"]
+mesh = SubResource("BoxMesh_1")
+
+[node name="PromenadeCliffWall" type="MeshInstance3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, -4.05)
+mesh = SubResource("BoxMesh_2")
+
+[node name="LeftTerrace" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0.25, -0.6)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/LeftTerrace"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/LeftTerrace"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="LeftTerraceCurb" type="MeshInstance3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.42, 0.26, -0.6)
+mesh = SubResource("BoxMesh_4")
+
+[node name="TerraceRamp" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(0.948683, 0.316229, 0, -0.316229, 0.948683, 0, 0, 0, 1, -2.735, 0.146, 1.15)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/TerraceRamp"]
+shape = SubResource("BoxShape3D_3")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/TerraceRamp"]
+mesh = SubResource("BoxMesh_5")
+
+[node name="RampRailSouth" type="MeshInstance3D" parent="Diorama/Midground"]
+transform = Transform3D(0.948683, 0.316229, 0, -0.316229, 0.948683, 0, 0, 0, 1, -2.72, 0.24, 2.18)
+mesh = SubResource("BoxMesh_6")
+
+[node name="RampRailNorth" type="MeshInstance3D" parent="Diorama/Midground"]
+transform = Transform3D(0.948683, 0.316229, 0, -0.316229, 0.948683, 0, 0, 0, 1, -2.72, 0.24, 0.12)
+mesh = SubResource("BoxMesh_6")
+
+[node name="TerraceStep1" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.12, 0.125, -0.65)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/TerraceStep1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/TerraceStep1"]
+mesh = SubResource("BoxMesh_7")
+
+[node name="LeftTavern" type="Node3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0.5, -2.5)
+
+[node name="Walls" type="StaticBody3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/LeftTavern/Walls"]
+shape = SubResource("BoxShape3D_5")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern/Walls"]
+mesh = SubResource("BoxMesh_8")
+
+[node name="FoundationPlinth" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+mesh = SubResource("BoxMesh_9")
+
+[node name="WarmWindowFrame" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.45, 1.5)
+mesh = SubResource("BoxMesh_10")
+
+[node name="WarmWindowGlass" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.45, 1.56)
+mesh = SubResource("BoxMesh_11")
+cast_shadow = 0
+
+[node name="DoorFrame" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.85, 1.49)
+mesh = SubResource("BoxMesh_12")
+
+[node name="RoofFront" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 3.22, 0.88)
+mesh = SubResource("BoxMesh_13")
+
+[node name="RoofBack" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 3.22, -0.88)
+mesh = SubResource("BoxMesh_13")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.72, 0)
+mesh = SubResource("BoxMesh_14")
+
+[node name="PorchAwning" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, -0.34202, 0, 0.34202, 0.939693, 0, 2.38, 2.02)
+mesh = SubResource("BoxMesh_15")
+
+[node name="PorchPostL" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.95, 1.11, 2.48)
+mesh = SubResource("BoxMesh_16")
+
+[node name="PorchPostR" type="MeshInstance3D" parent="Diorama/Midground/LeftTavern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 1.11, 2.48)
+mesh = SubResource("BoxMesh_16")
+
+[node name="CrateLarge" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.05, 0.84, -0.45)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/CrateLarge"]
+shape = SubResource("BoxShape3D_6")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/CrateLarge"]
+mesh = SubResource("BoxMesh_17")
+
+[node name="CrateSmall" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, -4.68, 0.75, -0.3)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/CrateSmall"]
+shape = SubResource("BoxShape3D_7")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/CrateSmall"]
+mesh = SubResource("BoxMesh_18")
+
+[node name="RightShop" type="Node3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, -1.7)
+
+[node name="Walls" type="StaticBody3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/RightShop/Walls"]
+shape = SubResource("BoxShape3D_8")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/RightShop/Walls"]
+mesh = SubResource("BoxMesh_19")
+
+[node name="Plinth" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("BoxMesh_20")
+
+[node name="ShopWindowFrame" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.75, 1.7)
+mesh = SubResource("BoxMesh_21")
+
+[node name="ShopWindowGlow" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 1.75, 1.76)
+mesh = SubResource("BoxMesh_22")
+cast_shadow = 0
+
+[node name="RoofFront" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, -0.469472, 0, 0.469472, 0.882948, 0, 3.68, 0.98)
+mesh = SubResource("BoxMesh_23")
+
+[node name="RoofBack" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, 0.469472, 0, -0.469472, 0.882948, 0, 3.68, -0.98)
+mesh = SubResource("BoxMesh_23")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.25, 0)
+mesh = SubResource("BoxMesh_24")
+
+[node name="MarketCounter" type="StaticBody3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.425, 2.25)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/RightShop/MarketCounter"]
+shape = SubResource("BoxShape3D_9")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/RightShop/MarketCounter"]
+mesh = SubResource("BoxMesh_25")
+
+[node name="StallPostL" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.88, 1.075, 2.62)
+mesh = SubResource("BoxMesh_26")
+
+[node name="StallPostR" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 1.075, 2.62)
+mesh = SubResource("BoxMesh_26")
+
+[node name="StallCanopy" type="MeshInstance3D" parent="Diorama/Midground/RightShop"]
+transform = Transform3D(1, 0, 0, 0, 0.927184, -0.374607, 0, 0.374607, 0.927184, -0.85, 2.25, 2.22)
+mesh = SubResource("BoxMesh_27")
+
+[node name="StreetCrate1" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, 0.978148, 2.75, 0.32, 1.35)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/StreetCrate1"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/StreetCrate1"]
+mesh = SubResource("BoxMesh_28")
+
+[node name="StreetCrate2" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 2.72, 0.88, 1.32)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/StreetCrate2"]
+shape = SubResource("BoxShape3D_11")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/StreetCrate2"]
+mesh = SubResource("BoxMesh_29")
+
+[node name="BoundNorth" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -3.55)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/BoundNorth"]
+shape = SubResource("BoxShape3D_12")
+
+[node name="BoundSouth" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.55)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/BoundSouth"]
+shape = SubResource("BoxShape3D_12")
+
+[node name="BoundWest" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 1.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/BoundWest"]
+shape = SubResource("BoxShape3D_13")
+
+[node name="BoundEast" type="StaticBody3D" parent="Diorama/Midground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 1.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Diorama/Midground/BoundEast"]
+shape = SubResource("BoxShape3D_13")
+
+[node name="Foreground" type="Node3D" parent="Diorama"]
+
+[node name="ParapetLeftWall" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0.44, 3.85)
+mesh = SubResource("BoxMesh_30")
+
+[node name="ParapetLeftCap" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7, 0.95, 3.85)
+mesh = SubResource("BoxMesh_31")
+
+[node name="ParapetRightWall" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 0.44, 3.85)
+mesh = SubResource("BoxMesh_30")
+
+[node name="ParapetRightCap" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 0.95, 3.85)
+mesh = SubResource("BoxMesh_31")
+
+[node name="FgPillarFarLeft" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.725, 4.15)
+mesh = SubResource("BoxMesh_32")
+
+[node name="FgPillarFarRight" type="MeshInstance3D" parent="Diorama/Foreground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.725, 4.15)
+mesh = SubResource("BoxMesh_32")
+
+[node name="Background" type="Node3D" parent="Diorama"]
+
+[node name="BackBalustradeL" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0.41, -3.95)
+mesh = SubResource("BoxMesh_33")
+
+[node name="BackBalustradeR" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, 0.41, -3.95)
+mesh = SubResource("BoxMesh_33")
+
+[node name="BackGatePillarL" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 0.925, -3.95)
+mesh = SubResource("BoxMesh_34")
+
+[node name="BackGatePillarR" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0.925, -3.95)
+mesh = SubResource("BoxMesh_34")
+
+[node name="BackGateLintels" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.98, -3.95)
+mesh = SubResource("BoxMesh_35")
+
+[node name="LowerTownGround" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -10.5)
+mesh = SubResource("BoxMesh_36")
+
+[node name="FarHouseLeftBody" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, -1, -6.5)
+mesh = SubResource("BoxMesh_37")
+
+[node name="FarHouseLeftRoofF" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, -0.469472, 0, 0.469472, 0.882948, -4.4, 0.62, -5.6)
+mesh = SubResource("BoxMesh_38")
+
+[node name="FarHouseLeftRoofB" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, 0.469472, 0, -0.469472, 0.882948, -4.4, 0.62, -7.4)
+mesh = SubResource("BoxMesh_38")
+
+[node name="FarHouseLeftWin" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, -0.35, -4.88)
+mesh = SubResource("BoxMesh_39")
+cast_shadow = 0
+
+[node name="FarVillaCenterBody" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.95, -7.2)
+mesh = SubResource("BoxMesh_40")
+
+[node name="FarVillaCenterRoofF" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 0.76, -6.2)
+mesh = SubResource("BoxMesh_41")
+
+[node name="FarVillaCenterRoofB" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 0.76, -8.2)
+mesh = SubResource("BoxMesh_41")
+
+[node name="FarVillaCenterWin1" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.25, -5.48)
+mesh = SubResource("BoxMesh_42")
+cast_shadow = 0
+
+[node name="FarVillaCenterWin2" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.25, -5.48)
+mesh = SubResource("BoxMesh_42")
+cast_shadow = 0
+
+[node name="FarHouseRightBody" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, -0.8, -6.8)
+mesh = SubResource("BoxMesh_43")
+
+[node name="FarHouseRightRoofF" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, -0.469472, 0, 0.469472, 0.882948, 4.8, 1.02, -5.85)
+mesh = SubResource("BoxMesh_44")
+
+[node name="FarHouseRightRoofB" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.882948, 0.469472, 0, -0.469472, 0.882948, 4.8, 1.02, -7.75)
+mesh = SubResource("BoxMesh_44")
+
+[node name="FarHouseRightWin" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, -0.15, -5.08)
+mesh = SubResource("BoxMesh_45")
+cast_shadow = 0
+
+[node name="DistantRoofMid" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 0.913545, -0.406737, 0, 0.406737, 0.913545, -0.8, 0.65, -10.8)
+mesh = SubResource("BoxMesh_46")
+
+[node name="DistantTowerWall" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.2, -11.4)
+mesh = SubResource("BoxMesh_47")
+
+[node name="DistantCliffL" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(0.978148, 0, 0.207912, 0, 1, 0, -0.207912, 0, 0.978148, -7.2, 0.2, -11.6)
+mesh = SubResource("BoxMesh_48")
+
+[node name="DistantCliffR" type="MeshInstance3D" parent="Diorama/Background"]
+transform = Transform3D(0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, 0.970296, 7.6, 0.4, -11.8)
+mesh = SubResource("BoxMesh_49")
+
+[node name="StreetLanterns" type="Node3D" parent="Diorama"]
+
+[node name="FgLantern_Left" type="Node3D" parent="Diorama/StreetLanterns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.85, 0, 3.75)
+
+[node name="PedestalBase" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_50")
+
+[node name="PedestalColumn" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("BoxMesh_51")
+
+[node name="LanternShelf" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
+mesh = SubResource("BoxMesh_52")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.13, 0)
+mesh = SubResource("BoxMesh_53")
+cast_shadow = 0
+
+[node name="CornerPost1" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost4" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="RoofCap" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_55")
+
+[node name="RoofFinial" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, 0)
+mesh = SubResource("BoxMesh_56")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Diorama/StreetLanterns/FgLantern_Left"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+light_color = Color(1, 0.67, 0.33, 1)
+light_energy = 2.1
+shadow_enabled = false
+omni_range = 6.5
+omni_attenuation = 1.4
+
+[node name="FgLantern_Right" type="Node3D" parent="Diorama/StreetLanterns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.85, 0, 3.75)
+
+[node name="PedestalBase" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_50")
+
+[node name="PedestalColumn" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("BoxMesh_51")
+
+[node name="LanternShelf" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
+mesh = SubResource("BoxMesh_52")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.13, 0)
+mesh = SubResource("BoxMesh_53")
+cast_shadow = 0
+
+[node name="CornerPost1" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost4" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="RoofCap" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_55")
+
+[node name="RoofFinial" type="MeshInstance3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, 0)
+mesh = SubResource("BoxMesh_56")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Diorama/StreetLanterns/FgLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+light_color = Color(1, 0.67, 0.33, 1)
+light_energy = 2.1
+shadow_enabled = false
+omni_range = 6.5
+omni_attenuation = 1.4
+
+[node name="MidLantern_Right" type="Node3D" parent="Diorama/StreetLanterns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 0, -0.35)
+
+[node name="PostBase" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_57")
+
+[node name="PostShaft" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+mesh = SubResource("BoxMesh_58")
+
+[node name="ArmBeam" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 2.42, 0)
+mesh = SubResource("BoxMesh_59")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 2.3, 0)
+mesh = SubResource("BoxMesh_60")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 2.11, 0)
+mesh = SubResource("BoxMesh_61")
+cast_shadow = 0
+
+[node name="LanternBottom" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 1.94, 0)
+mesh = SubResource("BoxMesh_62")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Diorama/StreetLanterns/MidLantern_Right"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 2.08, 0)
+light_color = Color(1, 0.66, 0.32, 1)
+light_energy = 2.9
+shadow_enabled = true
+shadow_bias = 0.05
+omni_range = 9.0
+omni_attenuation = 1.35
+
+[node name="MidLantern_Terrace" type="Node3D" parent="Diorama/StreetLanterns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 0.5, -0.95)
+
+[node name="PostBase" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_57")
+
+[node name="PostShaft" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+mesh = SubResource("BoxMesh_58")
+
+[node name="ArmBeam" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 2.42, 0)
+mesh = SubResource("BoxMesh_59")
+
+[node name="LanternCap" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 2.3, 0)
+mesh = SubResource("BoxMesh_60")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 2.11, 0)
+mesh = SubResource("BoxMesh_61")
+cast_shadow = 0
+
+[node name="LanternBottom" type="MeshInstance3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 1.94, 0)
+mesh = SubResource("BoxMesh_62")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Diorama/StreetLanterns/MidLantern_Terrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 2.08, 0)
+light_color = Color(1, 0.66, 0.32, 1)
+light_energy = 2.7
+shadow_enabled = true
+shadow_bias = 0.05
+omni_range = 8.5
+omni_attenuation = 1.35
+
+[node name="BgLantern_Center" type="Node3D" parent="Diorama/StreetLanterns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -5.2)
+
+[node name="PedestalBase" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("BoxMesh_50")
+
+[node name="PedestalColumn" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("BoxMesh_51")
+
+[node name="LanternShelf" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
+mesh = SubResource("BoxMesh_52")
+
+[node name="LanternCore" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.13, 0)
+mesh = SubResource("BoxMesh_53")
+cast_shadow = 0
+
+[node name="CornerPost1" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, -0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="CornerPost4" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 1.14, 0.14)
+mesh = SubResource("BoxMesh_54")
+
+[node name="RoofCap" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.37, 0)
+mesh = SubResource("BoxMesh_55")
+
+[node name="RoofFinial" type="MeshInstance3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, 0)
+mesh = SubResource("BoxMesh_56")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Diorama/StreetLanterns/BgLantern_Center"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+light_color = Color(1, 0.67, 0.33, 1)
+light_energy = 3.0
+shadow_enabled = false
+omni_range = 10.0
+omni_attenuation = 1.4
