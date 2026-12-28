@@ -46,6 +46,8 @@ public partial class Hd2dPlayerController : CharacterBody3D
     public bool UsingFullSheetAnims => RenderMode == CharacterRenderMode.FullSheetAnims;
     public bool UsingPartsRig => RenderMode == CharacterRenderMode.PartRig;
     public bool HasActiveNormalMap => _activeFullClip?.HasNormalMap ?? false;
+    public ShaderMaterial? ActiveSpriteShaderMaterial => _spriteShaderMaterial;
+    public Sprite3D? PixelBlobShadow => _pixelBlobShadow;
     public Hd2dPixelCharacterRig? PixelRig => _pixelRig;
     public CharacterAnimPlayer AnimPlayer => _animPlayer;
     public CharacterClassData CurrentClass { get; private set; } = CharacterClassCatalog.Default;
@@ -88,8 +90,10 @@ public partial class Hd2dPlayerController : CharacterBody3D
     private Hd2dPixelCharacterRig? _pixelRig;
     private LoadedClassAnimSet? _loadedAnimSet;
     private LoadedClassAnimClip? _activeFullClip;
-    private StandardMaterial3D? _normalMapMaterial;
+    private ShaderMaterial? _spriteShaderMaterial;
+    private Sprite3D? _pixelBlobShadow;
     private bool _activeDefaultFacingRight;
+    private float _lastGroundY;
 
     private Texture2D? _dustTexture;
     private float _lanternPresetScale = 1.0f;
@@ -114,8 +118,11 @@ public partial class Hd2dPlayerController : CharacterBody3D
         FloorMaxAngle = Mathf.DegToRad(48.0f);
         FloorSnapLength = 0.25f;
         FloorConstantSpeed = true;
+        _lastGroundY = GlobalPosition.Y;
 
         _dustTexture = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_pixel_dust.png");
+        InitializePixelSpriteShader();
+        EnsurePixelBlobShadow();
 
         _animPlayer.OnAnimHitFrame += HandleAnimHitFrame;
         _animPlayer.OnAnimStarted += HandleAnimStarted;
@@ -187,7 +194,7 @@ public partial class Hd2dPlayerController : CharacterBody3D
 
         if (CharacterSprite != null)
         {
-            CharacterSprite.MaterialOverride = null;
+            CharacterSprite.MaterialOverride = _spriteShaderMaterial;
         }
 
         // Priority 1: FullSheetAnims (anims/anims.json + valid idle strip PNG)
@@ -217,10 +224,12 @@ public partial class Hd2dPlayerController : CharacterBody3D
             ConfigureBaseSprite3D(classData.PixelSize, classData.SpriteOffset);
             if (CharacterSprite != null)
             {
-                CharacterSprite.Texture = _pixelRig.GetTexture();
+                Texture2D rigTex = _pixelRig.GetTexture();
+                CharacterSprite.Texture = rigTex;
                 CharacterSprite.Hframes = 1;
                 CharacterSprite.Vframes = 1;
                 CharacterSprite.Frame = 0;
+                SyncSpriteShaderUniforms(rigTex, normalTex: null, hframes: 1, vframes: 1, frameIndex: 0);
             }
         }
         // Priority 3: LegacySheet fallback (4x4 sheet.png)
@@ -244,6 +253,12 @@ public partial class Hd2dPlayerController : CharacterBody3D
                 CharacterSprite.Hframes = classData.SheetCols;
                 CharacterSprite.Vframes = classData.SheetRows;
                 CharacterSprite.FrameCoords = new Vector2I(_currentCol % classData.SheetCols, _currentRow);
+                SyncSpriteShaderUniforms(
+                    tex,
+                    normalTex: null,
+                    hframes: classData.SheetCols,
+                    vframes: classData.SheetRows,
+                    frameIndex: _currentRow * classData.SheetCols + (_currentCol % classData.SheetCols));
             }
         }
 
@@ -280,6 +295,113 @@ public partial class Hd2dPlayerController : CharacterBody3D
         CharacterSprite.Position = Vector3.Zero;
     }
 
+    private void InitializePixelSpriteShader()
+    {
+        Shader? shader = ResourceLoader.Load<Shader>("res://assets/shaders/hd2d_pixel_sprite.gdshader");
+        if (shader == null)
+        {
+            GD.PushWarning("[Hd2dPlayerController] Could not load hd2d_pixel_sprite.gdshader; falling back to default Sprite3D material.");
+            return;
+        }
+
+        _spriteShaderMaterial = new ShaderMaterial { Shader = shader };
+        _spriteShaderMaterial.SetShaderParameter("use_shader_atlas_uv", false);
+        _spriteShaderMaterial.SetShaderParameter("light_energy_scale", 0.92f);
+        _spriteShaderMaterial.SetShaderParameter("diffuse_soft_knee", 0.56f);
+        _spriteShaderMaterial.SetShaderParameter("diffuse_max_clamp", 0.92f);
+        _spriteShaderMaterial.SetShaderParameter("highlight_albedo_guard", 0.92f);
+        _spriteShaderMaterial.SetShaderParameter("outline_luma_threshold", 0.14f);
+        _spriteShaderMaterial.SetShaderParameter("outline_darkness_scale", 0.72f);
+        _spriteShaderMaterial.SetShaderParameter("outline_light_damp", 0.32f);
+        _spriteShaderMaterial.SetShaderParameter("hit_flash_amount", 0.0f);
+        _spriteShaderMaterial.SetShaderParameter("hit_flash_color", Colors.White);
+    }
+
+    private void SyncSpriteShaderUniforms(Texture2D? albedoTex, Texture2D? normalTex, int hframes, int vframes, int frameIndex)
+    {
+        if (_spriteShaderMaterial == null || CharacterSprite == null) return;
+
+        if (albedoTex != null)
+        {
+            _spriteShaderMaterial.SetShaderParameter("albedo_tex", albedoTex);
+        }
+        bool hasNormal = normalTex != null;
+        _spriteShaderMaterial.SetShaderParameter("use_normal_map", hasNormal);
+        if (normalTex != null)
+        {
+            _spriteShaderMaterial.SetShaderParameter("normal_tex", normalTex);
+        }
+        _spriteShaderMaterial.SetShaderParameter("hframes", Math.Max(1, hframes));
+        _spriteShaderMaterial.SetShaderParameter("vframes", Math.Max(1, vframes));
+        _spriteShaderMaterial.SetShaderParameter("frame_index", Math.Max(0, frameIndex));
+        _spriteShaderMaterial.SetShaderParameter("flip_h", CharacterSprite.FlipH);
+        CharacterSprite.MaterialOverride = _spriteShaderMaterial;
+    }
+
+    private void EnsurePixelBlobShadow()
+    {
+        // Hide the soft legacy Decal so our crisp 1x pixel-art contact oval grounds all 5 classes cleanly
+        if (ContactShadow != null)
+        {
+            ContactShadow.Visible = false;
+        }
+
+        if (_pixelBlobShadow != null && IsInstanceValid(_pixelBlobShadow))
+        {
+            return;
+        }
+
+        const int texW = 32;
+        const int texH = 16;
+        Image img = Image.CreateEmpty(texW, texH, false, Image.Format.Rgba8);
+        float cx = (texW - 1) * 0.5f;
+        float cy = (texH - 1) * 0.5f;
+        float rx = texW * 0.45f;
+        float ry = texH * 0.44f;
+
+        for (int y = 0; y < texH; y++)
+        {
+            for (int x = 0; x < texW; x++)
+            {
+                float nx = (x - cx) / rx;
+                float ny = (y - cy) / ry;
+                float d2 = nx * nx + ny * ny;
+                if (d2 <= 0.62f)
+                {
+                    // Rich inner pixel oval core (deep dark navy-violet)
+                    img.SetPixel(x, y, new Color(0.05f, 0.04f, 0.11f, 0.46f));
+                }
+                else if (d2 <= 1.0f)
+                {
+                    // Crisp 1-step softer outer pixel ring
+                    img.SetPixel(x, y, new Color(0.06f, 0.05f, 0.13f, 0.25f));
+                }
+                else
+                {
+                    img.SetPixel(x, y, new Color(0.0f, 0.0f, 0.0f, 0.0f));
+                }
+            }
+        }
+
+        ImageTexture blobTex = ImageTexture.CreateFromImage(img);
+        _pixelBlobShadow = new Sprite3D
+        {
+            Name = "PixelContactBlobShadow",
+            Texture = blobTex,
+            Axis = Vector3.Axis.Y,
+            PixelSize = 0.022f,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            Shaded = false,
+            DoubleSided = false,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            NoDepthTest = false,
+            RenderPriority = -2,
+            Position = new Vector3(0.0f, 0.015f, 0.0f),
+            Modulate = new Color(1.0f, 1.0f, 1.0f, 0.92f),
+        };
+        AddChild(_pixelBlobShadow);
+    }
+
     private void SyncFullSheetSprite()
     {
         if (CharacterSprite == null || RenderMode != CharacterRenderMode.FullSheetAnims) return;
@@ -296,32 +418,6 @@ public partial class Hd2dPlayerController : CharacterBody3D
             CharacterSprite.Texture = clip.DisplayTexture;
             CharacterSprite.Hframes = clip.FrameCount;
             CharacterSprite.Vframes = 1;
-
-            if (clip.NormalTexture != null)
-            {
-                _normalMapMaterial ??= new StandardMaterial3D
-                {
-                    TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-                    Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-                    AlphaScissorThreshold = 0.5f,
-                    CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-                    NormalEnabled = true,
-                    NormalScale = 1.15f,
-                    Roughness = 0.78f,
-                    Metallic = 0.05f,
-                    VertexColorUseAsAlbedo = true,
-                };
-                // IMPORTANT: StandardMaterial3D.AlbedoTexture must bind the real RGBA DiffuseTexture (not CanvasTexture wrapper)
-                // while CharacterSprite.Texture holds CanvasTexture(DiffuseTexture, NormalTexture)!
-                _normalMapMaterial.AlbedoTexture = clip.DiffuseTexture;
-                _normalMapMaterial.NormalTexture = clip.NormalTexture;
-                _normalMapMaterial.AlbedoColor = _flashTimeRemaining > 0.0f ? _flashModulate : Colors.White;
-                CharacterSprite.MaterialOverride = _normalMapMaterial;
-            }
-            else
-            {
-                CharacterSprite.MaterialOverride = null;
-            }
         }
 
         int clampedFrame = Mathf.Clamp(_animPlayer.CurrentFrame, 0, Math.Max(0, clip.FrameCount - 1));
@@ -329,6 +425,8 @@ public partial class Hd2dPlayerController : CharacterBody3D
         {
             CharacterSprite.Frame = clampedFrame;
         }
+
+        SyncSpriteShaderUniforms(clip.DiffuseTexture, clip.NormalTexture, clip.FrameCount, 1, clampedFrame);
     }
 
     public Vector3 GetFocusWorldPosition()
@@ -476,18 +574,19 @@ public partial class Hd2dPlayerController : CharacterBody3D
     {
         _flashTimeRemaining = Mathf.Max(_flashTimeRemaining, duration);
         _flashModulate = new Color(
-            Mathf.Lerp(1.8f, color.R * 2.4f, 0.45f),
-            Mathf.Lerp(1.8f, color.G * 2.4f, 0.45f),
-            Mathf.Lerp(1.8f, color.B * 2.4f, 0.45f),
+            Mathf.Clamp(Mathf.Lerp(1.0f, color.R, 0.55f), 0.0f, 1.0f),
+            Mathf.Clamp(Mathf.Lerp(1.0f, color.G, 0.55f), 0.0f, 1.0f),
+            Mathf.Clamp(Mathf.Lerp(1.0f, color.B, 0.55f), 0.0f, 1.0f),
             1.0f
         );
-        if (CharacterSprite != null)
+        if (_spriteShaderMaterial != null)
         {
-            CharacterSprite.Modulate = _flashModulate;
+            _spriteShaderMaterial.SetShaderParameter("hit_flash_color", _flashModulate);
+            _spriteShaderMaterial.SetShaderParameter("hit_flash_amount", 0.85f);
         }
-        if (_normalMapMaterial != null && CharacterSprite?.MaterialOverride == _normalMapMaterial)
+        else if (CharacterSprite != null)
         {
-            _normalMapMaterial.AlbedoColor = _flashModulate;
+            CharacterSprite.Modulate = _flashModulate * 1.6f;
         }
     }
 
@@ -822,6 +921,7 @@ public partial class Hd2dPlayerController : CharacterBody3D
     {
         if (CharacterSprite == null || RenderMode != CharacterRenderMode.LegacySheet) return;
         CharacterSprite.FrameCoords = new Vector2I(_currentCol, _currentRow);
+        _spriteShaderMaterial?.SetShaderParameter("frame_index", _currentRow * CurrentClass.SheetCols + _currentCol);
     }
 
     private void ApplyFacingVisual(bool faceRight)
@@ -830,6 +930,7 @@ public partial class Hd2dPlayerController : CharacterBody3D
         if (CharacterSprite != null)
         {
             CharacterSprite.FlipH = (faceRight != _activeDefaultFacingRight);
+            _spriteShaderMaterial?.SetShaderParameter("flip_h", CharacterSprite.FlipH);
         }
         if (PlayerLantern != null)
         {
@@ -845,13 +946,13 @@ public partial class Hd2dPlayerController : CharacterBody3D
         _flashTimeRemaining -= dt;
         if (_flashTimeRemaining <= 0.0f)
         {
+            if (_spriteShaderMaterial != null)
+            {
+                _spriteShaderMaterial.SetShaderParameter("hit_flash_amount", 0.0f);
+            }
             if (CharacterSprite != null)
             {
                 CharacterSprite.Modulate = Colors.White;
-            }
-            if (_normalMapMaterial != null)
-            {
-                _normalMapMaterial.AlbedoColor = Colors.White;
             }
         }
     }
@@ -872,12 +973,24 @@ public partial class Hd2dPlayerController : CharacterBody3D
 
     private void UpdateContactShadow()
     {
-        if (ContactShadow == null)
+        if (IsOnFloor())
+        {
+            _lastGroundY = GlobalPosition.Y;
+        }
+
+        if (_pixelBlobShadow == null || !IsInstanceValid(_pixelBlobShadow))
         {
             return;
         }
-        float airborneFade = IsOnFloor() ? 0.85f : 0.45f;
-        ContactShadow.Modulate = new Color(1.0f, 1.0f, 1.0f, airborneFade);
+
+        float heightAboveGround = Mathf.Max(0.0f, GlobalPosition.Y - _lastGroundY);
+        float heightFactor = Mathf.Clamp(1.0f - heightAboveGround * 0.32f, 0.42f, 1.0f);
+        float alphaFactor = Mathf.Clamp(0.95f - heightAboveGround * 0.40f, 0.30f, 0.95f);
+
+        // Keep pixel blob pinned directly to the ground plane (y = ground + 0.015m) during jumps
+        _pixelBlobShadow.Position = new Vector3(0.0f, (_lastGroundY - GlobalPosition.Y) + 0.015f, 0.0f);
+        _pixelBlobShadow.Scale = new Vector3(heightFactor, 1.0f, heightFactor);
+        _pixelBlobShadow.Modulate = new Color(1.0f, 1.0f, 1.0f, alphaFactor);
     }
 
     public void SpawnPixelDust(Vector3 worldPos, int count)

@@ -467,6 +467,7 @@ public partial class Hd2dSkillCaster : Node3D
             _pendingSkillQSpec = spec;
             _pendingSkillQHitIndex = 0;
             Player.PlayFullSheetAction(CharacterAnimKeys.SkillQ);
+            Player.TriggerFlash(Player.CurrentClass.AccentColor, 0.055f);
             return;
         }
 

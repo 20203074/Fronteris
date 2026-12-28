@@ -39,23 +39,37 @@ def downsample_image(im: Image.Image, target_size: int, mode: str) -> np.ndarray
     return arr[np.ix_(ys, xs)].copy()
 
 
-def detect_chroma_key(arr: np.ndarray, chroma: str) -> tuple[str, np.ndarray]:
-    if chroma == "green":
-        return "green", np.array([0.0, 255.0, 0.0], dtype=np.float32)
-    if chroma == "magenta":
-        return "magenta", np.array([255.0, 0.0, 255.0], dtype=np.float32)
-    if chroma == "black":
-        return "black", np.array([0.0, 0.0, 0.0], dtype=np.float32)
-
-    # Auto-detect dominant 4-border pixel color
+def detect_chroma_key(arr: np.ndarray, key_spec: str) -> tuple[str, np.ndarray]:
     border = np.concatenate([arr[0, :, :3], arr[-1, :, :3], arr[:, 0, :3], arr[:, -1, :3]], axis=0).astype(np.float32)
     med = np.median(border, axis=0)
     r, g, b = float(med[0]), float(med[1]), float(med[2])
-    if g > r + 45 and g > b + 45:
+
+    spec = key_spec.strip().lower()
+    if spec.startswith("#") and len(spec) == 7:
+        cr = int(spec[1:3], 16)
+        cg = int(spec[3:5], 16)
+        cb = int(spec[5:7], 16)
+        kind = "green" if (cg > cr + 30 and cg > cb + 30) else ("magenta" if (cr > cg + 30 and cb > cg + 30) else "custom")
+        return kind, np.array([float(cr), float(cg), float(cb)], dtype=np.float32)
+
+    if spec == "green":
+        # Prefer actual green border median when border is genuinely green-dominant (absorbs slight SDXL green shade shift)
+        if g > r + 30.0 and g > b + 30.0:
+            return "green", med
+        return "green", np.array([0.0, 255.0, 0.0], dtype=np.float32)
+    if spec == "magenta":
+        if r > g + 30.0 and b > g + 30.0:
+            return "magenta", med
+        return "magenta", np.array([255.0, 0.0, 255.0], dtype=np.float32)
+    if spec == "black":
+        return "black", np.array([0.0, 0.0, 0.0], dtype=np.float32)
+
+    # Auto-detect dominant 4-border pixel color
+    if g > r + 30.0 and g > b + 30.0:
         return "green", med
-    if r > g + 45 and b > g + 45:
+    if r > g + 30.0 and b > g + 30.0:
         return "magenta", med
-    if r < 40 and g < 40 and b < 40:
+    if r < 40.0 and g < 40.0 and b < 40.0:
         return "black", med
     return "custom", med
 
@@ -65,15 +79,17 @@ def is_bg_pixel(r: float, g: float, b: float, a: int, kind: str, key_rgb: np.nda
         return True
     dist = math.sqrt((r - key_rgb[0]) ** 2 + (g - key_rgb[1]) ** 2 + (b - key_rgb[2]) ** 2)
     if dist <= tol:
+        if kind == "custom" and max(r, g, b) <= 55.0:
+            return False
         return True
     if kind == "green":
         # Green-dominant chromakey with dark/bright lighting variance from SDXL
         green_excess = g - max(r, b)
-        if green_excess >= max(28.0, 75.0 - tol * 0.4) and g >= 70.0:
+        if green_excess >= max(24.0, 72.0 - tol * 0.4) and g >= 68.0:
             return True
     elif kind == "magenta":
         mag_excess = min(r, b) - g
-        if mag_excess >= max(28.0, 75.0 - tol * 0.4) and r >= 70.0 and b >= 70.0:
+        if mag_excess >= max(24.0, 72.0 - tol * 0.4) and r >= 68.0 and b >= 68.0:
             return True
     elif kind == "black":
         if max(r, g, b) <= max(18.0, tol * 0.45):
@@ -81,9 +97,14 @@ def is_bg_pixel(r: float, g: float, b: float, a: int, kind: str, key_rgb: np.nda
     return False
 
 
-def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: float) -> np.ndarray:
-    """Strictly 4-edge outer-connected BFS so interior outlines, dark boots, and eyes are 100% preserved."""
+def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: float, grad_tol: float = 18.0) -> np.ndarray:
+    """
+    Strictly 4-edge outer-connected BFS so interior dark outlines, boots, and eyes are 100% preserved.
+    When grad_tol > 0, allows smooth neighbor-to-neighbor background gradient traversal while
+    stopping strictly at dark outline boundaries (max(R,G,B) <= 58) or abrupt hue jumps.
+    """
     h, w, _ = arr.shape
+    src = arr.copy()
     out = arr.copy()
     visited = np.zeros((h, w), dtype=bool)
     q: deque[tuple[int, int]] = deque()
@@ -91,7 +112,7 @@ def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: fl
     def try_seed(y: int, x: int) -> None:
         if visited[y, x]:
             return
-        r, g, b, a = int(out[y, x, 0]), int(out[y, x, 1]), int(out[y, x, 2]), int(out[y, x, 3])
+        r, g, b, a = int(src[y, x, 0]), int(src[y, x, 1]), int(src[y, x, 2]), int(src[y, x, 3])
         if is_bg_pixel(r, g, b, a, kind, key_rgb, tol):
             visited[y, x] = True
             q.append((y, x))
@@ -103,14 +124,28 @@ def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: fl
         try_seed(y, 0)
         try_seed(y, w - 1)
 
+    max_grad_global_dist = tol * 1.6
+
     while q:
         cy, cx = q.popleft()
+        pr, pg, pb = float(src[cy, cx, 0]), float(src[cy, cx, 1]), float(src[cy, cx, 2])
         out[cy, cx] = (0, 0, 0, 0)
         for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             ny, nx = cy + dy, cx + dx
             if 0 <= ny < h and 0 <= nx < w and not visited[ny, nx]:
-                r, g, b, a = int(out[ny, nx, 0]), int(out[ny, nx, 1]), int(out[ny, nx, 2]), int(out[ny, nx, 3])
-                if is_bg_pixel(r, g, b, a, kind, key_rgb, tol):
+                r, g, b, a = float(src[ny, nx, 0]), float(src[ny, nx, 1]), float(src[ny, nx, 2]), int(src[ny, nx, 3])
+                accepted = is_bg_pixel(r, g, b, a, kind, key_rgb, tol)
+                if not accepted and grad_tol > 0.0 and max(r, g, b) > 58.0:
+                    step_dist = math.sqrt((r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2)
+                    glob_dist = math.sqrt((r - key_rgb[0]) ** 2 + (g - key_rgb[1]) ** 2 + (b - key_rgb[2]) ** 2)
+                    if step_dist <= grad_tol and glob_dist <= max_grad_global_dist:
+                        if kind == "green":
+                            accepted = (g - max(r, b)) >= 12.0
+                        elif kind == "magenta":
+                            accepted = (min(r, b) - g) >= 12.0
+                        elif kind == "custom":
+                            accepted = True
+                if accepted:
                     visited[ny, nx] = True
                     q.append((ny, nx))
 
@@ -118,6 +153,39 @@ def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: fl
     opaque = out[:, :, 3] >= 128
     out[opaque, 3] = 255
     out[~opaque] = (0, 0, 0, 0)
+    return out
+
+
+def remove_interior_chroma_pockets(arr: np.ndarray, kind: str, key_rgb: np.ndarray, pocket_dist: float = 45.0) -> np.ndarray:
+    """
+    Punch out completely enclosed interior chromakey pockets (e.g. gaps trapped between hair,
+    arm, torso, and shield) that 4-edge outer BFS cannot reach, without ever touching dark
+    outlines, navy blue armor, gold trim, skin, or hair.
+    """
+    if kind not in ("green", "magenta") or pocket_dist <= 0.0:
+        return arr
+
+    out = arr.copy()
+    alpha = out[:, :, 3] >= 128
+    rgb = out[:, :, :3].astype(np.float32)
+    dr = rgb[:, :, 0] - float(key_rgb[0])
+    dg = rgb[:, :, 1] - float(key_rgb[1])
+    db = rgb[:, :, 2] - float(key_rgb[2])
+    dist = np.sqrt(dr * dr + dg * dg + db * db)
+
+    r = rgb[:, :, 0]
+    g = rgb[:, :, 1]
+    b = rgb[:, :, 2]
+    max_c = np.maximum(np.maximum(r, g), b)
+
+    if kind == "green":
+        # Strict high-saturation green/mint guard: excludes dark outlines (max<=90),
+        # navy armor (g<=r+45 or b>>g), gold/skin/hair (r>=g)
+        mask = alpha & (dist <= pocket_dist) & (g > r + 45.0) & (g > b - 20.0) & (g >= 140.0) & (max_c > 90.0)
+    else:
+        mask = alpha & (dist <= pocket_dist) & (np.minimum(r, b) > g + 45.0) & (r >= 140.0) & (b >= 140.0) & (max_c > 90.0)
+
+    out[mask] = (0, 0, 0, 0)
     return out
 
 
@@ -139,9 +207,9 @@ def clean_fringe_and_despill(arr: np.ndarray, kind: str, erode_fringe: int, desp
                 if not touches_bg:
                     continue
                 r, g, b = int(out[y, x, 0]), int(out[y, x, 1]), int(out[y, x, 2])
-                if kind == "green" and (g - max(r, b) >= 22 and g >= 65):
+                if kind == "green" and (g - max(r, b) >= 18 and g >= 60):
                     to_remove[y, x] = True
-                elif kind == "magenta" and (min(r, b) - g >= 22 and r >= 65 and b >= 65):
+                elif kind == "magenta" and (min(r, b) - g >= 18 and r >= 60 and b >= 60):
                     to_remove[y, x] = True
         out[to_remove] = (0, 0, 0, 0)
 
@@ -155,8 +223,10 @@ def clean_fringe_and_despill(arr: np.ndarray, kind: str, erode_fringe: int, desp
                     y == 0 or y == h - 1 or x == 0 or x == w - 1
                     or not a[y - 1, x] or not a[y + 1, x] or not a[y, x - 1] or not a[y, x + 1]
                 )
-                # Despill border pixels + 1px inner neighbor where strong chromakey bleed exists
+                # Preserve crisp dark outlines untouched; only despill chromakey bleed
                 r, g, b = int(out[y, x, 0]), int(out[y, x, 1]), int(out[y, x, 2])
+                if max(r, g, b) <= 50:
+                    continue
                 if kind == "green":
                     limit = max(r, b) + (2 if touches_bg else 14)
                     if g > limit and g > max(r, b) + 8:
@@ -273,7 +343,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--size", type=int, default=128, help="Output square pixel size (default: 128)")
     p.add_argument("--downsample", choices=["center", "nearest"], default="center", help="Downsample sampler (default: center)")
     p.add_argument("--chroma", choices=["green", "magenta", "black", "auto"], default="green", help="Chromakey background color (default: green)")
+    p.add_argument("--key-color", type=str, default=None, help="Override key color ('green', 'magenta', 'black', 'auto', or '#RRGGBB')")
     p.add_argument("--chroma-tol", type=float, default=85.0, help="Chromakey Euclidean tolerance for outer BFS (default: 85)")
+    p.add_argument("--grad-tol", type=float, default=18.0, help="Neighbor RGB gradient step tolerance during outer BFS (0 disables, default: 18)")
+    p.add_argument("--pocket-dist", type=float, default=45.0, help="Max RGB distance from key_rgb for interior enclosed chroma pocket removal (0 disables, default: 45)")
     p.add_argument("--erode-fringe", type=int, default=1, help="1px residual chromakey fringe passes (default: 1)")
     p.add_argument("--no-despill", action="store_true", help="Disable green/magenta border despill")
     p.add_argument("--palette-ref", type=str, default=None, help="Reference base.png for Redmean weighted RGB palette snapping")
@@ -288,8 +361,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(sys.argv[1:] if argv is None else argv)
     im = Image.open(args.input)
     arr = downsample_image(im, args.size, args.downsample)
-    kind, key_rgb = detect_chroma_key(arr, args.chroma)
-    arr = outer_bfs_chromakey(arr, kind, key_rgb, args.chroma_tol)
+    key_spec = args.key_color if args.key_color is not None else args.chroma
+    kind, key_rgb = detect_chroma_key(arr, key_spec)
+    arr = outer_bfs_chromakey(arr, kind, key_rgb, args.chroma_tol, grad_tol=args.grad_tol)
+    arr = remove_interior_chroma_pockets(arr, kind, key_rgb, pocket_dist=args.pocket_dist)
     arr = clean_fringe_and_despill(arr, kind, args.erode_fringe, despill=not args.no_despill)
 
     if args.palette_ref:

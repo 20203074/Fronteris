@@ -37,7 +37,7 @@
       ],
       "title": "2. Load LoRA (SDXL Pixel Art)",
       "properties": { "Node name for S&R": "LoraLoader" },
-      "widgets_values": ["pixel-art-xl-v1.1.safetensors", 0.85, 0.85]
+      "widgets_values": ["pixel-art-xl.safetensors", 0.85, 0.85]
     },
     {
       "id": 3,
@@ -70,9 +70,9 @@
         { "name": "IMAGE", "type": "IMAGE", "links": [6], "slot_index": 0 },
         { "name": "MASK", "type": "MASK", "links": null }
       ],
-      "title": "4. Character Ref (paladin_ref_gray_1024.png)",
+      "title": "4. Character Ref (paladin_ref_green_1024.png)",
       "properties": { "Node name for S&R": "LoadImage" },
-      "widgets_values": ["paladin_ref_gray_1024.png", "image"]
+      "widgets_values": ["paladin_ref_green_1024.png", "image"]
     },
     {
       "id": 5,
@@ -110,7 +110,7 @@
       ],
       "title": "6. IPAdapterAdvanced (style and composition)",
       "properties": { "Node name for S&R": "IPAdapterAdvanced" },
-      "widgets_values": [0.82, "style and composition", "concat", 0.0, 0.92, "V only"]
+      "widgets_values": [0.72, "style and composition", "concat", 0.0, 0.80, "V only"]
     },
     {
       "id": 7,
@@ -126,10 +126,10 @@
       "outputs": [
         { "name": "CONDITIONING", "type": "CONDITIONING", "links": [10], "slot_index": 0 }
       ],
-      "title": "7. Positive Prompt (Paladin #00FF00)",
+      "title": "7. Positive Prompt (Animagine-XL 3.1 Danbooru + #00FF00)",
       "properties": { "Node name for S&R": "CLIPTextEncode" },
       "widgets_values": [
-        "pixel art sprite, 2D JRPG chibi holy knight paladin girl, blonde ponytail with golden flower ribbon, blue and white silver armor, holding golden cross shield and one-handed steel sword, facing left, full body visible including boots, crisp dark pixel outline, flat solid bright green chroma key background #00FF00, no ground shadow"
+        "1girl, solo, chibi, 2-head-tall, pixel art, sprite, blonde hair, (large voluminous side ponytail:1.25), single ahoge, gold flower hair ornament, blue and white hair ribbon, blue eyes, navy blue white gold paladin armor, cross heater shield, visible sword in hand, holding one-handed sword, facing left, full body, simple background, (green background:1.35), flat color, crisp dark outlines, game asset, standing combat stance, breathing idle"
       ]
     },
     {
@@ -149,7 +149,7 @@
       "title": "8. Negative Prompt",
       "properties": { "Node name for S&R": "CLIPTextEncode" },
       "widgets_values": [
-        "3d render, photorealistic, blurry, soft shading, anti-aliased, gradient background, floor shadow, drop shadow, scenery, grass, multiple views, character sheet, cropped feet, extra limbs, text, watermark, signature"
+        "shadow, ground shadow, drop shadow, floor, platform, tile, gradient background, grey background, purple background, sparkle, floating object, magic particles, blurry, anti-aliasing, realistic, 3d, cropped, multiple views, text, watermark"
       ]
     },
     {
@@ -165,7 +165,7 @@
       ],
       "title": "9. ControlNet Loader (OpenPose SDXL)",
       "properties": { "Node name for S&R": "ControlNetLoader" },
-      "widgets_values": ["thibaud_xl_openpose.safetensors"]
+      "widgets_values": ["xinsir-controlnet-openpose-sdxl-1.0.safetensors"]
     },
     {
       "id": 10,
