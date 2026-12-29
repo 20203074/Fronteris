@@ -527,7 +527,9 @@ public partial class Hd2dSkillCaster : Node3D
         int dmgPerHit = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
         Color accentCol = isCrimson
             ? new Color(1.0f, 0.44f, 0.18f, 1.0f)
-            : new Color(1.0f, 0.90f, 0.56f, 1.0f);
+            : (Player.CurrentClass.Id == CharacterClassCatalog.FlameRogueId
+                ? new Color(1.0f, 0.50f, 0.78f, 1.0f)
+                : new Color(1.0f, 0.90f, 0.56f, 1.0f));
 
         Vector3 forward = GetFlatForward();
         Vector3 origin = Player.GlobalPosition;

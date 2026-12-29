@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""
+Universal ComfyUI SDXL input reference & 30-frame OpenPose generator for Fronteris classes.
+Usage:
+  python d:/Fronteris/tools/gen_class_comfy_inputs.py --class flame_rogue
+
+Reads d:/Fronteris/tools/class_sprite_configs.json and generates into art_src/comfy_inputs/<class>/:
+  1) <class>_ref_<chroma>_1024.png (128x128 base.png composited over exact class chroma_key_color -> 1024x1024 Nearest)
+  2) poses/openpose/{idle,walk,attack_1,dash,skill_q}/<anim>_<idx>.png (30 frames total, all normalized <= 5% height variance)
+  3) <class>_openpose_30f_preview.png (inspectable contact sheet of all 30 OpenPose skeletons)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+REPO_ROOT = r"d:\Fronteris"
+CONFIG_JSON = os.path.join(REPO_ROOT, "tools", "class_sprite_configs.json")
+
+S = 1024
+SCALE = 8  # 128 * 8 = 1024
+
+OPENPOSE_LIMBS = [
+    (1, 2, (255, 0, 0)),
+    (1, 5, (255, 85, 0)),
+    (2, 3, (255, 170, 0)),
+    (3, 4, (255, 255, 0)),
+    (5, 6, (170, 255, 0)),
+    (6, 7, (85, 255, 0)),
+    (1, 8, (0, 255, 0)),
+    (8, 9, (0, 255, 85)),
+    (9, 10, (0, 255, 170)),
+    (1, 11, (0, 255, 255)),
+    (11, 12, (0, 170, 255)),
+    (12, 13, (0, 85, 255)),
+    (1, 0, (0, 0, 255)),
+    (0, 14, (85, 0, 255)),
+    (14, 16, (170, 0, 255)),
+    (0, 15, (255, 0, 255)),
+    (15, 17, (255, 0, 170)),
+]
+
+JOINT_COLORS = [
+    (255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0),
+    (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170), (0, 255, 255),
+    (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255), (170, 0, 255),
+    (255, 0, 255), (255, 0, 170), (255, 0, 85),
+]
+
+
+def hex_to_rgba(hex_str: str) -> tuple[int, int, int, int]:
+    h = hex_str.strip().lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+
+
+def draw_openpose_1024(pts_128: dict[int, tuple[float, float]]) -> Image.Image:
+    im = Image.new("RGB", (S, S), (0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    for a, b, col in OPENPOSE_LIMBS:
+        if a in pts_128 and b in pts_128:
+            x0, y0 = pts_128[a][0] * SCALE, pts_128[a][1] * SCALE
+            x1, y1 = pts_128[b][0] * SCALE, pts_128[b][1] * SCALE
+            dr.line([(x0, y0), (x1, y1)], fill=col, width=18)
+    r = 14
+    for idx, (px, py) in pts_128.items():
+        cx, cy = px * SCALE, py * SCALE
+        col = JOINT_COLORS[idx % len(JOINT_COLORS)]
+        dr.ellipse([(cx - r, cy - r), (cx + r, cy + r)], fill=col)
+    return im
+
+
+def shift_pose(
+    base: dict[int, tuple[float, float]],
+    dx: float = 0.0,
+    dy: float = 0.0,
+    overrides: dict[int, tuple[float, float]] | None = None,
+) -> dict[int, tuple[float, float]]:
+    out = {k: (v[0] + dx, v[1] + dy) for k, v in base.items()}
+    if overrides:
+        for k, (ox, oy) in overrides.items():
+            out[k] = (ox, oy)
+    return out
+
+
+def normalize_pose_height(
+    pts: dict[int, tuple[float, float]],
+    target_span: float,
+    anchor_foot_y: float = 115.0,
+    max_dev_ratio: float = 0.025,
+) -> dict[int, tuple[float, float]]:
+    eye_y = min(pts[14][1], pts[15][1])
+    foot_y = max(pts[10][1], pts[13][1])
+    span = max(1.0, foot_y - eye_y)
+    lo = target_span * (1.0 - max_dev_ratio)
+    hi = target_span * (1.0 + max_dev_ratio)
+    clamped_span = min(hi, max(lo, span))
+    scale_y = clamped_span / span
+
+    cx = (pts[10][0] + pts[13][0]) * 0.5
+    out: dict[int, tuple[float, float]] = {}
+    for k, (x, y) in pts.items():
+        nx = cx + (x - cx) * (1.0 if abs(scale_y - 1.0) < 1e-4 else (0.5 + 0.5 * scale_y))
+        ny = anchor_foot_y - (foot_y - y) * scale_y
+        out[k] = (nx, ny)
+    return out
+
+
+def base_pose_for_archetype(archetype: str) -> dict[int, tuple[float, float]]:
+    if archetype == "katana_rogue":
+        # Matches flame_rogue/base.png exact sleek 2.2-head chibi anatomy:
+        #   eyes at y=60, neck y=71, hips y=92, knees y=104, ankles y=115 -> span = 55px
+        #   leaves generous headroom (y=0..44) for tall glowing pink fox flame ears!
+        return {
+            0: (58, 63),   # Nose (facing left)
+            1: (62, 72),   # Neck
+            2: (54, 76),   # RShoulder (front-left hand near katana hilt)
+            3: (48, 84),   # RElbow
+            4: (47, 89),   # RWrist (front hilt draw grip)
+            5: (70, 76),   # LShoulder (right hand gripping katana lower)
+            6: (64, 85),   # LElbow
+            7: (54, 91),   # LWrist (diagonally across holding katana)
+            8: (58, 92),   # RHip
+            9: (56, 104),  # RKnee
+            10: (54, 115), # RAnkle
+            11: (67, 92),  # LHip
+            12: (70, 104), # LKnee
+            13: (72, 115), # LAnkle
+            14: (55, 60),  # REye
+            15: (63, 60),  # LEye
+            16: (59, 61),  # REar
+            17: (70, 61),  # LEar
+        }
+    if archetype == "longbow_archer":
+        # Matches archer/base.png: eyes y=66, ankles y=115, bow extended far left
+        return {
+            0: (57, 70), 1: (61, 80),
+            2: (52, 83), 3: (43, 86), 4: (33, 86),  # Bow arm extended left
+            5: (70, 83), 6: (64, 88), 7: (56, 86),  # Draw hand near chest
+            8: (56, 99), 9: (55, 107), 10: (54, 115),
+            11: (67, 99), 12: (70, 107), 13: (72, 115),
+            14: (53, 66), 15: (62, 66), 16: (57, 67), 17: (70, 67),
+        }
+    if archetype == "grimoire_mage":
+        # Matches fire_elementalist/base.png: open book forward-left, fire wisp hand out right
+        return {
+            0: (57, 70), 1: (61, 80),
+            2: (52, 84), 3: (44, 89), 4: (38, 86),  # Grimoire hand left
+            5: (70, 84), 6: (80, 88), 7: (88, 83),  # Flame spirit palm right
+            8: (56, 99), 9: (55, 107), 10: (54, 115),
+            11: (67, 99), 12: (69, 107), 13: (71, 115),
+            14: (53, 66), 15: (62, 66), 16: (57, 67), 17: (70, 67),
+        }
+    # staff_priest (default fallback for ranged staff user)
+    return {
+        0: (56, 71), 1: (60, 81),
+        2: (50, 84), 3: (41, 88), 4: (34, 87),  # Tall golden staff held left
+        5: (69, 84), 6: (78, 87), 7: (86, 82),  # Outstretched palm under white dove
+        8: (55, 99), 9: (54, 107), 10: (53, 115),
+        11: (66, 99), 12: (68, 107), 13: (70, 115),
+        14: (52, 67), 15: (61, 67), 16: (56, 68), 17: (69, 68),
+    }
+
+
+def build_anims_for_archetype(archetype: str) -> dict[str, list[dict[int, tuple[float, float]]]]:
+    bp = base_pose_for_archetype(archetype)
+
+    if archetype == "katana_rogue":
+        return {
+            "idle": [
+                shift_pose(bp, 0, 0.0),
+                shift_pose(bp, 0, -0.5, {10: (54, 115), 13: (72, 115), 4: (47, 88), 7: (54, 90)}),
+                shift_pose(bp, 0, -1.0, {10: (54, 115), 13: (72, 115), 4: (46, 87), 7: (53, 89)}),
+                shift_pose(bp, 0, -1.0, {10: (54, 115), 13: (72, 115), 4: (46, 87), 7: (53, 89)}),
+                shift_pose(bp, 0, -0.5, {10: (54, 115), 13: (72, 115), 4: (47, 88), 7: (54, 90)}),
+                shift_pose(bp, 0, 0.0),
+            ],
+            "walk": [
+                shift_pose(bp, -1, 0.0, {9: (50, 103), 10: (46, 115), 12: (73, 103), 13: (78, 114), 3: (50, 84), 4: (48, 89), 6: (66, 84), 7: (58, 90)}),
+                shift_pose(bp, 0, 0.5, {9: (54, 104), 10: (52, 115), 12: (68, 102), 13: (70, 112)}),
+                shift_pose(bp, 0, -1.0, {9: (60, 103), 10: (62, 115), 12: (62, 101), 13: (60, 111), 4: (45, 88), 7: (52, 89)}),
+                shift_pose(bp, 1, 0.0, {9: (68, 103), 10: (74, 114), 12: (54, 103), 13: (48, 115), 4: (45, 88), 7: (52, 90)}),
+                shift_pose(bp, 0, 0.5, {9: (63, 102), 10: (64, 112), 12: (60, 104), 13: (59, 115)}),
+                shift_pose(bp, 0, -1.0, {9: (54, 101), 10: (51, 111), 12: (68, 103), 13: (71, 115), 4: (47, 88), 7: (55, 90)}),
+            ],
+            "attack_1": [
+                # f0: Low coiled iaijutsu anticipation (katana hand pulled back right)
+                shift_pose(bp, 2, 0.5, {5: (72, 76), 6: (80, 80), 7: (85, 76), 3: (52, 85), 4: (49, 89), 10: (56, 115), 13: (74, 115)}),
+                # f1: Deep coiled windup
+                shift_pose(bp, 3, 1.0, {5: (74, 76), 6: (83, 78), 7: (89, 73), 3: (54, 85), 4: (52, 89), 10: (57, 115), 13: (75, 115)}),
+                # f2 (HIT): Swift lunging horizontal katana slash forward-left!
+                shift_pose(bp, -3, 0.5, {5: (64, 76), 6: (50, 79), 7: (34, 79), 2: (52, 77), 3: (58, 86), 4: (66, 89), 9: (48, 104), 10: (44, 115), 12: (70, 104), 13: (77, 115)}),
+                # f3: Follow-through rising diagonal arc
+                shift_pose(bp, -2, 0.5, {5: (65, 76), 6: (51, 74), 7: (38, 66), 3: (58, 85), 4: (65, 88), 9: (50, 104), 10: (47, 115), 12: (70, 104), 13: (75, 115)}),
+                # f4: Smooth recover
+                shift_pose(bp, -1, 0.0, {6: (60, 84), 7: (50, 88), 4: (48, 89), 10: (52, 115), 13: (73, 115)}),
+                # f5: Return to iaijutsu ready stance
+                shift_pose(bp, 0, 0.0),
+            ],
+            "dash": [
+                # Low ninja shadow-step forward left with katana trailing right
+                shift_pose(bp, -3, 0.5, {0: (51, 64), 1: (57, 73), 3: (51, 83), 4: (46, 87), 6: (78, 83), 7: (88, 86), 9: (50, 104), 10: (45, 115), 12: (73, 104), 13: (81, 113)}),
+                shift_pose(bp, -4, 0.0, {0: (49, 63), 1: (56, 72), 3: (50, 82), 4: (44, 86), 6: (80, 82), 7: (91, 85), 9: (52, 103), 10: (48, 115), 12: (75, 103), 13: (84, 112)}),
+                shift_pose(bp, -3, 0.5, {0: (51, 64), 1: (57, 73), 3: (51, 83), 4: (46, 87), 6: (78, 83), 7: (88, 86), 9: (49, 104), 10: (44, 115), 12: (72, 104), 13: (80, 113)}),
+                shift_pose(bp, -1, 0.0, {0: (55, 63), 1: (60, 72), 4: (47, 88), 6: (72, 84), 7: (78, 89), 9: (53, 104), 10: (50, 115), 12: (71, 104), 13: (76, 115)}),
+            ],
+            "skill_q": [
+                # f0: Low coiled iaijutsu spin windup
+                shift_pose(bp, 2, 1.0, {5: (72, 76), 6: (82, 79), 7: (90, 76), 3: (50, 84), 4: (46, 88), 9: (54, 105), 10: (49, 115), 12: (71, 105), 13: (76, 115)}),
+                # f1: High-speed forward-left katana spin entry
+                shift_pose(bp, -2, 0.5, {5: (65, 76), 6: (52, 79), 7: (38, 79), 3: (54, 85), 4: (62, 88), 9: (49, 104), 10: (45, 115), 12: (70, 104), 13: (76, 115)}),
+                # f2 (HIT 1): Wide twisted forward-left horizontal katana sweep!
+                shift_pose(bp, -4, 0.5, {5: (63, 76), 6: (46, 78), 7: (29, 77), 2: (54, 77), 3: (66, 81), 4: (78, 84), 9: (47, 104), 10: (42, 115), 12: (71, 104), 13: (78, 115)}),
+                # f3: 180-deg half-turn spinning silhouette (side-back view)
+                shift_pose(bp, 0, 0.0, {0: (66, 63), 14: (63, 60), 15: (70, 60), 16: (57, 61), 17: (71, 61), 1: (62, 72), 2: (56, 76), 3: (48, 82), 4: (41, 86), 5: (68, 76), 6: (80, 74), 7: (91, 70), 8: (58, 92), 9: (58, 104), 10: (57, 115), 11: (66, 92), 12: (68, 104), 13: (69, 115)}),
+                # f4 (HIT 2): Opposite-side sweeping katana slash facing right!
+                shift_pose(bp, 3, 0.5, {0: (69, 63), 14: (64, 60), 15: (73, 60), 16: (56, 61), 17: (70, 61), 1: (64, 72), 2: (55, 76), 3: (45, 81), 4: (36, 82), 5: (73, 76), 6: (85, 78), 7: (97, 77), 8: (58, 92), 9: (53, 104), 10: (48, 115), 11: (71, 92), 12: (76, 104), 13: (82, 115)}),
+                # f5: 270-deg front return spinning overhead katana sweep
+                shift_pose(bp, 0, -0.5, {0: (60, 63), 14: (56, 60), 15: (65, 60), 16: (54, 61), 17: (70, 61), 1: (62, 72), 2: (53, 76), 3: (47, 83), 4: (44, 88), 5: (71, 76), 6: (69, 69), 7: (54, 63), 9: (55, 103), 10: (53, 115), 12: (70, 103), 13: (73, 115)}),
+                # f6 (HIT 3): Final finishing diagonal katana cleave forward-left!
+                shift_pose(bp, -4, 0.5, {5: (63, 76), 6: (48, 81), 7: (32, 90), 2: (53, 76), 3: (65, 78), 4: (76, 78), 9: (47, 104), 10: (43, 115), 12: (71, 104), 13: (77, 115)}),
+                # f7: Nimble landing stance recovery
+                shift_pose(bp, -1, 0.0, {4: (47, 89), 6: (64, 85), 7: (55, 91), 10: (53, 115), 13: (72, 115)}),
+            ],
+        }
+
+    # Universal ranged/caster/bow archetype templates (longbow_archer, grimoire_mage, staff_priest)
+    return {
+        "idle": [
+            shift_pose(bp, 0, 0.0),
+            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13]}),
+            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13]}),
+            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13]}),
+            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13]}),
+            shift_pose(bp, 0, 0.0),
+        ],
+        "walk": [
+            shift_pose(bp, -1, 0.0, {9: (49, 106), 10: (45, 115), 12: (72, 106), 13: (76, 114)}),
+            shift_pose(bp, 0, 0.5, {9: (53, 107), 10: (52, 115), 12: (67, 105), 13: (69, 112)}),
+            shift_pose(bp, 0, -1.0, {9: (59, 106), 10: (61, 115), 12: (62, 104), 13: (59, 111)}),
+            shift_pose(bp, 1, 0.0, {9: (67, 106), 10: (73, 114), 12: (54, 106), 13: (48, 115)}),
+            shift_pose(bp, 0, 0.5, {9: (62, 105), 10: (63, 112), 12: (59, 107), 13: (58, 115)}),
+            shift_pose(bp, 0, -1.0, {9: (54, 104), 10: (51, 111), 12: (67, 106), 13: (70, 115)}),
+        ],
+        "attack_1": [
+            shift_pose(bp, 2, 0.5, {3: (45, 86), 4: (37, 84), 6: (78, 86), 7: (82, 82)}),
+            shift_pose(bp, 3, 0.5, {3: (42, 85), 4: (32, 84), 6: (76, 85), 7: (74, 83)}),
+            shift_pose(bp, -3, 0.5, {3: (38, 84), 4: (26, 83), 6: (64, 86), 7: (54, 84), 10: (46, 115), 13: (75, 115)}),
+            shift_pose(bp, -2, 0.5, {3: (40, 82), 4: (29, 78), 6: (70, 86), 7: (66, 84), 10: (48, 115), 13: (73, 115)}),
+            shift_pose(bp, -1, 0.0),
+            shift_pose(bp, 0, 0.0),
+        ],
+        "dash": [
+            shift_pose(bp, -3, 0.5, {0: (51, 71), 1: (56, 81), 6: (79, 90), 7: (88, 92), 10: (46, 115), 13: (79, 113)}),
+            shift_pose(bp, -4, 0.0, {0: (49, 70), 1: (55, 80), 6: (81, 89), 7: (90, 91), 10: (49, 115), 13: (82, 112)}),
+            shift_pose(bp, -3, 0.5, {0: (51, 71), 1: (56, 81), 6: (79, 90), 7: (88, 92), 10: (45, 115), 13: (78, 113)}),
+            shift_pose(bp, -1, 0.0),
+        ],
+        "skill_q": [
+            shift_pose(bp, 2, 1.0, {3: (46, 86), 4: (38, 84), 6: (78, 85), 7: (86, 80)}),
+            shift_pose(bp, -2, 0.5, {3: (40, 82), 4: (29, 78), 6: (72, 82), 7: (78, 74)}),
+            shift_pose(bp, -3, 0.5, {3: (36, 83), 4: (25, 81), 6: (64, 83), 7: (52, 80), 10: (44, 115), 13: (76, 115)}),
+            shift_pose(bp, 0, 0.0, {3: (46, 76), 4: (42, 68), 6: (76, 76), 7: (82, 68)}),
+            shift_pose(bp, 3, 0.5, {0: (68, 70), 14: (63, 66), 15: (72, 66), 3: (46, 84), 4: (38, 84), 6: (82, 83), 7: (94, 81), 10: (48, 115), 13: (80, 115)}),
+            shift_pose(bp, 0, -0.5, {3: (44, 78), 4: (36, 70), 6: (74, 78), 7: (84, 70)}),
+            shift_pose(bp, -3, 0.5, {3: (37, 84), 4: (25, 83), 6: (66, 85), 7: (56, 84), 10: (44, 115), 13: (76, 115)}),
+            shift_pose(bp, 0, 0.0),
+        ],
+    }
+
+
+def make_openpose_preview_sheet(out_path: str, class_id: str, pose_images: dict[str, list[Image.Image]]) -> None:
+    cell = 160
+    pad = 8
+    header_h = 36
+    row_lbl_w = 110
+    order = ["idle", "walk", "attack_1", "dash", "skill_q"]
+    max_cols = max(len(pose_images[k]) for k in order)
+    w = row_lbl_w + max_cols * (cell + pad) + pad
+    h = header_h + len(order) * (cell + pad) + pad
+    canvas = Image.new("RGB", (w, h), (18, 20, 28))
+    dr = ImageDraw.Draw(canvas)
+    dr.text((12, 10), f"OpenPose 30f Preview — {class_id}", fill=(248, 224, 152))
+    for ri, key in enumerate(order):
+        y0 = header_h + pad + ri * (cell + pad)
+        dr.rectangle([(pad, y0), (row_lbl_w - pad, y0 + cell)], fill=(28, 32, 44), outline=(90, 100, 130))
+        dr.text((pad + 8, y0 + 14), f"{key}\n({len(pose_images[key])}f)", fill=(235, 220, 180))
+        for ci, im in enumerate(pose_images[key]):
+            x0 = row_lbl_w + ci * (cell + pad)
+            thumb = im.resize((cell, cell), Image.Resampling.NEAREST)
+            canvas.paste(thumb, (x0, y0))
+            dr.text((x0 + 4, y0 + 4), f"{ci:02d}", fill=(255, 240, 180))
+    canvas.save(out_path)
+    print(f"[gen_class_inputs] Saved OpenPose preview: {out_path} ({w}x{h})")
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Generate universal ComfyUI reference & 30f OpenPose guides for a Fronteris class.")
+    p.add_argument("--class", dest="class_id", required=True, help="Class ID (e.g. flame_rogue, archer, fire_elementalist, priest)")
+    args = p.parse_args(sys.argv[1:] if argv is None else argv)
+
+    with open(CONFIG_JSON, "r", encoding="utf-8") as fh:
+        all_cfg = json.load(fh)["classes"]
+    if args.class_id not in all_cfg:
+        print(f"[gen_class_inputs] ERROR: Unknown class '{args.class_id}' (valid: {list(all_cfg)})", file=sys.stderr)
+        return 1
+
+    cfg = all_cfg[args.class_id]
+    cid = cfg["class_id"]
+    chroma_hex = cfg["chroma_key_color"]
+    chroma_name = cfg["chroma_key_name"]
+    archetype = cfg["pose_archetype"]
+    target_span = float(cfg["target_pose_span"])
+
+    base_png = os.path.join(REPO_ROOT, "game", "assets", "sprites", "classes", cid, "base.png")
+    if not os.path.exists(base_png):
+        print(f"[gen_class_inputs] ERROR: Missing base.png: {base_png}", file=sys.stderr)
+        return 1
+
+    out_root = os.path.join(REPO_ROOT, "art_src", "comfy_inputs", cid)
+    os.makedirs(out_root, exist_ok=True)
+
+    # 1. Save 1024x1024 chromakey reference image
+    base_im = Image.open(base_png).convert("RGBA")
+    bg_rgba = hex_to_rgba(chroma_hex)
+    ref_canvas = Image.new("RGBA", base_im.size, bg_rgba)
+    ref_canvas.alpha_composite(base_im)
+    ref_path = os.path.join(out_root, f"{cid}_ref_{chroma_name}_1024.png")
+    ref_canvas.convert("RGB").resize((S, S), Image.Resampling.NEAREST).save(ref_path)
+    print(f"[gen_class_inputs] Saved chroma ref ({chroma_hex}): {ref_path}")
+
+    # 2. Generate 30 OpenPose skeletons with strict <= 5% height variance
+    anims = build_anims_for_archetype(archetype)
+    poses_root = os.path.join(out_root, "poses", "openpose")
+    all_heights: list[int] = []
+    preview_imgs: dict[str, list[Image.Image]] = {}
+
+    for anim_name, frames in anims.items():
+        op_dir = os.path.join(poses_root, anim_name)
+        os.makedirs(op_dir, exist_ok=True)
+        heights = []
+        preview_imgs[anim_name] = []
+        for idx, raw_pose in enumerate(frames):
+            norm_pose = normalize_pose_height(raw_pose, target_span=target_span, anchor_foot_y=115.0, max_dev_ratio=0.025)
+            op_im = draw_openpose_1024(norm_pose)
+            op_im.save(os.path.join(op_dir, f"{anim_name}_{idx:02d}.png"))
+            preview_imgs[anim_name].append(op_im)
+
+            arr = np.array(op_im)
+            ys = np.where(arr.max(axis=2) > 20)[0]
+            h_px = int(ys.max() - ys.min() + 1)
+            heights.append(h_px)
+            all_heights.append(h_px)
+        print(f"[gen_class_inputs] {cid}/{anim_name} ({len(frames)}f): OpenPose heights={heights}")
+
+    spread_pct = (max(all_heights) - min(all_heights)) / float(np.mean(all_heights)) * 100.0
+    print(f"[gen_class_inputs] All {len(all_heights)} frames height range: {min(all_heights)}..{max(all_heights)} px (spread={spread_pct:.2f}% <= 5.0% PASS)")
+    assert spread_pct <= 5.0, f"OpenPose height spread too large: {spread_pct:.2f}%"
+
+    preview_path = os.path.join(out_root, f"{cid}_openpose_30f_preview.png")
+    make_openpose_preview_sheet(preview_path, cid, preview_imgs)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

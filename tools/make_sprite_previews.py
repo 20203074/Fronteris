@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-Reusable 2D sprite preview generator for Fronteris character animation pilots & polish passes.
-Supports 4-row (22f) or 5-row (30f including skill_q) contact sheets, before/after comparison sheets,
-individual 4x Nearest (512x512) looping GIFs, quad GIF, and optional side-by-side Before vs After
-Head-Lock comparison GIFs when --before-dir is provided.
+Reusable 2D sprite preview generator for Fronteris character animation sets (--class <id>).
+Generates into d:/Fronteris/captures/class_<id>/sprite_previews/ (or --out-dir):
+  1) <id>_30f_contact_sheet.png (5 rows x up to 8 cols, 2x Nearest with baseline y=118 guide & HIT badges)
+  2) <id>_before_after_base_sheet.png (base.png vs key frames idle_00, walk_02, attack_1_02, dash_01, skill_q_02)
+  3) Individual 4x Nearest (512x512) looping GIFs for all 5 clips
+  4) Optional Head-Lock Before vs After comparison GIFs (idle, walk) & static sheet when --before-dir is given
 """
 
 from __future__ import annotations
@@ -11,7 +13,6 @@ from __future__ import annotations
 import argparse
 import glob
 import json
-import math
 import os
 import sys
 import numpy as np
@@ -24,7 +25,7 @@ DEFAULT_ANIM_SPEC = [
     ("walk", "walk", 10.0, []),
     ("attack_1", "attack1", 13.0, [2]),
     ("dash", "dash", 14.0, []),
-    ("skill_q", "skill_q", 14.0, [1, 4, 6]),
+    ("skill_q", "skill_q", 14.0, [2, 4, 6]),
 ]
 
 
@@ -119,13 +120,13 @@ def save_loop_gif(frames_rgb: list[Image.Image], out_path: str, fps: float) -> N
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Generate 2D sprite contact sheets, before/after comparisons, and 4x looping GIFs.")
-    p.add_argument("--class", dest="class_id", default="paladin", help="Character class ID (default: paladin)")
+    p = argparse.ArgumentParser(description="Generate 2D sprite contact sheets, base comparisons, and 4x looping GIFs.")
+    p.add_argument("--class", dest="class_id", default="paladin", help="Character class ID")
     p.add_argument("--wip-dir", default=None, help="WIP individual frames directory")
-    p.add_argument("--before-dir", default=None, help="Optional v1 backup directory for Before vs After Head-Lock comparison GIFs & sheet")
+    p.add_argument("--before-dir", default=None, help="Optional _raw_v1_backup directory for Head-Lock Before/After GIFs & sheet")
     p.add_argument("--base-png", default=None, help="Original base.png path")
     p.add_argument("--anims-json", default=None, help="Optional anims.json to read FPS and hitFrames")
-    p.add_argument("--out-dir", default=None, help="Output directory")
+    p.add_argument("--out-dir", default=None, help="Output directory (default: captures/class_<id>/sprite_previews)")
     p.add_argument("--baseline-y", type=int, default=118)
     return p.parse_args(argv)
 
@@ -135,29 +136,30 @@ def main(argv: list[str] | None = None) -> int:
     cid = args.class_id
     wip_dir = args.wip_dir or os.path.join(REPO_ROOT, "art_src", "wip", cid)
     base_png = args.base_png or os.path.join(REPO_ROOT, "game", "assets", "sprites", "classes", cid, "base.png")
-    out_dir = args.out_dir or os.path.join(REPO_ROOT, "captures", f"{cid}_pilot", "sprite_previews")
+    out_dir = args.out_dir or os.path.join(REPO_ROOT, "captures", f"class_{cid}", "sprite_previews")
     os.makedirs(out_dir, exist_ok=True)
 
-    # Filter available animations (4 rows if skill_q absent, 5 rows if skill_q present)
     anim_specs: list[tuple[str, str, float, list[int]]] = []
     man_anims: dict[str, dict] = {}
-    if args.anims_json and os.path.exists(args.anims_json):
-        with open(args.anims_json, "r", encoding="utf-8") as fh:
+    anims_json_path = args.anims_json or os.path.join(REPO_ROOT, "game", "assets", "sprites", "classes", cid, "anims", "anims.json")
+    if os.path.exists(anims_json_path):
+        with open(anims_json_path, "r", encoding="utf-8") as fh:
             man_anims = json.load(fh).get("animations", {})
 
     loaded: dict[str, list[tuple[str, Image.Image]]] = {}
     for anim_key, slug, def_fps, def_hits in DEFAULT_ANIM_SPEC:
         files = sorted(glob.glob(os.path.join(wip_dir, anim_key, f"{anim_key}_*.png")))
         if not files:
-            if anim_key == "skill_q":
-                continue
-            print(f"[preview] ERROR: No frames found in {os.path.join(wip_dir, anim_key)}", file=sys.stderr)
-            return 1
+            continue
         ent = man_anims.get(anim_key, {})
         fps = float(ent.get("fps", def_fps))
         hits = [int(x) for x in ent.get("hitFrames", def_hits)]
         anim_specs.append((anim_key, slug, fps, hits))
         loaded[anim_key] = [(os.path.basename(f), Image.open(f).convert("RGBA")) for f in files]
+
+    if not loaded:
+        print(f"[preview] ERROR: No frames found in {wip_dir}", file=sys.stderr)
+        return 1
 
     total_frames = sum(len(v) for v in loaded.values())
 
@@ -201,13 +203,33 @@ def main(argv: list[str] | None = None) -> int:
             )
             contact.paste(tile, (x0, y0))
 
-    contact_name = f"{cid}_{total_frames}f_contact_sheet.png"
-    contact_path = os.path.join(out_dir, contact_name)
+    contact_path = os.path.join(out_dir, f"{cid}_{total_frames}f_contact_sheet.png")
     contact.save(contact_path)
     print(f"[preview] Saved contact sheet: {contact_path} ({contact.size[0]}x{contact.size[1]})")
 
-    # 2. Individual 4x Nearest (512x512) looping GIFs
-    rendered_4x_by_anim: dict[str, list[Image.Image]] = {}
+    # 2. base.png vs Key Frames Before/After Comparison Sheet
+    if os.path.exists(base_png):
+        base_im = Image.open(base_png).convert("RGBA")
+        picks: list[tuple[str, Image.Image]] = [("BASE (base.png)", base_im)]
+        for k, idx in [("idle", 0), ("walk", 2), ("attack_1", 2), ("dash", 1), ("skill_q", 2)]:
+            if k in loaded and len(loaded[k]) > idx:
+                picks.append((f"{k}_{idx:02d}", loaded[k][idx][1]))
+        sc = 2
+        cp = 128 * sc
+        bw = pad + len(picks) * (cp + pad)
+        bh = 48 + cp + pad
+        ba_sheet = Image.new("RGB", (bw, bh), (18, 20, 28))
+        dr_b = ImageDraw.Draw(ba_sheet)
+        dr_b.text((14, 10), f"Fronteris '{cid}' base.png vs Generated Key Frames (2x Nearest)", fill=(248, 224, 152), font=f_title)
+        for pi, (lbl, im) in enumerate(picks):
+            opaque, sh, sw, ymax = measure_frame(im)
+            tile = render_tile(im, sc, label=lbl, sublabel=f"h={sh}px w={sw}px y={ymax}", baseline_y=args.baseline_y)
+            ba_sheet.paste(tile, (pad + pi * (cp + pad), 48))
+        ba_path = os.path.join(out_dir, f"{cid}_before_after_base_sheet.png")
+        ba_sheet.save(ba_path)
+        print(f"[preview] Saved base comparison sheet: {ba_path} ({ba_sheet.size[0]}x{ba_sheet.size[1]})")
+
+    # 3. Individual 4x Nearest (512x512) looping GIFs
     for anim_key, slug, fps, hits in anim_specs:
         gif_frames: list[Image.Image] = []
         for idx, (_, im) in enumerate(loaded[anim_key]):
@@ -221,12 +243,11 @@ def main(argv: list[str] | None = None) -> int:
                 hit_badge=(idx in hits),
             )
             gif_frames.append(tile)
-        rendered_4x_by_anim[anim_key] = gif_frames
         gif_path = os.path.join(out_dir, f"{cid}_{slug}_4x.gif")
         save_loop_gif(gif_frames, gif_path, fps=fps)
         print(f"[preview] Saved GIF: {gif_path} (512x512, {len(gif_frames)}f @ {fps:g}fps, {os.path.getsize(gif_path)/1024.0:.1f} KB)")
 
-    # 3. Optional Before vs After Head-Lock Comparison GIFs & Comparison Sheet (when --before-dir is given)
+    # 4. Head-Lock Before vs After comparison GIFs & Sheet (when --before-dir is given)
     if args.before_dir and os.path.isdir(args.before_dir):
         for cmp_anim in ("idle", "walk"):
             bef_files = sorted(glob.glob(os.path.join(args.before_dir, cmp_anim, f"{cmp_anim}_*.png")))
@@ -237,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
             pair_frames: list[Image.Image] = []
             for idx, (bf, (_, aft_im)) in enumerate(zip(bef_files, aft_list)):
                 bef_im = Image.open(bf).convert("RGBA")
-                t_bef = render_tile(bef_im, 4, label=f"BEFORE (v1): {cmp_anim}_{idx:02d}", sublabel="Original SDXL (boiling)", baseline_y=args.baseline_y)
+                t_bef = render_tile(bef_im, 4, label=f"BEFORE (raw): {cmp_anim}_{idx:02d}", sublabel="Raw SDXL (pre-Head-Lock)", baseline_y=args.baseline_y)
                 t_aft = render_tile(aft_im, 4, label=f"AFTER (Head-Lock): {cmp_anim}_{idx:02d}", sublabel="Stabilized + Cleanup", baseline_y=args.baseline_y)
                 pair = Image.new("RGB", (512 * 2 + 12, 512 + 8), (16, 18, 24))
                 pair.paste(t_bef, (4, 4))
@@ -245,15 +266,14 @@ def main(argv: list[str] | None = None) -> int:
                 pair_frames.append(pair)
             cmp_gif = os.path.join(out_dir, f"{cid}_{cmp_anim}_before_after_4x.gif")
             save_loop_gif(pair_frames, cmp_gif, fps=fps)
-            print(f"[preview] Saved Before/After GIF: {cmp_gif} ({pair_frames[0].size[0]}x{pair_frames[0].size[1]}, {len(pair_frames)}f @ {fps:g}fps, {os.path.getsize(cmp_gif)/1024.0:.1f} KB)")
+            print(f"[preview] Saved Before/After GIF: {cmp_gif} ({os.path.getsize(cmp_gif)/1024.0:.1f} KB)")
 
-        # Static Before vs After comparison sheet for idle + walk + attack_1_03
         rows_data = []
         for cmp_anim in ("idle", "walk"):
             bef_files = sorted(glob.glob(os.path.join(args.before_dir, cmp_anim, f"{cmp_anim}_*.png")))
             aft_list = loaded.get(cmp_anim, [])
             if bef_files and len(bef_files) == len(aft_list):
-                rows_data.append((f"{cmp_anim} BEFORE (v1)", [Image.open(bf).convert("RGBA") for bf in bef_files]))
+                rows_data.append((f"{cmp_anim} BEFORE (raw)", [Image.open(bf).convert("RGBA") for bf in bef_files]))
                 rows_data.append((f"{cmp_anim} AFTER (Head-Lock)", [im for _, im in aft_list]))
 
         if rows_data:
@@ -263,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
             ch = 48 + len(rows_data) * (cp + 8) + 8
             ba_cmp = Image.new("RGB", (cw, ch), (18, 20, 28))
             dr = ImageDraw.Draw(ba_cmp)
-            dr.text((14, 10), f"Fronteris '{cid}' Head-Lock & Shield Stabilization Before / After (2x Nearest)", fill=(248, 224, 152), font=load_font(22))
+            dr.text((14, 10), f"Fronteris '{cid}' Head-Lock Stabilization Before / After (2x Nearest)", fill=(248, 224, 152), font=f_title)
             for ri, (rtitle, rims) in enumerate(rows_data):
                 ry = 48 + ri * (cp + 8)
                 dr.rectangle([(8, ry), (152, ry + cp)], fill=(26, 30, 42), outline=(80, 92, 120))
