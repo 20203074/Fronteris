@@ -3,9 +3,12 @@ using Godot;
 
 namespace Fronteris.Lookdev;
 
-public partial class SkillTargetDummy : StaticBody3D
+public partial class SkillTargetDummy : StaticBody3D, IDamageableTarget
 {
     public const string TargetGroup = "skill_targets";
+
+    public Vector3 GetTargetWorldPosition() => GlobalPosition;
+    public ulong GetTargetInstanceId() => GetInstanceId();
 
     [Export] public Node3D? VisualPivot { get; set; }
     [Export] public MeshInstance3D? TorsoMesh { get; set; }
@@ -109,10 +112,10 @@ public partial class SkillTargetDummy : StaticBody3D
             _torsoRuntimeMat.EmissionEnergyMultiplier = 3.8f;
         }
 
-        SpawnDamagePopup(damage, accentColor, isStagger);
+        SpawnDamagePopup(damage, hitFromWorldPos, accentColor, isStagger);
     }
 
-    private void SpawnDamagePopup(int damage, Color color, bool isStagger)
+    private void SpawnDamagePopup(int damage, Vector3 hitFromWorldPos, Color color, bool isStagger)
     {
         var popup = new Label3D
         {
@@ -124,18 +127,21 @@ public partial class SkillTargetDummy : StaticBody3D
             OutlineModulate = new Color(0.05f, 0.03f, 0.06f, 0.95f),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
-            PixelSize = 0.0085f,
+            PixelSize = 0.0082f,
             TopLevel = true,
         };
 
         AddChild(popup);
-        float jitterX = (TotalHitsReceived % 3 - 1) * 0.18f;
-        Vector3 startPos = GlobalPosition + new Vector3(jitterX, 1.48f, 0.0f);
+        // Push popup above the hit dummy's head and cleanly away from the attacker so it never overlaps the Paladin!
+        Vector3 away = new Vector3(GlobalPosition.X - hitFromWorldPos.X, 0.0f, GlobalPosition.Z - hitFromWorldPos.Z);
+        float awayX = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) * 0.36f : 0.32f;
+        float jitterX = ((TotalHitsReceived % 2 == 0) ? 0.18f : -0.14f) + (float)GD.RandRange(-0.08, 0.08);
+        Vector3 startPos = GlobalPosition + new Vector3(awayX + jitterX, 1.68f, -0.10f);
         popup.GlobalPosition = startPos;
 
         Tween tw = CreateTween();
         tw.SetParallel(true);
-        tw.TweenProperty(popup, "global_position", startPos + new Vector3(jitterX * 0.4f, 0.82f, 0.0f), 0.72f)
+        tw.TweenProperty(popup, "global_position", startPos + new Vector3(awayX * 0.35f, 0.78f, 0.0f), 0.72f)
             .SetTrans(Tween.TransitionType.Cubic)
             .SetEase(Tween.EaseType.Out);
         tw.TweenProperty(popup, "modulate:a", 0.0f, 0.42f)

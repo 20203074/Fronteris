@@ -1,0 +1,1554 @@
+[gd_scene load_steps=146 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/env/mat_ground_town.tres" id="mat_ground"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_pixel_water.tres" id="mat_water"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_stone_cobble.tres" id="mat_cobble"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_wood_plaster.tres" id="mat_wall"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_roof_tile.tres" id="mat_roof"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_dark_timber.tres" id="mat_timber"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_brick_wall.tres" id="mat_brick"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mossy_stone.tres" id="mat_mossy"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_window_glow.tres" id="mat_win"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_lantern_core.tres" id="mat_glow"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_smoke_particle.tres" id="mat_smoke"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mote_particle.tres" id="mat_mote"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_leaf_particle.tres" id="mat_leaf"]
+[ext_resource type="Script" path="res://src/World/CarvedBasinTerrain.cs" id="scr_terr"]
+[ext_resource type="Script" path="res://src/World/CurvedWaterMesh.cs" id="scr_wmesh"]
+[ext_resource type="Script" path="res://src/Lookdev/SkillTargetDummy.cs" id="scr_dummy"]
+[ext_resource type="Script" path="res://src/World/WorldNpcActor.cs" id="scr_npc"]
+[ext_resource type="Script" path="res://src/World/HubBuildSlot.cs" id="scr_slot"]
+[ext_resource type="Script" path="res://src/World/HarvestableNode.cs" id="scr_harv"]
+[ext_resource type="Script" path="res://src/World/MapExitTrigger.cs" id="scr_exit"]
+[ext_resource type="Script" path="res://src/World/WaterPlanarReflector.cs" id="scr_refl"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_grass.tres" id="mat_f_grass"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_flower.tres" id="mat_f_flower"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_reed.tres" id="mat_f_reed"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_bush.tres" id="mat_f_bush"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_berry.tres" id="mat_f_berry"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_tree.tres" id="mat_f_pine"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_tree_oak.tres" id="mat_f_oak"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_mushroom.tres" id="mat_f_mush"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_boulder.tres" id="mat_f_rock"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_fallen_leaves_decal.tres" id="mat_f_ldec"]
+
+[sub_resource type="SystemFont" id="Font_town"]
+font_names = PackedStringArray("Malgun Gothic", "NanumGothic", "Noto Sans KR", "Sans-Serif")
+font_weight = 700
+
+[sub_resource type="Gradient" id="Grad_town_smoke"]
+offsets = PackedFloat32Array(0, 0.18, 0.66, 1)
+colors = PackedColorArray(0.92, 0.91, 0.96, 0, 0.90, 0.90, 0.94, 0.30, 0.78, 0.82, 0.90, 0.14, 0.70, 0.75, 0.86, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_town_smoke"]
+gradient = SubResource("Grad_town_smoke")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_town_smoke"]
+emission_shape = 3
+emission_box_extents = Vector3(0.06, 0.03, 0.06)
+direction = Vector3(0.14, 1, -0.04)
+spread = 10.0
+initial_velocity_min = 0.34
+initial_velocity_max = 0.54
+gravity = Vector3(0.04, 0.05, 0)
+scale_min = 0.34
+scale_max = 0.72
+color_ramp = SubResource("GradTex_town_smoke")
+
+[sub_resource type="QuadMesh" id="Quad_town_smoke"]
+material = ExtResource("mat_smoke")
+size = Vector2(0.24, 0.24)
+
+[sub_resource type="Gradient" id="Grad_town_mote"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(1, 0.95, 0.62, 0, 1, 0.96, 0.74, 0.82, 1, 0.86, 0.48, 0.62, 1, 0.78, 0.4, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_town_mote"]
+gradient = SubResource("Grad_town_mote")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_town_mote"]
+emission_shape = 3
+emission_box_extents = Vector3(11.5, 2.2, 8.5)
+direction = Vector3(0.18, 0.30, 0.08)
+spread = 180.0
+initial_velocity_min = 0.10
+initial_velocity_max = 0.26
+gravity = Vector3(0, 0.02, 0)
+scale_min = 0.12
+scale_max = 0.24
+color_ramp = SubResource("GradTex_town_mote")
+
+[sub_resource type="QuadMesh" id="Quad_town_mote"]
+material = ExtResource("mat_mote")
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="Gradient" id="Grad_town_leaves"]
+offsets = PackedFloat32Array(0, 0.15, 0.80, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 0.96, 0.82, 0.92, 0.92, 0.85, 0.7, 0.85, 0.85, 0.78, 0.65, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_town_leaves"]
+gradient = SubResource("Grad_town_leaves")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_town_leaves"]
+emission_shape = 3
+emission_box_extents = Vector3(11.0, 1.2, 8.5)
+direction = Vector3(0.45, -1, 0.15)
+spread = 28.0
+initial_velocity_min = 0.38
+initial_velocity_max = 0.76
+gravity = Vector3(0.16, -0.35, 0.05)
+scale_min = 0.18
+scale_max = 0.30
+color_ramp = SubResource("GradTex_town_leaves")
+
+[sub_resource type="QuadMesh" id="Quad_town_leaves"]
+material = ExtResource("mat_leaf")
+size = Vector2(0.44, 0.44)
+
+[sub_resource type="BoxMesh" id="Box_tcanal_wx"]
+material = ExtResource("mat_mossy")
+size = Vector3(3.2, 0.34, 0.24)
+
+[sub_resource type="BoxMesh" id="Box_tcanal_wz"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.24, 0.34, 5.0)
+
+[sub_resource type="BoxMesh" id="Box_terrace_bal"]
+material = ExtResource("mat_brick")
+size = Vector3(8.6, 0.44, 0.30)
+
+[sub_resource type="BoxMesh" id="Box_terrace_balcap"]
+material = ExtResource("mat_mossy")
+size = Vector3(8.8, 0.10, 0.38)
+
+[sub_resource type="BoxShape3D" id="Shp_terrace_bal"]
+size = Vector3(8.6, 0.65, 0.36)
+
+[sub_resource type="BoxShape3D" id="WallNS_14"]
+size = Vector3(29.4, 4.5, 0.8)
+
+[sub_resource type="BoxShape3D" id="WallEW_11"]
+size = Vector3(0.8, 4.5, 23.4)
+
+[sub_resource type="BoxMesh" id="Box_clw_NorthUpperTerrace"]
+material = ExtResource("mat_brick")
+size = Vector3(28.000, 0.700, 8.600)
+
+[sub_resource type="BoxMesh" id="Box_clc_NorthUpperTerrace"]
+material = ExtResource("mat_cobble")
+size = Vector3(28.140, 0.100, 8.740)
+
+[sub_resource type="BoxShape3D" id="Shp_cl_NorthUpperTerrace"]
+size = Vector3(28.000, 0.800, 8.600)
+
+[sub_resource type="BoxMesh" id="Box_st_TownCentralStairs_0"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.800, 0.160, 0.390)
+
+[sub_resource type="BoxMesh" id="Box_st_TownCentralStairs_1"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.800, 0.320, 0.390)
+
+[sub_resource type="BoxMesh" id="Box_st_TownCentralStairs_2"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.800, 0.480, 0.390)
+
+[sub_resource type="BoxMesh" id="Box_st_TownCentralStairs_3"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.800, 0.640, 0.390)
+
+[sub_resource type="BoxMesh" id="Box_st_TownCentralStairs_4"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.800, 0.800, 0.390)
+
+[sub_resource type="BoxMesh" id="Box_st_chk_TownCentralStairs"]
+material = ExtResource("mat_brick")
+size = Vector3(0.36, 1.040, 1.900)
+
+[sub_resource type="BoxShape3D" id="Shp_st_chk_TownCentralStairs"]
+size = Vector3(0.36, 1.040, 1.900)
+
+[sub_resource type="BoxShape3D" id="Shp_ramp_TownCentralStairs"]
+size = Vector3(3.840, 0.220, 2.014)
+
+[sub_resource type="BoxMesh" id="Box_hw_NorthWestInn"]
+material = ExtResource("mat_wall")
+size = Vector3(5.2, 3.0, 3.6)
+
+[sub_resource type="BoxShape3D" id="Shp_hw_NorthWestInn"]
+size = Vector3(5.2, 3.0, 3.6)
+
+[sub_resource type="BoxMesh" id="Box_hp_NorthWestInn"]
+material = ExtResource("mat_brick")
+size = Vector3(5.46, 0.44, 3.8600000000000003)
+
+[sub_resource type="BoxMesh" id="Box_hr_NorthWestInn"]
+material = ExtResource("mat_roof")
+size = Vector3(6.15, 0.24, 2.52)
+
+[sub_resource type="BoxMesh" id="Box_hrdg_NorthWestInn"]
+material = ExtResource("mat_timber")
+size = Vector3(6.220000000000001, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="Box_hbh_NorthWestInn"]
+material = ExtResource("mat_timber")
+size = Vector3(5.28, 0.14, 3.68)
+
+[sub_resource type="BoxMesh" id="Box_hbv_NorthWestInn"]
+material = ExtResource("mat_timber")
+size = Vector3(0.16, 3.0, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_hwf_NorthWestInn"]
+material = ExtResource("mat_timber")
+size = Vector3(1.24, 1.08, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hwg_NorthWestInn"]
+material = ExtResource("mat_win")
+size = Vector3(1.00, 0.86, 0.06)
+
+[sub_resource type="BoxMesh" id="Box_win_mv"]
+material = ExtResource("mat_timber")
+size = Vector3(0.07, 0.88, 0.10)
+
+[sub_resource type="BoxMesh" id="Box_win_mh"]
+material = ExtResource("mat_timber")
+size = Vector3(1.02, 0.07, 0.10)
+
+[sub_resource type="BoxMesh" id="Box_hdoor_NorthWestInn"]
+material = ExtResource("mat_timber")
+size = Vector3(1.02, 1.68, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hawn_NorthWestInn"]
+material = ExtResource("mat_roof")
+size = Vector3(4.056, 0.14, 1.15)
+
+[sub_resource type="BoxMesh" id="Box_porch_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.14, 2.05, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_house_chimney"]
+material = ExtResource("mat_brick")
+size = Vector3(0.54, 1.15, 0.54)
+
+[sub_resource type="BoxMesh" id="Box_hw_NorthEastGuild"]
+material = ExtResource("mat_wall")
+size = Vector3(5.0, 2.9, 3.5)
+
+[sub_resource type="BoxShape3D" id="Shp_hw_NorthEastGuild"]
+size = Vector3(5.0, 2.9, 3.5)
+
+[sub_resource type="BoxMesh" id="Box_hp_NorthEastGuild"]
+material = ExtResource("mat_brick")
+size = Vector3(5.26, 0.44, 3.76)
+
+[sub_resource type="BoxMesh" id="Box_hr_NorthEastGuild"]
+material = ExtResource("mat_roof")
+size = Vector3(5.95, 0.24, 2.4499999999999997)
+
+[sub_resource type="BoxMesh" id="Box_hrdg_NorthEastGuild"]
+material = ExtResource("mat_timber")
+size = Vector3(6.02, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="Box_hbh_NorthEastGuild"]
+material = ExtResource("mat_timber")
+size = Vector3(5.08, 0.14, 3.58)
+
+[sub_resource type="BoxMesh" id="Box_hbv_NorthEastGuild"]
+material = ExtResource("mat_timber")
+size = Vector3(0.16, 2.9, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_hwf_NorthEastGuild"]
+material = ExtResource("mat_timber")
+size = Vector3(1.24, 1.08, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hwg_NorthEastGuild"]
+material = ExtResource("mat_win")
+size = Vector3(1.00, 0.86, 0.06)
+
+[sub_resource type="BoxMesh" id="Box_hdoor_NorthEastGuild"]
+material = ExtResource("mat_timber")
+size = Vector3(1.02, 1.68, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hawn_NorthEastGuild"]
+material = ExtResource("mat_roof")
+size = Vector3(3.9000000000000004, 0.14, 1.15)
+
+[sub_resource type="BoxMesh" id="Box_hw_SouthWestShop"]
+material = ExtResource("mat_wall")
+size = Vector3(4.4, 2.6, 3.2)
+
+[sub_resource type="BoxShape3D" id="Shp_hw_SouthWestShop"]
+size = Vector3(4.4, 2.6, 3.2)
+
+[sub_resource type="BoxMesh" id="Box_hp_SouthWestShop"]
+material = ExtResource("mat_brick")
+size = Vector3(4.66, 0.44, 3.46)
+
+[sub_resource type="BoxMesh" id="Box_hr_SouthWestShop"]
+material = ExtResource("mat_roof")
+size = Vector3(5.3500000000000005, 0.24, 2.2399999999999998)
+
+[sub_resource type="BoxMesh" id="Box_hrdg_SouthWestShop"]
+material = ExtResource("mat_timber")
+size = Vector3(5.42, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="Box_hbh_SouthWestShop"]
+material = ExtResource("mat_timber")
+size = Vector3(4.48, 0.14, 3.2800000000000002)
+
+[sub_resource type="BoxMesh" id="Box_hbv_SouthWestShop"]
+material = ExtResource("mat_timber")
+size = Vector3(0.16, 2.6, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_hwf_SouthWestShop"]
+material = ExtResource("mat_timber")
+size = Vector3(1.24, 1.08, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hwg_SouthWestShop"]
+material = ExtResource("mat_win")
+size = Vector3(1.00, 0.86, 0.06)
+
+[sub_resource type="BoxMesh" id="Box_hdoor_SouthWestShop"]
+material = ExtResource("mat_timber")
+size = Vector3(1.02, 1.68, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hw_SouthEastBakery"]
+material = ExtResource("mat_wall")
+size = Vector3(4.6, 2.6, 3.2)
+
+[sub_resource type="BoxShape3D" id="Shp_hw_SouthEastBakery"]
+size = Vector3(4.6, 2.6, 3.2)
+
+[sub_resource type="BoxMesh" id="Box_hp_SouthEastBakery"]
+material = ExtResource("mat_brick")
+size = Vector3(4.859999999999999, 0.44, 3.46)
+
+[sub_resource type="BoxMesh" id="Box_hr_SouthEastBakery"]
+material = ExtResource("mat_roof")
+size = Vector3(5.55, 0.24, 2.2399999999999998)
+
+[sub_resource type="BoxMesh" id="Box_hrdg_SouthEastBakery"]
+material = ExtResource("mat_timber")
+size = Vector3(5.619999999999999, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="Box_hbh_SouthEastBakery"]
+material = ExtResource("mat_timber")
+size = Vector3(4.68, 0.14, 3.2800000000000002)
+
+[sub_resource type="BoxMesh" id="Box_hbv_SouthEastBakery"]
+material = ExtResource("mat_timber")
+size = Vector3(0.16, 2.6, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_hwf_SouthEastBakery"]
+material = ExtResource("mat_timber")
+size = Vector3(1.24, 1.08, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_hwg_SouthEastBakery"]
+material = ExtResource("mat_win")
+size = Vector3(1.00, 0.86, 0.06)
+
+[sub_resource type="BoxMesh" id="Box_hdoor_SouthEastBakery"]
+material = ExtResource("mat_timber")
+size = Vector3(1.02, 1.68, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_prop_crate_lg"]
+material = ExtResource("mat_timber")
+size = Vector3(0.68, 0.62, 0.68)
+
+[sub_resource type="BoxMesh" id="Box_prop_crate_sm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.46, 0.44, 0.46)
+
+[sub_resource type="BoxMesh" id="Box_prop_bench_s"]
+material = ExtResource("mat_timber")
+size = Vector3(1.5, 0.14, 0.44)
+
+[sub_resource type="BoxMesh" id="Box_prop_bench_l"]
+material = ExtResource("mat_brick")
+size = Vector3(0.18, 0.34, 0.38)
+
+[sub_resource type="BoxMesh" id="Box_prop_lowwall"]
+material = ExtResource("mat_brick")
+size = Vector3(3.6, 0.72, 0.42)
+
+[sub_resource type="BoxMesh" id="Box_prop_lowwall_cap"]
+material = ExtResource("mat_brick")
+size = Vector3(3.74, 0.12, 0.50)
+
+[sub_resource type="BoxMesh" id="Box_br_dk_CanalStoneFootbridge"]
+material = ExtResource("mat_cobble")
+size = Vector3(2.600, 0.160, 1.550)
+
+[sub_resource type="BoxShape3D" id="Shp_br_dk_CanalStoneFootbridge"]
+size = Vector3(2.720, 0.160, 1.550)
+
+[sub_resource type="BoxMesh" id="Box_br_plk_CanalStoneFootbridge"]
+material = ExtResource("mat_cobble")
+size = Vector3(0.32, 0.04, 1.430)
+
+[sub_resource type="BoxMesh" id="Box_br_rmp_CanalStoneFootbridge"]
+material = ExtResource("mat_cobble")
+size = Vector3(0.900, 0.160, 1.550)
+
+[sub_resource type="BoxShape3D" id="Shp_br_rmp_CanalStoneFootbridge"]
+size = Vector3(1.000, 0.160, 1.550)
+
+[sub_resource type="BoxMesh" id="Box_br_pil_CanalStoneFootbridge"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.20, 0.90, 0.20)
+
+[sub_resource type="BoxMesh" id="Box_br_pst_CanalStoneFootbridge"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.16, 0.440, 0.16)
+
+[sub_resource type="BoxMesh" id="Box_br_rl_CanalStoneFootbridge"]
+material = ExtResource("mat_mossy")
+size = Vector3(2.800, 0.12, 0.12)
+
+[sub_resource type="BoxShape3D" id="Shp_br_rl_CanalStoneFootbridge"]
+size = Vector3(2.900, 0.65, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_base"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.42, 0.28, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_shaft"]
+material = ExtResource("mat_timber")
+size = Vector3(0.14, 2.35, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_arm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.62, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_core"]
+material = ExtResource("mat_glow")
+size = Vector3(0.24, 0.30, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_cap"]
+material = ExtResource("mat_timber")
+size = Vector3(0.36, 0.10, 0.36)
+
+[sub_resource type="CylinderShape3D" id="CylShape_dummy"]
+height = 1.25
+radius = 0.28
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.12, 1.25, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_arm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.76, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_torso"]
+material = ExtResource("mat_brick")
+size = Vector3(0.38, 0.56, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_head"]
+material = ExtResource("mat_brick")
+size = Vector3(0.28, 0.28, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sign_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.12, 1.15, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sign_board"]
+material = ExtResource("mat_timber")
+size = Vector3(1.15, 0.42, 0.08)
+
+[sub_resource type="QuadMesh" id="Quad_f_grass"]
+material = ExtResource("mat_f_grass")
+size = Vector2(0.84, 0.78)
+
+[sub_resource type="QuadMesh" id="Quad_f_flower"]
+material = ExtResource("mat_f_flower")
+size = Vector2(0.84, 0.78)
+
+[sub_resource type="QuadMesh" id="Quad_f_reed"]
+material = ExtResource("mat_f_reed")
+size = Vector2(0.80, 1.18)
+
+[sub_resource type="QuadMesh" id="Quad_f_bush"]
+material = ExtResource("mat_f_bush")
+size = Vector2(1.32, 1.08)
+
+[sub_resource type="QuadMesh" id="Quad_f_berry"]
+material = ExtResource("mat_f_berry")
+size = Vector2(1.30, 1.06)
+
+[sub_resource type="QuadMesh" id="Quad_f_pine"]
+material = ExtResource("mat_f_pine")
+size = Vector2(2.65, 3.65)
+
+[sub_resource type="QuadMesh" id="Quad_f_oak"]
+material = ExtResource("mat_f_oak")
+size = Vector2(2.85, 3.85)
+
+[sub_resource type="QuadMesh" id="Quad_f_mush"]
+material = ExtResource("mat_f_mush")
+size = Vector2(0.56, 0.56)
+
+[sub_resource type="QuadMesh" id="Quad_f_rock"]
+material = ExtResource("mat_f_rock")
+size = Vector2(1.22, 0.92)
+
+[sub_resource type="PlaneMesh" id="Plane_f_ldec"]
+material = ExtResource("mat_f_ldec")
+size = Vector2(1.85, 1.85)
+
+[node name="StarterTownMap" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+script = ExtResource("scr_terr")
+BasinKind = 2
+TerrainSize = Vector2(52, 46)
+PlayableHalfExtents = Vector2(15, 12)
+GroundMaterial = ExtResource("mat_ground")
+BasinCenter = Vector2(-5.6, 1.8)
+BasinRadii = Vector2(1.42, 2.35)
+BedDepth = -0.25
+
+[node name="MapBounds" type="StaticBody3D" parent="."]
+
+[node name="BoundNorth" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -11.5)
+shape = SubResource("WallNS_14")
+
+[node name="BoundSouth" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 11.5)
+shape = SubResource("WallNS_14")
+
+[node name="BoundWest" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 2, 0)
+shape = SubResource("WallEW_11")
+
+[node name="BoundEast" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 2, 0)
+shape = SubResource("WallEW_11")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Default" type="Node3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.2)
+
+[node name="FromTutorial" type="Node3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -5.8)
+
+[node name="FromPlains" type="Node3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.1, 0.5)
+
+[node name="NorthUpperTerrace" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -7.8)
+
+[node name="Col" type="CollisionShape3D" parent="NorthUpperTerrace"]
+shape = SubResource("Shp_cl_NorthUpperTerrace")
+
+[node name="WallMesh" type="MeshInstance3D" parent="NorthUpperTerrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_NorthUpperTerrace")
+
+[node name="TopCap" type="MeshInstance3D" parent="NorthUpperTerrace"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("Box_clc_NorthUpperTerrace")
+
+[node name="TownCentralStairs" type="Node3D" parent="."]
+
+[node name="Step0" type="MeshInstance3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, -2.065)
+mesh = SubResource("Box_st_TownCentralStairs_0")
+
+[node name="Step1" type="MeshInstance3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, -2.395)
+mesh = SubResource("Box_st_TownCentralStairs_1")
+
+[node name="Step2" type="MeshInstance3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, -2.725)
+mesh = SubResource("Box_st_TownCentralStairs_2")
+
+[node name="Step3" type="MeshInstance3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, -3.055)
+mesh = SubResource("Box_st_TownCentralStairs_3")
+
+[node name="Step4" type="MeshInstance3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -3.385)
+mesh = SubResource("Box_st_TownCentralStairs_4")
+
+[node name="CheekL" type="StaticBody3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.08, 0.52, -2.725)
+
+[node name="Mesh" type="MeshInstance3D" parent="TownCentralStairs/CheekL"]
+mesh = SubResource("Box_st_chk_TownCentralStairs")
+
+[node name="Col" type="CollisionShape3D" parent="TownCentralStairs/CheekL"]
+shape = SubResource("Shp_st_chk_TownCentralStairs")
+
+[node name="CheekR" type="StaticBody3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.08, 0.52, -2.725)
+
+[node name="Mesh" type="MeshInstance3D" parent="TownCentralStairs/CheekR"]
+mesh = SubResource("Box_st_chk_TownCentralStairs")
+
+[node name="Col" type="CollisionShape3D" parent="TownCentralStairs/CheekR"]
+shape = SubResource("Shp_st_chk_TownCentralStairs")
+
+[node name="SmoothRampCollider" type="StaticBody3D" parent="TownCentralStairs"]
+transform = Transform3D(1, 0, 0, 0, 0.899814, -0.436274, 0, 0.436274, 0.899814, 0, 0.301, -2.773)
+
+[node name="Col" type="CollisionShape3D" parent="TownCentralStairs/SmoothRampCollider"]
+shape = SubResource("Shp_ramp_TownCentralStairs")
+
+[node name="TerraceBalustradeLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 1.02, -3.62)
+
+[node name="Mesh" type="MeshInstance3D" parent="TerraceBalustradeLeft"]
+mesh = SubResource("Box_terrace_bal")
+
+[node name="Cap" type="MeshInstance3D" parent="TerraceBalustradeLeft"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+mesh = SubResource("Box_terrace_balcap")
+
+[node name="Col" type="CollisionShape3D" parent="TerraceBalustradeLeft"]
+shape = SubResource("Shp_terrace_bal")
+
+[node name="TerraceBalustradeRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 1.02, -3.62)
+
+[node name="Mesh" type="MeshInstance3D" parent="TerraceBalustradeRight"]
+mesh = SubResource("Box_terrace_bal")
+
+[node name="Cap" type="MeshInstance3D" parent="TerraceBalustradeRight"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+mesh = SubResource("Box_terrace_balcap")
+
+[node name="Col" type="CollisionShape3D" parent="TerraceBalustradeRight"]
+shape = SubResource("Shp_terrace_bal")
+
+[node name="NorthWestInn" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0.8, -6.4)
+
+[node name="Walls" type="StaticBody3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NorthWestInn/Walls"]
+shape = SubResource("Shp_hw_NorthWestInn")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthWestInn/Walls"]
+mesh = SubResource("Box_hw_NorthWestInn")
+
+[node name="Plinth" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("Box_hp_NorthWestInn")
+
+[node name="MidBeam" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+mesh = SubResource("Box_hbh_NorthWestInn")
+
+[node name="CornerPost0" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.548, 1.5, 1.764)
+mesh = SubResource("Box_hbv_NorthWestInn")
+
+[node name="CornerPost1" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.548, 1.5, 1.764)
+mesh = SubResource("Box_hbv_NorthWestInn")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.548, 1.5, -1.764)
+mesh = SubResource("Box_hbv_NorthWestInn")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.548, 1.5, -1.764)
+mesh = SubResource("Box_hbv_NorthWestInn")
+
+[node name="Door" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.144, 0.85, 1.82)
+mesh = SubResource("Box_hdoor_NorthWestInn")
+
+[node name="WindowFrame" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.56, 1.82)
+mesh = SubResource("Box_hwf_NorthWestInn")
+
+[node name="WindowGlass" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.56, 1.87)
+cast_shadow = 0
+mesh = SubResource("Box_hwg_NorthWestInn")
+
+[node name="WindowMullV" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.56, 1.89)
+mesh = SubResource("Box_win_mv")
+
+[node name="WindowMullH" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.56, 1.89)
+mesh = SubResource("Box_win_mh")
+
+[node name="WindowWarmLight" type="OmniLight3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.56, 2.37)
+light_color = Color(1, 0.72, 0.34, 1)
+light_energy = 1.15
+shadow_enabled = false
+omni_range = 3.8
+
+[node name="RoofFront" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 3.46, 0.97)
+mesh = SubResource("Box_hr_NorthWestInn")
+
+[node name="RoofBack" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 3.46, -0.97)
+mesh = SubResource("Box_hr_NorthWestInn")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.98, 0)
+mesh = SubResource("Box_hrdg_NorthWestInn")
+
+[node name="PorchAwning" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, -0.34202, 0, 0.34202, 0.939693, 0, 2.15, 2.32)
+mesh = SubResource("Box_hawn_NorthWestInn")
+
+[node name="PorchPostL" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.768, 1.02, 2.76)
+mesh = SubResource("Box_porch_post")
+
+[node name="PorchPostR" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.768, 1.02, 2.76)
+mesh = SubResource("Box_porch_post")
+
+[node name="Chimney" type="MeshInstance3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.456, 3.9, -0.864)
+mesh = SubResource("Box_house_chimney")
+
+[node name="ChimneySmoke" type="GPUParticles3D" parent="NorthWestInn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.456, 4.56, -0.864)
+amount = 9
+lifetime = 2.1
+preprocess = 1.4
+fixed_fps = 10
+process_material = SubResource("PM_town_smoke")
+draw_pass_1 = SubResource("Quad_town_smoke")
+
+[node name="NorthEastGuild" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.8, -6.2)
+
+[node name="Walls" type="StaticBody3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NorthEastGuild/Walls"]
+shape = SubResource("Shp_hw_NorthEastGuild")
+
+[node name="Mesh" type="MeshInstance3D" parent="NorthEastGuild/Walls"]
+mesh = SubResource("Box_hw_NorthEastGuild")
+
+[node name="Plinth" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("Box_hp_NorthEastGuild")
+
+[node name="MidBeam" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.624, 0)
+mesh = SubResource("Box_hbh_NorthEastGuild")
+
+[node name="CornerPost0" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 1.45, 1.715)
+mesh = SubResource("Box_hbv_NorthEastGuild")
+
+[node name="CornerPost1" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 1.45, 1.715)
+mesh = SubResource("Box_hbv_NorthEastGuild")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 1.45, -1.715)
+mesh = SubResource("Box_hbv_NorthEastGuild")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.45, 1.45, -1.715)
+mesh = SubResource("Box_hbv_NorthEastGuild")
+
+[node name="Door" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0.85, 1.77)
+mesh = SubResource("Box_hdoor_NorthEastGuild")
+
+[node name="WindowFrame" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.508, 1.77)
+mesh = SubResource("Box_hwf_NorthEastGuild")
+
+[node name="WindowGlass" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.508, 1.82)
+cast_shadow = 0
+mesh = SubResource("Box_hwg_NorthEastGuild")
+
+[node name="WindowMullV" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.508, 1.84)
+mesh = SubResource("Box_win_mv")
+
+[node name="WindowMullH" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.508, 1.84)
+mesh = SubResource("Box_win_mh")
+
+[node name="WindowWarmLight" type="OmniLight3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.508, 2.32)
+light_color = Color(1, 0.72, 0.34, 1)
+light_energy = 1.15
+shadow_enabled = false
+omni_range = 3.8
+
+[node name="RoofFront" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 3.36, 0.95)
+mesh = SubResource("Box_hr_NorthEastGuild")
+
+[node name="RoofBack" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 3.36, -0.95)
+mesh = SubResource("Box_hr_NorthEastGuild")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.88, 0)
+mesh = SubResource("Box_hrdg_NorthEastGuild")
+
+[node name="PorchAwning" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, -0.34202, 0, 0.34202, 0.939693, 0, 2.15, 2.27)
+mesh = SubResource("Box_hawn_NorthEastGuild")
+
+[node name="PorchPostL" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 1.02, 2.71)
+mesh = SubResource("Box_porch_post")
+
+[node name="PorchPostR" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 1.02, 2.71)
+mesh = SubResource("Box_porch_post")
+
+[node name="Chimney" type="MeshInstance3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 3.8, -0.84)
+mesh = SubResource("Box_house_chimney")
+
+[node name="ChimneySmoke" type="GPUParticles3D" parent="NorthEastGuild"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 4.46, -0.84)
+amount = 9
+lifetime = 2.1
+preprocess = 1.4
+fixed_fps = 10
+process_material = SubResource("PM_town_smoke")
+draw_pass_1 = SubResource("Quad_town_smoke")
+
+[node name="SouthWestShop" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 0, 5.2)
+
+[node name="Walls" type="StaticBody3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SouthWestShop/Walls"]
+shape = SubResource("Shp_hw_SouthWestShop")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthWestShop/Walls"]
+mesh = SubResource("Box_hw_SouthWestShop")
+
+[node name="Plinth" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("Box_hp_SouthWestShop")
+
+[node name="MidBeam" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.456, 0)
+mesh = SubResource("Box_hbh_SouthWestShop")
+
+[node name="CornerPost0" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.156, 1.3, 1.568)
+mesh = SubResource("Box_hbv_SouthWestShop")
+
+[node name="CornerPost1" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.156, 1.3, 1.568)
+mesh = SubResource("Box_hbv_SouthWestShop")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.156, 1.3, -1.568)
+mesh = SubResource("Box_hbv_SouthWestShop")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.156, 1.3, -1.568)
+mesh = SubResource("Box_hbv_SouthWestShop")
+
+[node name="Door" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.968, 0.85, 1.62)
+mesh = SubResource("Box_hdoor_SouthWestShop")
+
+[node name="WindowFrame" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.352, 1.62)
+mesh = SubResource("Box_hwf_SouthWestShop")
+
+[node name="WindowGlass" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.352, 1.67)
+cast_shadow = 0
+mesh = SubResource("Box_hwg_SouthWestShop")
+
+[node name="WindowMullV" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.352, 1.69)
+mesh = SubResource("Box_win_mv")
+
+[node name="WindowMullH" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.352, 1.69)
+mesh = SubResource("Box_win_mh")
+
+[node name="WindowWarmLight" type="OmniLight3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.352, 2.17)
+light_color = Color(1, 0.72, 0.34, 1)
+light_energy = 1.15
+shadow_enabled = false
+omni_range = 3.8
+
+[node name="RoofFront" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 3.06, 0.86)
+mesh = SubResource("Box_hr_SouthWestShop")
+
+[node name="RoofBack" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 3.06, -0.86)
+mesh = SubResource("Box_hr_SouthWestShop")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="SouthWestShop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.58, 0)
+mesh = SubResource("Box_hrdg_SouthWestShop")
+
+[node name="SouthEastBakery" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 0, 5.8)
+
+[node name="Walls" type="StaticBody3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SouthEastBakery/Walls"]
+shape = SubResource("Shp_hw_SouthEastBakery")
+
+[node name="Mesh" type="MeshInstance3D" parent="SouthEastBakery/Walls"]
+mesh = SubResource("Box_hw_SouthEastBakery")
+
+[node name="Plinth" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("Box_hp_SouthEastBakery")
+
+[node name="MidBeam" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.456, 0)
+mesh = SubResource("Box_hbh_SouthEastBakery")
+
+[node name="CornerPost0" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.254, 1.3, 1.568)
+mesh = SubResource("Box_hbv_SouthEastBakery")
+
+[node name="CornerPost1" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.254, 1.3, 1.568)
+mesh = SubResource("Box_hbv_SouthEastBakery")
+
+[node name="CornerPost2" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.254, 1.3, -1.568)
+mesh = SubResource("Box_hbv_SouthEastBakery")
+
+[node name="CornerPost3" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.254, 1.3, -1.568)
+mesh = SubResource("Box_hbv_SouthEastBakery")
+
+[node name="Door" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.012, 0.85, 1.62)
+mesh = SubResource("Box_hdoor_SouthEastBakery")
+
+[node name="WindowFrame" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 1.352, 1.62)
+mesh = SubResource("Box_hwf_SouthEastBakery")
+
+[node name="WindowGlass" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 1.352, 1.67)
+cast_shadow = 0
+mesh = SubResource("Box_hwg_SouthEastBakery")
+
+[node name="WindowMullV" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 1.352, 1.69)
+mesh = SubResource("Box_win_mv")
+
+[node name="WindowMullH" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 1.352, 1.69)
+mesh = SubResource("Box_win_mh")
+
+[node name="WindowWarmLight" type="OmniLight3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 1.352, 2.17)
+light_color = Color(1, 0.72, 0.34, 1)
+light_energy = 1.15
+shadow_enabled = false
+omni_range = 3.8
+
+[node name="RoofFront" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, -0.438371, 0, 0.438371, 0.898794, 0, 3.06, 0.86)
+mesh = SubResource("Box_hr_SouthEastBakery")
+
+[node name="RoofBack" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 0.898794, 0.438371, 0, -0.438371, 0.898794, 0, 3.06, -0.86)
+mesh = SubResource("Box_hr_SouthEastBakery")
+
+[node name="RoofRidge" type="MeshInstance3D" parent="SouthEastBakery"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.58, 0)
+mesh = SubResource("Box_hrdg_SouthEastBakery")
+
+[node name="InnCrates" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0.8, -4.5)
+
+[node name="CrateLg" type="MeshInstance3D" parent="InnCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
+mesh = SubResource("Box_prop_crate_lg")
+
+[node name="CrateSm" type="MeshInstance3D" parent="InnCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.22, 0.16)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="CrateTop" type="MeshInstance3D" parent="InnCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.84, -0.04)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="GuildCrates" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0.8, -4.4)
+
+[node name="CrateLg" type="MeshInstance3D" parent="GuildCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
+mesh = SubResource("Box_prop_crate_lg")
+
+[node name="CrateSm" type="MeshInstance3D" parent="GuildCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.22, 0.16)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="CrateTop" type="MeshInstance3D" parent="GuildCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.84, -0.04)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="PlazaBenchE" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -1.6)
+
+[node name="Seat" type="MeshInstance3D" parent="PlazaBenchE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+mesh = SubResource("Box_prop_bench_s")
+
+[node name="LegL" type="MeshInstance3D" parent="PlazaBenchE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.56, 0.17, 0)
+mesh = SubResource("Box_prop_bench_l")
+
+[node name="LegR" type="MeshInstance3D" parent="PlazaBenchE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.17, 0)
+mesh = SubResource("Box_prop_bench_l")
+
+[node name="SouthWallL" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0, 7.6)
+
+[node name="WallBody" type="MeshInstance3D" parent="SouthWallL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("Box_prop_lowwall")
+
+[node name="WallCap" type="MeshInstance3D" parent="SouthWallL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
+mesh = SubResource("Box_prop_lowwall_cap")
+
+[node name="SouthWallR" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, 7.6)
+
+[node name="WallBody" type="MeshInstance3D" parent="SouthWallR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("Box_prop_lowwall")
+
+[node name="WallCap" type="MeshInstance3D" parent="SouthWallR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
+mesh = SubResource("Box_prop_lowwall_cap")
+
+[node name="PlazaCanal" type="Node3D" parent="." node_paths=PackedStringArray("WaterSurfaceMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 1.8)
+script = ExtResource("scr_refl")
+WaterSurfaceMesh = NodePath("WaterSurface")
+ShapeMode = 2
+FlowVelocity = Vector2(0, 0.55)
+ReflectionStrength = 0.30
+
+[node name="CurbN" type="MeshInstance3D" parent="PlazaCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, -2.42)
+mesh = SubResource("Box_tcanal_wx")
+
+[node name="CurbS" type="MeshInstance3D" parent="PlazaCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 2.42)
+mesh = SubResource("Box_tcanal_wx")
+
+[node name="CurbW" type="MeshInstance3D" parent="PlazaCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.48, -0.06, 0)
+mesh = SubResource("Box_tcanal_wz")
+
+[node name="CurbE" type="MeshInstance3D" parent="PlazaCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.48, -0.06, 0)
+mesh = SubResource("Box_tcanal_wz")
+
+[node name="WaterSurface" type="MeshInstance3D" parent="PlazaCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.055, 0)
+layers = 2
+cast_shadow = 0
+script = ExtResource("scr_wmesh")
+ShapeMode = 2
+WaterMaterial = ExtResource("mat_water")
+BasinRadii = Vector2(1.40, 2.32)
+
+[node name="CanalStoneFootbridge" type="Node3D" parent="."]
+
+[node name="CenterDeck" type="StaticBody3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.04, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="CanalStoneFootbridge/CenterDeck"]
+mesh = SubResource("Box_br_dk_CanalStoneFootbridge")
+
+[node name="Col" type="CollisionShape3D" parent="CanalStoneFootbridge/CenterDeck"]
+shape = SubResource("Shp_br_dk_CanalStoneFootbridge")
+
+[node name="Plank0" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.744, 0.125, 1.8)
+mesh = SubResource("Box_br_plk_CanalStoneFootbridge")
+
+[node name="Plank1" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.172, 0.125, 1.8)
+mesh = SubResource("Box_br_plk_CanalStoneFootbridge")
+
+[node name="Plank2" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.125, 1.8)
+mesh = SubResource("Box_br_plk_CanalStoneFootbridge")
+
+[node name="Plank3" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.028, 0.125, 1.8)
+mesh = SubResource("Box_br_plk_CanalStoneFootbridge")
+
+[node name="Plank4" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.456, 0.125, 1.8)
+mesh = SubResource("Box_br_plk_CanalStoneFootbridge")
+
+[node name="WestRamp" type="StaticBody3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(0.987441, -0.157991, 0, 0.157991, 0.987441, 0, 0, 0, 1, -7.275, -0.019, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="CanalStoneFootbridge/WestRamp"]
+mesh = SubResource("Box_br_rmp_CanalStoneFootbridge")
+
+[node name="Col" type="CollisionShape3D" parent="CanalStoneFootbridge/WestRamp"]
+shape = SubResource("Shp_br_rmp_CanalStoneFootbridge")
+
+[node name="EastRamp" type="StaticBody3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(0.987441, 0.157991, 0, -0.157991, 0.987441, 0, 0, 0, 1, -3.925, -0.019, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="CanalStoneFootbridge/EastRamp"]
+mesh = SubResource("Box_br_rmp_CanalStoneFootbridge")
+
+[node name="Col" type="CollisionShape3D" parent="CanalStoneFootbridge/EastRamp"]
+shape = SubResource("Shp_br_rmp_CanalStoneFootbridge")
+
+[node name="Piling0" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.536, -0.4, 1.118)
+mesh = SubResource("Box_br_pil_CanalStoneFootbridge")
+
+[node name="Piling1" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.536, -0.4, 2.482)
+mesh = SubResource("Box_br_pil_CanalStoneFootbridge")
+
+[node name="Piling2" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.664, -0.4, 1.118)
+mesh = SubResource("Box_br_pil_CanalStoneFootbridge")
+
+[node name="Piling3" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.664, -0.4, 2.482)
+mesh = SubResource("Box_br_pil_CanalStoneFootbridge")
+
+[node name="RailNorth" type="StaticBody3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.4368, 1.087)
+
+[node name="Mesh" type="MeshInstance3D" parent="CanalStoneFootbridge/RailNorth"]
+mesh = SubResource("Box_br_rl_CanalStoneFootbridge")
+
+[node name="Col" type="CollisionShape3D" parent="CanalStoneFootbridge/RailNorth"]
+shape = SubResource("Shp_br_rl_CanalStoneFootbridge")
+
+[node name="PostNorth0" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.848, 0.34, 1.087)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="PostNorth1" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.34, 1.087)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="PostNorth2" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.352, 0.34, 1.087)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="RailSouth" type="StaticBody3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.4368, 2.513)
+
+[node name="Mesh" type="MeshInstance3D" parent="CanalStoneFootbridge/RailSouth"]
+mesh = SubResource("Box_br_rl_CanalStoneFootbridge")
+
+[node name="Col" type="CollisionShape3D" parent="CanalStoneFootbridge/RailSouth"]
+shape = SubResource("Shp_br_rl_CanalStoneFootbridge")
+
+[node name="PostSouth0" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.848, 0.34, 2.513)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="PostSouth1" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0.34, 2.513)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="PostSouth2" type="MeshInstance3D" parent="CanalStoneFootbridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.352, 0.34, 2.513)
+mesh = SubResource("Box_br_pst_CanalStoneFootbridge")
+
+[node name="TownLanternNW" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0.8, -3.95)
+
+[node name="Base" type="MeshInstance3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="TownLanternNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 3.1
+shadow_enabled = true
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="TownLanternNE" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 0.8, -3.95)
+
+[node name="Base" type="MeshInstance3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="TownLanternNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 2.9
+shadow_enabled = false
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="TownLanternCanal" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0, 4.4)
+
+[node name="Base" type="MeshInstance3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="TownLanternCanal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 2.7
+shadow_enabled = false
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="TownLanternEast" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1.4)
+
+[node name="Base" type="MeshInstance3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="TownLanternEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 2.6
+shadow_enabled = false
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="NpcTownArtisan" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0, -0.9)
+script = ExtResource("scr_npc")
+NpcId = "town_artisan"
+DisplayName = "마을 목수"
+HintWhenUnbuilt = "광장 빈 터에서 [F]로 모닥불·훈련대·가로등을 세울 수 있습니다."
+HintWhenBuilt = "광장이 환해졌군요. 동쪽 길 너머 들판도 둘러보세요."
+
+[node name="TownDummyMain" type="StaticBody3D" parent="." node_paths=PackedStringArray("VisualPivot", "TorsoMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, -1.6)
+script = ExtResource("scr_dummy")
+VisualPivot = NodePath("VisualPivot")
+TorsoMesh = NodePath("VisualPivot/TorsoMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TownDummyMain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("CylShape_dummy")
+
+[node name="VisualPivot" type="Node3D" parent="TownDummyMain"]
+
+[node name="Post" type="MeshInstance3D" parent="TownDummyMain/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+mesh = SubResource("BoxMesh_dummy_post")
+
+[node name="Crossbar" type="MeshInstance3D" parent="TownDummyMain/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+mesh = SubResource("BoxMesh_dummy_arm")
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="TownDummyMain/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = SubResource("BoxMesh_dummy_torso")
+
+[node name="Head" type="MeshInstance3D" parent="TownDummyMain/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0)
+mesh = SubResource("BoxMesh_dummy_head")
+
+[node name="TownSignpost" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, -1.3)
+
+[node name="Post" type="MeshInstance3D" parent="TownSignpost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+mesh = SubResource("BoxMesh_sign_post")
+
+[node name="Board" type="MeshInstance3D" parent="TownSignpost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0.04)
+mesh = SubResource("BoxMesh_sign_board")
+
+[node name="SignLabel" type="Label3D" parent="TownSignpost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+billboard = 1
+pixel_size = 0.0068
+modulate = Color(0.99, 0.93, 0.74, 0.96)
+outline_modulate = Color(0.05, 0.04, 0.08, 0.96)
+text = "↑ 시작 공터   |   → 개척 들판"
+font = SubResource("Font_town")
+font_size = 22
+outline_size = 6
+
+[node name="HubSlot_Campfire" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0, 0.8)
+script = ExtResource("scr_slot")
+SlotId = "town_hub_campfire"
+DisplayName = "광장 모닥불 휴식터"
+WoodCost = 2
+StoneCost = 0
+BuiltPrefabPath = "res://scenes/world/props/hub_plaza_campfire.tscn"
+
+[node name="HubSlot_TrainingRack" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, 4)
+script = ExtResource("scr_slot")
+SlotId = "town_hub_training"
+DisplayName = "모험가 훈련 거치대"
+WoodCost = 2
+StoneCost = 2
+BuiltPrefabPath = "res://scenes/world/props/hub_training_rack.tscn"
+
+[node name="HubSlot_Lantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0, 2.2)
+script = ExtResource("scr_slot")
+SlotId = "town_hub_lantern"
+DisplayName = "광장 추가 가로등"
+WoodCost = 0
+StoneCost = 2
+BuiltPrefabPath = "res://scenes/world/props/hub_plaza_lantern.tscn"
+
+[node name="TownWood_01" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 0, -0.4)
+script = ExtResource("scr_harv")
+NodeId = "town_wood_01"
+ResourceId = "wood"
+YieldAmount = 2
+
+[node name="TownStone_01" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0, 2.8)
+script = ExtResource("scr_harv")
+NodeId = "town_stone_01"
+ResourceId = "stone"
+YieldAmount = 2
+
+[node name="ExitToTutorial" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -8.8)
+script = ExtResource("scr_exit")
+ExitKind = 1
+TargetRegionId = "tutorial"
+TargetSpawnName = "FromTown"
+ExitDisplayName = "시작 공터"
+RouteId = "route_tutorial_town"
+InteractRadius = 2.8
+
+[node name="ExitToPlainsEast" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.2, 0, 0.5)
+script = ExtResource("scr_exit")
+ExitKind = 0
+TargetRegionId = "plains"
+TargetSpawnName = "FromTown"
+ExitDisplayName = "개척 들판"
+RouteId = "route_town_plains"
+
+[node name="ExitToPlainsSouth" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9.6)
+script = ExtResource("scr_exit")
+ExitKind = 0
+TargetRegionId = "plains"
+TargetSpawnName = "FromTown"
+ExitDisplayName = "개척 들판"
+RouteId = "route_town_plains"
+
+[node name="Foliage" type="Node3D" parent="."]
+
+[node name="Oak_00" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 2.64, -8.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_01" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 2.56, -8)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_02" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 2.64, -8.8)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_03" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.56, -8.8)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_04" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 1.84, 8.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Oak_05" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.2, 1.84, 8)
+mesh = SubResource("Quad_f_oak")
+
+[node name="LeafDecal_06" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 0.014, -2)
+mesh = SubResource("Plane_f_ldec")
+cast_shadow = 0
+
+[node name="LeafDecal_07" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0.014, 4.4)
+mesh = SubResource("Plane_f_ldec")
+cast_shadow = 0
+
+[node name="Rock_08" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0.44, -0.4)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Rock_09" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 0.44, -2.2)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Bush_10" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 1.31, -4.4)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Berry_11" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 1.3, -4.4)
+mesh = SubResource("Quad_f_berry")
+
+[node name="Bush_12" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 0.51, 0.6)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Berry_13" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.5, -2.4)
+mesh = SubResource("Quad_f_berry")
+
+[node name="Reed_14" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 0.55, 0)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_15" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.1, 0.55, 3.6)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_16" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.55, 3.8)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Grass_17" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0.37, -2.4)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_18" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.37, -2.4)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_19" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0.37, 1.4)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Flower_20" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0.37, -0.2)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_21" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.37, -2.8)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_22" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.37, 3.4)
+mesh = SubResource("Quad_f_flower")
+
+[node name="AmbientDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+amount = 42
+lifetime = 5.6
+preprocess = 3.0
+fixed_fps = 12
+process_material = SubResource("PM_town_mote")
+draw_pass_1 = SubResource("Quad_town_mote")
+
+[node name="FallingLeaves" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0)
+amount = 18
+lifetime = 5.2
+preprocess = 2.6
+fixed_fps = 10
+process_material = SubResource("PM_town_leaves")
+draw_pass_1 = SubResource("Quad_town_leaves")

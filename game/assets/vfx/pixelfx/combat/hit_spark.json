@@ -1,0 +1,17 @@
+{
+  "key": "hit_spark",
+  "sourceId": "impacts/hit-spark",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "hit_spark.png",
+  "frameCount": 13,
+  "frameWidth": 136,
+  "frameHeight": 80,
+  "fps": 24,
+  "loop": false,
+  "blendMode": "add",
+  "pivot": [
+    44,
+    64
+  ]
+}

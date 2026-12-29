@@ -1,0 +1,152 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://src/World/WorldTransitionManager.cs" id="1_mgr"]
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dPlayerController.cs" id="2_player"]
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dCameraRig.cs" id="3_cam"]
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dSkillCaster.cs" id="4_caster"]
+[ext_resource type="PackedScene" path="res://scenes/ui/skill_tree_overlay.tscn" id="5_skill_ovl"]
+[ext_resource type="Texture2D" path="res://assets/textures/hd2d/contact_shadow.png" id="6_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/classes/paladin/sheet.png" id="7_sheet"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_world"]
+sky_top_color = Color(0.18, 0.24, 0.4, 1)
+sky_horizon_color = Color(0.72, 0.46, 0.36, 1)
+ground_bottom_color = Color(0.1, 0.1, 0.18, 1)
+ground_horizon_color = Color(0.28, 0.24, 0.34, 1)
+
+[sub_resource type="Sky" id="Sky_world"]
+sky_material = SubResource("SkyMat_world")
+
+[sub_resource type="Environment" id="Env_world"]
+background_mode = 2
+sky = SubResource("Sky_world")
+ambient_light_source = 3
+ambient_light_color = Color(0.26, 0.28, 0.44, 1)
+ambient_light_sky_contribution = 0.55
+ambient_light_energy = 0.74
+tonemap_mode = 4
+ssao_enabled = true
+ssao_radius = 0.85
+ssao_intensity = 1.9
+glow_enabled = true
+glow_intensity = 0.50
+glow_strength = 0.86
+glow_bloom = 0.14
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.011
+volumetric_fog_albedo = Color(0.76, 0.65, 0.72, 1)
+volumetric_fog_emission = Color(0.22, 0.16, 0.26, 1)
+volumetric_fog_emission_energy = 0.12
+volumetric_fog_anisotropy = 0.48
+volumetric_fog_length = 48.0
+
+[sub_resource type="CameraAttributesPractical" id="CamAttr_world"]
+dof_blur_far_enabled = true
+dof_blur_far_distance = 15.2
+dof_blur_far_transition = 6.2
+dof_blur_near_enabled = true
+dof_blur_near_distance = 5.6
+dof_blur_near_transition = 3.8
+dof_blur_amount = 0.075
+
+[sub_resource type="CapsuleShape3D" id="Cap_player"]
+radius = 0.28
+height = 1.0
+
+[node name="WorldRoot" type="Node3D" node_paths=PackedStringArray("MapContainer", "Player", "CameraRig", "SkillCaster", "WorldEnv", "SunLight", "SkillOverlay", "TransitionFadeRect")]
+script = ExtResource("1_mgr")
+MapContainer = NodePath("MapContainer")
+Player = NodePath("Player")
+CameraRig = NodePath("CameraRig")
+SkillCaster = NodePath("SkillCaster")
+WorldEnv = NodePath("WorldEnvironment")
+SunLight = NodePath("DirectionalLight3D")
+SkillOverlay = NodePath("SkillOverlayLayer/SkillTreeOverlay")
+TransitionFadeRect = NodePath("TransitionFadeLayer/TransitionFadeRect")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_world")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, 0.344202, -0.510542, 0, 0.829038, 0.559193, 0.615661, -0.44065, 0.65329, 0, 12, 0)
+light_color = Color(1, 0.78, 0.56, 1)
+light_energy = 1.78
+shadow_enabled = true
+directional_shadow_max_distance = 55.0
+
+[node name="MapContainer" type="Node3D" parent="."]
+
+[node name="VfxRoot" type="Node3D" parent="."]
+
+[node name="SkillCaster" type="Node3D" parent="." node_paths=PackedStringArray("Player", "CameraRig", "VfxRoot")]
+script = ExtResource("4_caster")
+Player = NodePath("../Player")
+CameraRig = NodePath("../CameraRig")
+VfxRoot = NodePath("../VfxRoot")
+
+[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("CharacterSprite", "PlayerLantern", "ContactShadow")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 2.0)
+script = ExtResource("2_player")
+CharacterSprite = NodePath("CharacterSprite")
+PlayerLantern = NodePath("PlayerLantern")
+ContactShadow = NodePath("ContactShadow")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Cap_player")
+
+[node name="CharacterSprite" type="Sprite3D" parent="Player"]
+offset = Vector2(0, 54)
+pixel_size = 0.0138
+shaded = true
+alpha_cut = 3
+texture_filter = 0
+texture = ExtResource("7_sheet")
+hframes = 4
+vframes = 4
+
+[node name="PlayerLantern" type="OmniLight3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.85, 0.22)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.95
+shadow_enabled = false
+omni_range = 4.5
+omni_attenuation = 1.45
+
+[node name="ContactShadow" type="Decal" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+size = Vector3(0.85, 0.25, 0.85)
+texture_albedo = ExtResource("6_shadow")
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Target", "Camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.25, 10.2)
+script = ExtResource("3_cam")
+Target = NodePath("../Player")
+Camera = NodePath("Camera3D")
+FollowOffset = Vector3(0, 6.4, 9.5)
+ZFollowRatio = 0.90
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.829038, 0.559193, 0, -0.559193, 0.829038, 0, 0, 0)
+attributes = SubResource("CamAttr_world")
+current = true
+fov = 28.0
+
+[node name="SkillOverlayLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="SkillTreeOverlay" parent="SkillOverlayLayer" instance=ExtResource("5_skill_ovl")]
+
+[node name="TransitionFadeLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="TransitionFadeRect" type="ColorRect" parent="TransitionFadeLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

@@ -1,0 +1,17 @@
+{
+  "key": "divine_shield",
+  "sourceId": "holy/divine-shield",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "divine_shield.png",
+  "frameCount": 34,
+  "frameWidth": 88,
+  "frameHeight": 84,
+  "fps": 14,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    44,
+    68
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "key": "campfire_loop",
+  "sourceId": "fire/campfire",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "campfire_loop.png",
+  "frameCount": 36,
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "fps": 12,
+  "loop": true,
+  "blendMode": "mix",
+  "pivot": [
+    64,
+    112
+  ]
+}

@@ -115,8 +115,8 @@ public partial class Hd2dPlayerController : CharacterBody3D
 
     public override void _Ready()
     {
-        FloorMaxAngle = Mathf.DegToRad(48.0f);
-        FloorSnapLength = 0.25f;
+        FloorMaxAngle = Mathf.DegToRad(52.0f);
+        FloorSnapLength = 0.35f;
         FloorConstantSpeed = true;
         _lastGroundY = GlobalPosition.Y;
 
@@ -427,6 +427,15 @@ public partial class Hd2dPlayerController : CharacterBody3D
         }
 
         SyncSpriteShaderUniforms(clip.DiffuseTexture, clip.NormalTexture, clip.FrameCount, 1, clampedFrame);
+    }
+
+    public void ResetForMapTransition()
+    {
+        Velocity = Vector3.Zero;
+        _dashTimeRemaining = 0.0f;
+        _dashVelocity = Vector3.Zero;
+        _lastGroundY = GlobalPosition.Y;
+        UpdateContactShadow();
     }
 
     public Vector3 GetFocusWorldPosition()
@@ -973,10 +982,24 @@ public partial class Hd2dPlayerController : CharacterBody3D
 
     private void UpdateContactShadow()
     {
-        if (IsOnFloor())
+        // Track actual ground height beneath the player via Physics Raycast (bridges, stairs, hills, mid-jump!)
+        float groundY = IsOnFloor() ? GlobalPosition.Y : _lastGroundY;
+        World3D? world3d = GetWorld3D();
+        if (world3d?.DirectSpaceState != null)
         {
-            _lastGroundY = GlobalPosition.Y;
+            Vector3 from = GlobalPosition + new Vector3(0.0f, 0.48f, 0.0f);
+            Vector3 to = GlobalPosition + new Vector3(0.0f, -6.0f, 0.0f);
+            PhysicsRayQueryParameters3D query = PhysicsRayQueryParameters3D.Create(from, to);
+            query.Exclude = new Godot.Collections.Array<Rid> { GetRid() };
+            query.CollideWithAreas = false;
+            query.CollideWithBodies = true;
+            Godot.Collections.Dictionary hit = world3d.DirectSpaceState.IntersectRay(query);
+            if (hit.Count > 0 && hit.ContainsKey("position"))
+            {
+                groundY = ((Vector3)hit["position"]).Y;
+            }
         }
+        _lastGroundY = groundY;
 
         if (_pixelBlobShadow == null || !IsInstanceValid(_pixelBlobShadow))
         {
@@ -984,11 +1007,11 @@ public partial class Hd2dPlayerController : CharacterBody3D
         }
 
         float heightAboveGround = Mathf.Max(0.0f, GlobalPosition.Y - _lastGroundY);
-        float heightFactor = Mathf.Clamp(1.0f - heightAboveGround * 0.32f, 0.42f, 1.0f);
-        float alphaFactor = Mathf.Clamp(0.95f - heightAboveGround * 0.40f, 0.30f, 0.95f);
+        float heightFactor = Mathf.Clamp(1.0f - heightAboveGround * 0.30f, 0.42f, 1.0f);
+        float alphaFactor = Mathf.Clamp(0.94f - heightAboveGround * 0.38f, 0.30f, 0.94f);
 
-        // Keep pixel blob pinned directly to the ground plane (y = ground + 0.015m) during jumps
-        _pixelBlobShadow.Position = new Vector3(0.0f, (_lastGroundY - GlobalPosition.Y) + 0.015f, 0.0f);
+        // Keep pixel blob pinned directly to the real terrain/bridge/stair surface (groundY + 0.018m)
+        _pixelBlobShadow.Position = new Vector3(0.0f, (_lastGroundY - GlobalPosition.Y) + 0.018f, 0.0f);
         _pixelBlobShadow.Scale = new Vector3(heightFactor, 1.0f, heightFactor);
         _pixelBlobShadow.Modulate = new Color(1.0f, 1.0f, 1.0f, alphaFactor);
     }

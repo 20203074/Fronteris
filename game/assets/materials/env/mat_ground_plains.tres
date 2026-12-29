@@ -1,0 +1,42 @@
+[gd_resource type="ShaderMaterial" load_steps=15 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hd2d_ground_blend.gdshader" id="1_shd"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/stone_cobble.png" id="2_c_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/stone_cobble_normal.png" id="3_c_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/stone_cobble_roughness.png" id="4_c_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/dirt_path.png" id="5_d_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/dirt_path_normal.png" id="6_d_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/dirt_path_roughness.png" id="7_d_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/grass_meadow.png" id="8_g_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/grass_meadow_normal.png" id="9_g_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/grass_meadow_roughness.png" id="10_g_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/mossy_stone.png" id="11_m_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/mossy_stone_normal.png" id="12_m_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/ground/mossy_stone_roughness.png" id="13_m_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/env/splats/splat_plains.png" id="14_splat"]
+
+[resource]
+resource_name = "Mat_Env_GroundBlend_Plains"
+render_priority = 0
+shader = ExtResource("1_shd")
+shader_parameter/tex_cobble = ExtResource("2_c_alb")
+shader_parameter/norm_cobble = ExtResource("3_c_nrm")
+shader_parameter/rough_cobble = ExtResource("4_c_rgh")
+shader_parameter/tex_dirt = ExtResource("5_d_alb")
+shader_parameter/norm_dirt = ExtResource("6_d_nrm")
+shader_parameter/rough_dirt = ExtResource("7_d_rgh")
+shader_parameter/tex_grass = ExtResource("8_g_alb")
+shader_parameter/norm_grass = ExtResource("9_g_nrm")
+shader_parameter/rough_grass = ExtResource("10_g_rgh")
+shader_parameter/tex_mossy = ExtResource("11_m_alb")
+shader_parameter/norm_mossy = ExtResource("12_m_nrm")
+shader_parameter/rough_mossy = ExtResource("13_m_rgh")
+shader_parameter/use_splat_map = true
+shader_parameter/splat_map = ExtResource("14_splat")
+shader_parameter/world_bounds_min = Vector2(-20.0, -16.0)
+shader_parameter/world_bounds_size = Vector2(40.0, 32.0)
+shader_parameter/default_weights = Vector4(0.82, 0.08, 0.0, 0.1)
+shader_parameter/tile_world_scale = 0.74
+shader_parameter/normal_depth = 1.15
+shader_parameter/pixel_dither_scale = 12.0
+shader_parameter/edge_sharpness = 0.09

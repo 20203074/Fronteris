@@ -1,0 +1,169 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://src/Vfx/PixelfxLoopNode.cs" id="scr_pfx"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_dark_timber.tres" id="mat_timber"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mossy_stone.tres" id="mat_mossy"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_smoke_particle.tres" id="mat_smoke"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mote_particle.tres" id="mat_mote"]
+
+[sub_resource type="Gradient" id="Grad_hub_cf_smoke"]
+offsets = PackedFloat32Array(0, 0.18, 0.66, 1)
+colors = PackedColorArray(0.92, 0.91, 0.96, 0, 0.90, 0.90, 0.94, 0.30, 0.78, 0.82, 0.90, 0.14, 0.70, 0.75, 0.86, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_hub_cf_smoke"]
+gradient = SubResource("Grad_hub_cf_smoke")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_hub_cf_smoke"]
+emission_shape = 3
+emission_box_extents = Vector3(0.06, 0.03, 0.06)
+direction = Vector3(0.14, 1, -0.04)
+spread = 10.0
+initial_velocity_min = 0.34
+initial_velocity_max = 0.54
+gravity = Vector3(0.04, 0.05, 0)
+scale_min = 0.34
+scale_max = 0.72
+color_ramp = SubResource("GradTex_hub_cf_smoke")
+
+[sub_resource type="QuadMesh" id="Quad_hub_cf_smoke"]
+material = ExtResource("mat_smoke")
+size = Vector2(0.24, 0.24)
+
+[sub_resource type="Gradient" id="Grad_hub_cf_ember"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(1, 0.95, 0.62, 0, 1, 0.96, 0.74, 0.82, 1, 0.86, 0.48, 0.62, 1, 0.78, 0.4, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_hub_cf_ember"]
+gradient = SubResource("Grad_hub_cf_ember")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_hub_cf_ember"]
+emission_shape = 3
+emission_box_extents = Vector3(0.26, 0.1, 0.26)
+direction = Vector3(0.18, 0.30, 0.08)
+spread = 180.0
+initial_velocity_min = 0.10
+initial_velocity_max = 0.26
+gravity = Vector3(0, 0.02, 0)
+scale_min = 0.12
+scale_max = 0.24
+color_ramp = SubResource("GradTex_hub_cf_ember")
+
+[sub_resource type="QuadMesh" id="Quad_hub_cf_ember"]
+material = ExtResource("mat_mote")
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="BoxMesh" id="Box_cf_pad"]
+material = ExtResource("mat_mossy")
+size = Vector3(2.4, 0.08, 1.9)
+
+[sub_resource type="BoxMesh" id="Box_cf_bench"]
+material = ExtResource("mat_timber")
+size = Vector3(1.15, 0.30, 0.34)
+
+[sub_resource type="BoxMesh" id="Box_cf_rock"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.24, 0.16, 0.20)
+
+[sub_resource type="CylinderShape3D" id="Cyl_cf_fire"]
+height = 0.85
+radius = 0.65
+
+[sub_resource type="BoxShape3D" id="Box_cf_bench_col"]
+size = Vector3(1.15, 0.35, 0.36)
+
+[node name="HubPlazaCampfire" type="Node3D"]
+
+[node name="StonePad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("Box_cf_pad")
+
+[node name="FireCollision" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FireCollision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+shape = SubResource("Cyl_cf_fire")
+
+[node name="RingStone0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.48, 0.1, 0)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.339, 0.1, 0.311)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.44)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.339, 0.1, 0.311)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.48, 0.1, 0)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.339, 0.1, -0.311)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0, 0.1, -0.44)
+mesh = SubResource("Box_cf_rock")
+
+[node name="RingStone7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.339, 0.1, -0.311)
+mesh = SubResource("Box_cf_rock")
+
+[node name="BenchLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0.17, 0.2)
+
+[node name="Col" type="CollisionShape3D" parent="BenchLeft"]
+shape = SubResource("Box_cf_bench_col")
+
+[node name="Mesh" type="MeshInstance3D" parent="BenchLeft"]
+mesh = SubResource("Box_cf_bench")
+
+[node name="BenchRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 0.17, 0.2)
+
+[node name="Col" type="CollisionShape3D" parent="BenchRight"]
+shape = SubResource("Box_cf_bench_col")
+
+[node name="Mesh" type="MeshInstance3D" parent="BenchRight"]
+mesh = SubResource("Box_cf_bench")
+
+[node name="PixelfxCampfire" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+script = ExtResource("scr_pfx")
+GroupName = "env"
+EffectKey = "campfire_loop"
+PixelSize = 0.0175
+Billboard = true
+SpriteOffset = Vector3(0, 0.78, 0)
+
+[node name="WarmLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
+light_color = Color(1, 0.58, 0.2, 1)
+light_energy = 2.8
+shadow_enabled = false
+omni_range = 6.6
+omni_attenuation = 1.58
+
+[node name="CampfireSmoke" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, 0)
+amount = 8
+lifetime = 1.95
+preprocess = 1.2
+fixed_fps = 10
+process_material = SubResource("PM_hub_cf_smoke")
+draw_pass_1 = SubResource("Quad_hub_cf_smoke")
+
+[node name="CampfireEmbers" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+amount = 12
+lifetime = 1.6
+preprocess = 1.0
+fixed_fps = 12
+process_material = SubResource("PM_hub_cf_ember")
+draw_pass_1 = SubResource("Quad_hub_cf_ember")

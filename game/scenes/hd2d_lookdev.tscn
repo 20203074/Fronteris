@@ -1,19 +1,29 @@
-[gd_scene load_steps=110 format=3]
+[gd_scene load_steps=138 format=3]
 
 [ext_resource type="Script" path="res://src/Lookdev/Hd2dLookdevController.cs" id="1_ctrl"]
 [ext_resource type="Script" path="res://src/Lookdev/Hd2dPlayerController.cs" id="2_player"]
 [ext_resource type="Script" path="res://src/Lookdev/Hd2dCameraRig.cs" id="3_camrig"]
-[ext_resource type="Material" path="res://assets/materials/hd2d/mat_cobblestone.tres" id="4_cobble"]
-[ext_resource type="Material" path="res://assets/materials/hd2d/mat_roof_tile.tres" id="5_roof"]
-[ext_resource type="Material" path="res://assets/materials/hd2d/mat_wood_plaster.tres" id="6_wood_plaster"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_stone_cobble.tres" id="4_cobble"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_roof_tile.tres" id="5_roof"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_wood_plaster.tres" id="6_wood_plaster"]
 [ext_resource type="Material" path="res://assets/materials/hd2d/mat_lantern_glow.tres" id="7_lantern_glow"]
-[ext_resource type="Material" path="res://assets/materials/hd2d/mat_dark_timber.tres" id="8_dark_timber"]
-[ext_resource type="Material" path="res://assets/materials/hd2d/mat_stone_trim.tres" id="9_stone_trim"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_dark_timber.tres" id="8_dark_timber"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_brick_wall.tres" id="9_stone_trim"]
 [ext_resource type="Texture2D" path="res://assets/sprites/classes/paladin/sheet.png" id="10_traveler"]
 [ext_resource type="Texture2D" uid="uid://bgqxer50cmqpy" path="res://assets/textures/hd2d/contact_shadow.png" id="11_shadow"]
 [ext_resource type="Script" path="res://src/Lookdev/Hd2dSkillCaster.cs" id="12_caster"]
 [ext_resource type="Script" path="res://src/Lookdev/SkillTargetDummy.cs" id="13_dummy"]
 [ext_resource type="PackedScene" path="res://scenes/ui/skill_tree_overlay.tscn" id="14_skill_overlay"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_ground_blend.tres" id="15_ground_blend"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_pixel_water.tres" id="16_water"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mossy_stone.tres" id="17_mossy"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_grass.tres" id="18_f_grass"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_flower.tres" id="19_f_flower"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_bush.tres" id="20_f_bush"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_reed.tres" id="21_f_reed"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_smoke_particle.tres" id="22_smoke_mat"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mote_particle.tres" id="23_mote_mat"]
+[ext_resource type="Script" path="res://src/World/WaterPlanarReflector.cs" id="24_water_refl"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hd2d"]
 sky_top_color = Color(0.18, 0.22, 0.38, 1)
@@ -51,12 +61,12 @@ volumetric_fog_length = 42.0
 
 [sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_dof"]
 dof_blur_far_enabled = true
-dof_blur_far_distance = 11.9
-dof_blur_far_transition = 4.2
+dof_blur_far_distance = 14.8
+dof_blur_far_transition = 6.2
 dof_blur_near_enabled = true
-dof_blur_near_distance = 7.2
-dof_blur_near_transition = 2.4
-dof_blur_amount = 0.14
+dof_blur_near_distance = 5.6
+dof_blur_near_transition = 3.8
+dof_blur_amount = 0.075
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.28
@@ -135,7 +145,7 @@ Button/styles/normal = SubResource("StyleBoxFlat_skill_slot")
 size = Vector3(16.0, 0.6, 8.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_1"]
-material = ExtResource("4_cobble")
+material = ExtResource("15_ground_blend")
 size = Vector3(16.0, 0.6, 8.8)
 
 [sub_resource type="BoxMesh" id="BoxMesh_2"]
@@ -442,6 +452,94 @@ size = Vector3(0.22, 0.3, 0.22)
 material = ExtResource("8_dark_timber")
 size = Vector3(0.26, 0.06, 0.26)
 
+[sub_resource type="BoxMesh" id="BoxMesh_env_canal_bed"]
+material = ExtResource("17_mossy")
+size = Vector3(2.05, 0.08, 1.25)
+
+[sub_resource type="BoxMesh" id="BoxMesh_env_canal_curb_x"]
+material = ExtResource("17_mossy")
+size = Vector3(2.42, 0.2, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_env_canal_curb_z"]
+material = ExtResource("17_mossy")
+size = Vector3(0.18, 0.2, 1.6)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_env_water"]
+material = ExtResource("16_water")
+size = Vector2(2.02, 1.24)
+subdivide_width = 8
+subdivide_depth = 6
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_grass"]
+material = ExtResource("18_f_grass")
+size = Vector2(0.76, 0.72)
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_flower"]
+material = ExtResource("19_f_flower")
+size = Vector2(0.76, 0.72)
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_bush"]
+material = ExtResource("20_f_bush")
+size = Vector2(1.18, 0.96)
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_reed"]
+material = ExtResource("21_f_reed")
+size = Vector2(0.72, 1.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_env_chimney"]
+material = ExtResource("9_stone_trim")
+size = Vector3(0.56, 1.15, 0.56)
+
+[sub_resource type="BoxMesh" id="BoxMesh_env_chimney_cap"]
+material = ExtResource("17_mossy")
+size = Vector3(0.7, 0.14, 0.7)
+
+[sub_resource type="Gradient" id="Gradient_env_smoke"]
+offsets = PackedFloat32Array(0, 0.18, 0.66, 1)
+colors = PackedColorArray(0.92, 0.91, 0.96, 0, 0.9, 0.9, 0.94, 0.3, 0.78, 0.82, 0.9, 0.14, 0.7, 0.75, 0.86, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_env_smoke"]
+gradient = SubResource("Gradient_env_smoke")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_env_smoke"]
+emission_shape = 3
+emission_box_extents = Vector3(0.06, 0.03, 0.06)
+direction = Vector3(0.14, 1, -0.04)
+spread = 10.0
+initial_velocity_min = 0.34
+initial_velocity_max = 0.54
+gravity = Vector3(0.04, 0.05, 0)
+scale_min = 0.32
+scale_max = 0.68
+color_ramp = SubResource("GradientTexture1D_env_smoke")
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_smoke"]
+material = ExtResource("22_smoke_mat")
+size = Vector2(0.24, 0.24)
+
+[sub_resource type="Gradient" id="Gradient_env_mote"]
+offsets = PackedFloat32Array(0, 0.25, 0.78, 1)
+colors = PackedColorArray(1, 0.92, 0.65, 0, 1, 0.94, 0.72, 0.85, 1, 0.86, 0.52, 0.72, 1, 0.8, 0.45, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_env_mote"]
+gradient = SubResource("Gradient_env_mote")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_env_mote"]
+emission_shape = 3
+emission_box_extents = Vector3(6.8, 1.8, 3.8)
+direction = Vector3(0.2, 0.35, 0.1)
+spread = 180.0
+initial_velocity_min = 0.08
+initial_velocity_max = 0.22
+gravity = Vector3(0, 0.02, 0)
+scale_min = 0.09
+scale_max = 0.19
+color_ramp = SubResource("GradientTexture1D_env_mote")
+
+[sub_resource type="QuadMesh" id="QuadMesh_env_mote"]
+material = ExtResource("23_mote_mat")
+size = Vector2(0.45, 0.45)
+
 [node name="Hd2dLookdev" type="Node3D" node_paths=PackedStringArray("Player", "CameraRig", "WorldEnv", "SunLight", "StreetLanternsRoot", "HudLabel", "SkillCaster", "SkillOverlay", "SlotBasicLabel", "SlotQLabel", "SlotELabel", "SlotRLabel", "OpenTreeButton", "ClassPaladinButton", "ClassPriestButton", "ClassArcherButton", "ClassFireButton", "ClassRogueButton")]
 script = ExtResource("1_ctrl")
 Player = NodePath("Player")
@@ -686,6 +784,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0.25)
 shape = SubResource("BoxShape3D_1")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Diorama/Midground/MainCobbleStreet"]
+layers = 4
 mesh = SubResource("BoxMesh_1")
 
 [node name="PromenadeCliffWall" type="MeshInstance3D" parent="Diorama/Midground"]
@@ -1379,3 +1478,154 @@ light_energy = 3.0
 shadow_enabled = false
 omni_range = 10.0
 omni_attenuation = 1.4
+
+[node name="Env5Pillars" type="Node3D" parent="Diorama"]
+
+[node name="PlazaCanalWater" type="Node3D" parent="Diorama/Env5Pillars" node_paths=PackedStringArray("WaterSurfaceMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.45, 0, 2.28)
+script = ExtResource("24_water_refl")
+WaterSurfaceMesh = NodePath("WaterSurface")
+ShapeMode = 2
+FlowVelocity = Vector2(0.32, 0.14)
+ReflectionStrength = 0.30
+
+[node name="BasinBed" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+layers = 4
+mesh = SubResource("BoxMesh_env_canal_bed")
+
+[node name="CurbNorth" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -0.71)
+mesh = SubResource("BoxMesh_env_canal_curb_x")
+
+[node name="CurbSouth" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0.71)
+mesh = SubResource("BoxMesh_env_canal_curb_x")
+
+[node name="CurbWest" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.11, 0.1, 0)
+mesh = SubResource("BoxMesh_env_canal_curb_z")
+
+[node name="CurbEast" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.11, 0.1, 0)
+mesh = SubResource("BoxMesh_env_canal_curb_z")
+
+[node name="WaterSurface" type="MeshInstance3D" parent="Diorama/Env5Pillars/PlazaCanalWater"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.145, 0)
+layers = 2
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_env_water")
+
+[node name="EnvFoliage" type="Node3D" parent="Diorama/Env5Pillars"]
+
+[node name="Grass_01" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 0.34, -2.55)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Grass_02" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.15, 0.34, -3.1)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Grass_03" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.65, 0.34, -1.95)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Grass_04" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 0.34, 2.3)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Grass_05" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.85, 0.34, 2.85)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Grass_06" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 0.34, 0.55)
+mesh = SubResource("QuadMesh_env_grass")
+
+[node name="Flower_01" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.34, -2.75)
+mesh = SubResource("QuadMesh_env_flower")
+
+[node name="Flower_02" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.95, 0.34, 0.35)
+mesh = SubResource("QuadMesh_env_flower")
+
+[node name="Flower_03" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.15, 0.84, -0.45)
+mesh = SubResource("QuadMesh_env_flower")
+
+[node name="Flower_04" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.34, 2.2)
+mesh = SubResource("QuadMesh_env_flower")
+
+[node name="Bush_01" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 0.45, -3.2)
+mesh = SubResource("QuadMesh_env_bush")
+
+[node name="Bush_02" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.85, 0.45, -2.55)
+mesh = SubResource("QuadMesh_env_bush")
+
+[node name="Bush_03" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.9, 0.45, 3.1)
+mesh = SubResource("QuadMesh_env_bush")
+
+[node name="Bush_04" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.35, 0.45, -0.35)
+mesh = SubResource("QuadMesh_env_bush")
+
+[node name="Reed_01" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 0.5, 0.82)
+mesh = SubResource("QuadMesh_env_reed")
+
+[node name="Reed_02" type="MeshInstance3D" parent="Diorama/Env5Pillars/EnvFoliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.95, 0.5, 1.92)
+mesh = SubResource("QuadMesh_env_reed")
+
+[node name="LeftTavernChimney" type="Node3D" parent="Diorama/Env5Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.65, 3.85, -2.75)
+
+[node name="ChimneyBody" type="MeshInstance3D" parent="Diorama/Env5Pillars/LeftTavernChimney"]
+mesh = SubResource("BoxMesh_env_chimney")
+
+[node name="ChimneyCap" type="MeshInstance3D" parent="Diorama/Env5Pillars/LeftTavernChimney"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("BoxMesh_env_chimney_cap")
+
+[node name="ChimneySmokeParticles" type="GPUParticles3D" parent="Diorama/Env5Pillars/LeftTavernChimney"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+amount = 8
+lifetime = 2.0
+preprocess = 2.0
+fixed_fps = 10
+process_material = SubResource("ParticleProcessMaterial_env_smoke")
+draw_pass_1 = SubResource("QuadMesh_env_smoke")
+
+[node name="RightShopChimney" type="Node3D" parent="Diorama/Env5Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.85, 2.45, -1.25)
+
+[node name="ChimneyBody" type="MeshInstance3D" parent="Diorama/Env5Pillars/RightShopChimney"]
+mesh = SubResource("BoxMesh_env_chimney")
+
+[node name="ChimneyCap" type="MeshInstance3D" parent="Diorama/Env5Pillars/RightShopChimney"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("BoxMesh_env_chimney_cap")
+
+[node name="ChimneySmokeParticles" type="GPUParticles3D" parent="Diorama/Env5Pillars/RightShopChimney"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+emitting = false
+amount = 6
+lifetime = 1.9
+preprocess = 2.0
+fixed_fps = 10
+process_material = SubResource("ParticleProcessMaterial_env_smoke")
+draw_pass_1 = SubResource("QuadMesh_env_smoke")
+
+[node name="AmbientDustParticles" type="GPUParticles3D" parent="Diorama/Env5Pillars"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 0.35)
+amount = 42
+lifetime = 5.5
+preprocess = 3.0
+fixed_fps = 12
+process_material = SubResource("ParticleProcessMaterial_env_mote")
+draw_pass_1 = SubResource("QuadMesh_env_mote")

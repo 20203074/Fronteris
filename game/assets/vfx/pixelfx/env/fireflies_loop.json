@@ -1,0 +1,17 @@
+{
+  "key": "fireflies_loop",
+  "sourceId": "weather/fireflies",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "fireflies_loop.png",
+  "frameCount": 24,
+  "frameWidth": 160,
+  "frameHeight": 112,
+  "fps": 10,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    80,
+    102
+  ]
+}

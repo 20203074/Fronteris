@@ -1,0 +1,17 @@
+{
+  "key": "smoke_plume",
+  "sourceId": "explosions/smoke-bomb",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "smoke_plume.png",
+  "frameCount": 12,
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "fps": 10,
+  "loop": false,
+  "blendMode": "mix",
+  "pivot": [
+    48,
+    76
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "key": "gather_burst",
+  "sourceId": "spawn/poof",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "gather_burst.png",
+  "frameCount": 14,
+  "frameWidth": 112,
+  "frameHeight": 92,
+  "fps": 18,
+  "loop": false,
+  "blendMode": "mix",
+  "pivot": [
+    56,
+    80
+  ]
+}

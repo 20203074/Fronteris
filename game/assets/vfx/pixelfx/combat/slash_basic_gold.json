@@ -1,0 +1,17 @@
+{
+  "key": "slash_basic_gold",
+  "sourceId": "melee/sword-slash",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "slash_basic_gold.png",
+  "frameCount": 16,
+  "frameWidth": 136,
+  "frameHeight": 104,
+  "fps": 20,
+  "loop": false,
+  "blendMode": "add",
+  "pivot": [
+    44,
+    92
+  ]
+}

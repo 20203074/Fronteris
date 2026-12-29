@@ -1,0 +1,17 @@
+{
+  "key": "portal_rift",
+  "sourceId": "arcane/portal",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "portal_rift.png",
+  "frameCount": 34,
+  "frameWidth": 152,
+  "frameHeight": 116,
+  "fps": 14,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    76,
+    106
+  ]
+}

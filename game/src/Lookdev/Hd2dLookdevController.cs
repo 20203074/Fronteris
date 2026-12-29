@@ -345,6 +345,7 @@ public partial class Hd2dLookdevController : Node3D
 
             if (_runtimeEnv != null)
             {
+                _runtimeEnv.BackgroundEnergyMultiplier = 1.0f;
                 _runtimeEnv.AmbientLightSource = Environment.AmbientSource.Sky;
                 _runtimeEnv.AmbientLightColor = new Color(0.26f, 0.28f, 0.46f, 1.0f);
                 _runtimeEnv.AmbientLightSkyContribution = 0.55f;
@@ -367,46 +368,47 @@ public partial class Hd2dLookdevController : Node3D
             SetStreetLanternMultiplier(1.0f);
             Player?.SetLanternPresetMultiplier(1.0f);
         }
-        else // TwilightLanternNight
+        else // TwilightLanternNight — true deep-navy midnight with dramatic lantern glow contrast!
         {
             if (SunLight != null)
             {
-                SunLight.LightColor = new Color(0.42f, 0.54f, 0.88f, 1.0f);
-                SunLight.LightEnergy = 0.48f;
+                SunLight.LightColor = new Color(0.36f, 0.50f, 0.92f, 1.0f);
+                SunLight.LightEnergy = 0.15f;
                 SunLight.RotationDegrees = new Vector3(-46.0f, 30.0f, 0.0f);
             }
 
             if (_runtimeSkyMat != null)
             {
-                _runtimeSkyMat.SkyTopColor = new Color(0.05f, 0.07f, 0.17f, 1.0f);
-                _runtimeSkyMat.SkyHorizonColor = new Color(0.16f, 0.15f, 0.29f, 1.0f);
-                _runtimeSkyMat.GroundBottomColor = new Color(0.04f, 0.05f, 0.11f, 1.0f);
-                _runtimeSkyMat.GroundHorizonColor = new Color(0.10f, 0.11f, 0.21f, 1.0f);
+                _runtimeSkyMat.SkyTopColor = new Color(0.015f, 0.025f, 0.075f, 1.0f);
+                _runtimeSkyMat.SkyHorizonColor = new Color(0.045f, 0.055f, 0.145f, 1.0f);
+                _runtimeSkyMat.GroundBottomColor = new Color(0.01f, 0.015f, 0.04f, 1.0f);
+                _runtimeSkyMat.GroundHorizonColor = new Color(0.03f, 0.04f, 0.09f, 1.0f);
             }
 
             if (_runtimeEnv != null)
             {
-                _runtimeEnv.AmbientLightSource = Environment.AmbientSource.Sky;
-                _runtimeEnv.AmbientLightColor = new Color(0.15f, 0.18f, 0.34f, 1.0f);
-                _runtimeEnv.AmbientLightSkyContribution = 0.45f;
-                _runtimeEnv.AmbientLightEnergy = 0.55f;
-                _runtimeEnv.TonemapExposure = 1.08f;
+                _runtimeEnv.BackgroundEnergyMultiplier = 0.18f;
+                _runtimeEnv.AmbientLightSource = Environment.AmbientSource.Color;
+                _runtimeEnv.AmbientLightColor = new Color(0.045f, 0.065f, 0.155f, 1.0f);
+                _runtimeEnv.AmbientLightSkyContribution = 0.12f;
+                _runtimeEnv.AmbientLightEnergy = 0.22f;
+                _runtimeEnv.TonemapExposure = 0.94f;
 
-                _runtimeEnv.GlowIntensity = 0.68f;
-                _runtimeEnv.GlowStrength = 1.02f;
-                _runtimeEnv.GlowBloom = 0.20f;
-                _runtimeEnv.GlowHdrThreshold = 0.92f;
+                _runtimeEnv.GlowIntensity = 0.80f;
+                _runtimeEnv.GlowStrength = 1.08f;
+                _runtimeEnv.GlowBloom = 0.24f;
+                _runtimeEnv.GlowHdrThreshold = 0.76f;
 
-                _runtimeEnv.VolumetricFogDensity = 0.028f;
-                _runtimeEnv.VolumetricFogAlbedo = new Color(0.40f, 0.46f, 0.68f, 1.0f);
-                _runtimeEnv.VolumetricFogEmission = new Color(0.06f, 0.08f, 0.16f, 1.0f);
-                _runtimeEnv.VolumetricFogEmissionEnergy = 0.18f;
-                _runtimeEnv.VolumetricFogAnisotropy = 0.58f;
+                _runtimeEnv.VolumetricFogDensity = 0.022f;
+                _runtimeEnv.VolumetricFogAlbedo = new Color(0.11f, 0.15f, 0.28f, 1.0f);
+                _runtimeEnv.VolumetricFogEmission = new Color(0.01f, 0.018f, 0.055f, 1.0f);
+                _runtimeEnv.VolumetricFogEmissionEnergy = 0.10f;
+                _runtimeEnv.VolumetricFogAnisotropy = 0.56f;
                 _runtimeEnv.VolumetricFogLength = 38.0f;
             }
 
-            SetStreetLanternMultiplier(1.65f);
-            Player?.SetLanternPresetMultiplier(1.55f);
+            SetStreetLanternMultiplier(1.90f);
+            Player?.SetLanternPresetMultiplier(1.72f);
         }
     }
 

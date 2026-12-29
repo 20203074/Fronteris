@@ -10,7 +10,7 @@ render_mode depth_prepass_alpha, cull_disabled, specular_disabled;
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_disable;
 uniform sampler2D normal_tex : hint_normal, filter_nearest, repeat_disable;
 uniform bool use_normal_map = false;
-uniform float normal_strength : hint_range(0.0, 2.0) = 1.05;
+uniform float normal_strength : hint_range(0.0, 2.5) = 1.45;
 
 // Synced from Hd2dPlayerController (Sprite3D already encodes frame/flip in mesh UV;
 // set use_shader_atlas_uv = true only if used on a raw QuadMesh without Sprite3D UV slicing)
@@ -89,10 +89,12 @@ void fragment() {
 }
 
 void light() {
-	// Soft front-weighted Lambert preserves 3D directional & lantern depth without harsh vertical-card blackouts
+	// Sharper directional Lambert when tangent-space normal_map is active so side lanterns pop clearly in 3D!
 	float ndotl_raw = dot(NORMAL, LIGHT);
-	float ndotl = clamp(ndotl_raw * 0.72 + 0.28, 0.0, 1.0);
-	if (ndotl_raw <= -0.15) {
+	float ndotl = use_normal_map
+		? clamp(ndotl_raw * 0.88 + 0.12, 0.0, 1.0)
+		: clamp(ndotl_raw * 0.72 + 0.28, 0.0, 1.0);
+	if (ndotl_raw <= -0.12) {
 		ndotl = 0.0;
 	}
 

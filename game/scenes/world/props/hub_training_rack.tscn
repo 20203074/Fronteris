@@ -1,0 +1,125 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://src/Lookdev/SkillTargetDummy.cs" id="scr_dummy"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_dark_timber.tres" id="mat_timber"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_brick_wall.tres" id="mat_brick"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mossy_stone.tres" id="mat_mossy"]
+
+[sub_resource type="BoxMesh" id="Box_rack_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.14, 1.35, 0.14)
+
+[sub_resource type="BoxMesh" id="Box_rack_bar"]
+material = ExtResource("mat_timber")
+size = Vector3(1.85, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="Box_rack_pad"]
+material = ExtResource("mat_mossy")
+size = Vector3(2.8, 0.08, 1.5)
+
+[sub_resource type="BoxShape3D" id="Box_rack_col"]
+size = Vector3(1.95, 1.35, 0.35)
+
+[sub_resource type="CylinderShape3D" id="CylShape_dummy"]
+height = 1.25
+radius = 0.28
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.12, 1.25, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_arm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.76, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_torso"]
+material = ExtResource("mat_brick")
+size = Vector3(0.38, 0.56, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dummy_head"]
+material = ExtResource("mat_brick")
+size = Vector3(0.28, 0.28, 0.28)
+
+[node name="HubTrainingRack" type="Node3D"]
+
+[node name="StonePad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("Box_rack_pad")
+
+[node name="RackBody" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, -0.42)
+
+[node name="Col" type="CollisionShape3D" parent="RackBody"]
+shape = SubResource("Box_rack_col")
+
+[node name="RackPostL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.7, -0.42)
+mesh = SubResource("Box_rack_post")
+
+[node name="RackPostR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.7, -0.42)
+mesh = SubResource("Box_rack_post")
+
+[node name="RackBarTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.42)
+mesh = SubResource("Box_rack_bar")
+
+[node name="RackBarMid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, -0.42)
+mesh = SubResource("Box_rack_bar")
+
+[node name="ExtraDummyL" type="StaticBody3D" parent="." node_paths=PackedStringArray("VisualPivot", "TorsoMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.06, 0.32)
+script = ExtResource("scr_dummy")
+VisualPivot = NodePath("VisualPivot")
+TorsoMesh = NodePath("VisualPivot/TorsoMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ExtraDummyL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("CylShape_dummy")
+
+[node name="VisualPivot" type="Node3D" parent="ExtraDummyL"]
+
+[node name="Post" type="MeshInstance3D" parent="ExtraDummyL/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+mesh = SubResource("BoxMesh_dummy_post")
+
+[node name="Crossbar" type="MeshInstance3D" parent="ExtraDummyL/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+mesh = SubResource("BoxMesh_dummy_arm")
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="ExtraDummyL/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = SubResource("BoxMesh_dummy_torso")
+
+[node name="Head" type="MeshInstance3D" parent="ExtraDummyL/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0)
+mesh = SubResource("BoxMesh_dummy_head")
+
+[node name="ExtraDummyR" type="StaticBody3D" parent="." node_paths=PackedStringArray("VisualPivot", "TorsoMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.06, 0.32)
+script = ExtResource("scr_dummy")
+VisualPivot = NodePath("VisualPivot")
+TorsoMesh = NodePath("VisualPivot/TorsoMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ExtraDummyR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("CylShape_dummy")
+
+[node name="VisualPivot" type="Node3D" parent="ExtraDummyR"]
+
+[node name="Post" type="MeshInstance3D" parent="ExtraDummyR/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+mesh = SubResource("BoxMesh_dummy_post")
+
+[node name="Crossbar" type="MeshInstance3D" parent="ExtraDummyR/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+mesh = SubResource("BoxMesh_dummy_arm")
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="ExtraDummyR/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.82, 0)
+mesh = SubResource("BoxMesh_dummy_torso")
+
+[node name="Head" type="MeshInstance3D" parent="ExtraDummyR/VisualPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0)
+mesh = SubResource("BoxMesh_dummy_head")

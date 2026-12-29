@@ -1,0 +1,17 @@
+{
+  "key": "portal_rune_circle",
+  "sourceId": "arcane/rune-circle",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "portal_rune_circle.png",
+  "frameCount": 48,
+  "frameWidth": 136,
+  "frameHeight": 100,
+  "fps": 12,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    68,
+    80
+  ]
+}

@@ -1,0 +1,1079 @@
+[gd_scene load_steps=93 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/env/mat_ground_plains.tres" id="mat_ground"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_pixel_water.tres" id="mat_water"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_stone_cobble.tres" id="mat_cobble"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mossy_stone.tres" id="mat_mossy"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_dark_timber.tres" id="mat_timber"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_brick_wall.tres" id="mat_brick"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_lantern_core.tres" id="mat_glow"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_mote_particle.tres" id="mat_mote"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_leaf_particle.tres" id="mat_leaf"]
+[ext_resource type="Script" path="res://src/World/CarvedBasinTerrain.cs" id="scr_terr"]
+[ext_resource type="Script" path="res://src/World/CurvedWaterMesh.cs" id="scr_wmesh"]
+[ext_resource type="Script" path="res://src/World/FieldMonsterUnit.cs" id="scr_mon"]
+[ext_resource type="Script" path="res://src/World/HarvestableNode.cs" id="scr_harv"]
+[ext_resource type="Script" path="res://src/World/CampfireAnchor.cs" id="scr_camp"]
+[ext_resource type="Script" path="res://src/World/DiscoveryRelicNode.cs" id="scr_relic"]
+[ext_resource type="Script" path="res://src/World/MapExitTrigger.cs" id="scr_exit"]
+[ext_resource type="Script" path="res://src/World/WaterPlanarReflector.cs" id="scr_refl"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_grass.tres" id="mat_f_grass"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_flower.tres" id="mat_f_flower"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_reed.tres" id="mat_f_reed"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_bush.tres" id="mat_f_bush"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_berry.tres" id="mat_f_berry"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_tree.tres" id="mat_f_pine"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_tree_oak.tres" id="mat_f_oak"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_mushroom.tres" id="mat_f_mush"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_foliage_boulder.tres" id="mat_f_rock"]
+[ext_resource type="Material" path="res://assets/materials/env/mat_fallen_leaves_decal.tres" id="mat_f_ldec"]
+
+[sub_resource type="SystemFont" id="Font_plains"]
+font_names = PackedStringArray("Malgun Gothic", "NanumGothic", "Noto Sans KR", "Sans-Serif")
+font_weight = 700
+
+[sub_resource type="BoxMesh" id="Box_ruin_pillar"]
+material = ExtResource("mat_brick")
+size = Vector3(0.76, 2.95, 0.76)
+
+[sub_resource type="BoxMesh" id="Box_mtn_barrier"]
+material = ExtResource("mat_mossy")
+size = Vector3(1.1, 1.85, 3.6)
+
+[sub_resource type="Gradient" id="Grad_plains_mote"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(1, 0.95, 0.62, 0, 1, 0.96, 0.74, 0.82, 1, 0.86, 0.48, 0.62, 1, 0.78, 0.4, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_plains_mote"]
+gradient = SubResource("Grad_plains_mote")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_plains_mote"]
+emission_shape = 3
+emission_box_extents = Vector3(16.0, 2.2, 12.0)
+direction = Vector3(0.18, 0.30, 0.08)
+spread = 180.0
+initial_velocity_min = 0.10
+initial_velocity_max = 0.26
+gravity = Vector3(0, 0.02, 0)
+scale_min = 0.12
+scale_max = 0.24
+color_ramp = SubResource("GradTex_plains_mote")
+
+[sub_resource type="QuadMesh" id="Quad_plains_mote"]
+material = ExtResource("mat_mote")
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="Gradient" id="Grad_lake_firefly"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(1, 0.95, 0.62, 0, 1, 0.96, 0.74, 0.82, 1, 0.86, 0.48, 0.62, 1, 0.78, 0.4, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_lake_firefly"]
+gradient = SubResource("Grad_lake_firefly")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_lake_firefly"]
+emission_shape = 3
+emission_box_extents = Vector3(5.6, 1.5, 4.2)
+direction = Vector3(0.18, 0.30, 0.08)
+spread = 180.0
+initial_velocity_min = 0.10
+initial_velocity_max = 0.26
+gravity = Vector3(0, 0.02, 0)
+scale_min = 0.12
+scale_max = 0.24
+color_ramp = SubResource("GradTex_lake_firefly")
+
+[sub_resource type="QuadMesh" id="Quad_lake_firefly"]
+material = ExtResource("mat_mote")
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="Gradient" id="Grad_plains_leaves"]
+offsets = PackedFloat32Array(0, 0.15, 0.80, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 0.96, 0.82, 0.92, 0.92, 0.85, 0.7, 0.85, 0.85, 0.78, 0.65, 0)
+
+[sub_resource type="GradientTexture1D" id="GradTex_plains_leaves"]
+gradient = SubResource("Grad_plains_leaves")
+
+[sub_resource type="ParticleProcessMaterial" id="PM_plains_leaves"]
+emission_shape = 3
+emission_box_extents = Vector3(15.0, 1.2, 12.0)
+direction = Vector3(0.45, -1, 0.15)
+spread = 28.0
+initial_velocity_min = 0.38
+initial_velocity_max = 0.76
+gravity = Vector3(0.16, -0.35, 0.05)
+scale_min = 0.18
+scale_max = 0.30
+color_ramp = SubResource("GradTex_plains_leaves")
+
+[sub_resource type="QuadMesh" id="Quad_plains_leaves"]
+material = ExtResource("mat_leaf")
+size = Vector2(0.44, 0.44)
+
+[sub_resource type="BoxShape3D" id="WallNS_19"]
+size = Vector3(39.4, 4.5, 0.8)
+
+[sub_resource type="BoxShape3D" id="WallEW_15"]
+size = Vector3(0.8, 4.5, 31.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sign_post"]
+material = ExtResource("mat_timber")
+size = Vector3(0.12, 1.15, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sign_board"]
+material = ExtResource("mat_timber")
+size = Vector3(1.15, 0.42, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_base"]
+material = ExtResource("mat_mossy")
+size = Vector3(0.42, 0.28, 0.42)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_shaft"]
+material = ExtResource("mat_timber")
+size = Vector3(0.14, 2.35, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_arm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.62, 0.12, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_core"]
+material = ExtResource("mat_glow")
+size = Vector3(0.24, 0.30, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lp_cap"]
+material = ExtResource("mat_timber")
+size = Vector3(0.36, 0.10, 0.36)
+
+[sub_resource type="BoxMesh" id="Box_prop_crate_lg"]
+material = ExtResource("mat_timber")
+size = Vector3(0.68, 0.62, 0.68)
+
+[sub_resource type="BoxMesh" id="Box_prop_crate_sm"]
+material = ExtResource("mat_timber")
+size = Vector3(0.46, 0.44, 0.46)
+
+[sub_resource type="BoxMesh" id="Box_pier_deck"]
+material = ExtResource("mat_timber")
+size = Vector3(3.6, 0.14, 1.70)
+
+[sub_resource type="BoxShape3D" id="Shp_pier_deck"]
+size = Vector3(3.7, 0.16, 1.70)
+
+[sub_resource type="BoxMesh" id="Box_pier_ramp"]
+material = ExtResource("mat_timber")
+size = Vector3(1.15, 0.14, 1.70)
+
+[sub_resource type="BoxShape3D" id="Shp_pier_ramp"]
+size = Vector3(1.22, 0.16, 1.70)
+
+[sub_resource type="BoxMesh" id="Box_pier_pile"]
+material = ExtResource("mat_timber")
+size = Vector3(0.20, 0.85, 0.20)
+
+[sub_resource type="BoxMesh" id="Box_pier_bol"]
+material = ExtResource("mat_timber")
+size = Vector3(0.18, 0.42, 0.18)
+
+[sub_resource type="BoxMesh" id="Box_clw_MtnCliffNorthT1"]
+material = ExtResource("mat_brick")
+size = Vector3(4.400, 1.050, 4.200)
+
+[sub_resource type="BoxMesh" id="Box_clc_MtnCliffNorthT1"]
+material = ExtResource("mat_mossy")
+size = Vector3(4.540, 0.100, 4.340)
+
+[sub_resource type="BoxShape3D" id="Shp_cl_MtnCliffNorthT1"]
+size = Vector3(4.400, 1.150, 4.200)
+
+[sub_resource type="BoxMesh" id="Box_clw_MtnCliffNorthT2"]
+material = ExtResource("mat_mossy")
+size = Vector3(3.000, 1.100, 3.600)
+
+[sub_resource type="BoxMesh" id="Box_clc_MtnCliffNorthT2"]
+material = ExtResource("mat_mossy")
+size = Vector3(3.140, 0.100, 3.740)
+
+[sub_resource type="BoxMesh" id="Box_clw_MtnCliffSouthT1"]
+material = ExtResource("mat_brick")
+size = Vector3(4.200, 1.050, 3.600)
+
+[sub_resource type="BoxMesh" id="Box_clc_MtnCliffSouthT1"]
+material = ExtResource("mat_mossy")
+size = Vector3(4.340, 0.100, 3.740)
+
+[sub_resource type="BoxShape3D" id="Shp_cl_MtnCliffSouthT1"]
+size = Vector3(4.200, 1.150, 3.600)
+
+[sub_resource type="BoxMesh" id="Box_clw_MtnCliffSouthT2"]
+material = ExtResource("mat_mossy")
+size = Vector3(2.800, 1.100, 3.000)
+
+[sub_resource type="BoxMesh" id="Box_clc_MtnCliffSouthT2"]
+material = ExtResource("mat_mossy")
+size = Vector3(2.940, 0.100, 3.140)
+
+[sub_resource type="BoxMesh" id="Box_clw_RuinsPlateau"]
+material = ExtResource("mat_brick")
+size = Vector3(8.600, 0.800, 6.800)
+
+[sub_resource type="BoxMesh" id="Box_clc_RuinsPlateau"]
+material = ExtResource("mat_cobble")
+size = Vector3(8.740, 0.100, 6.940)
+
+[sub_resource type="BoxShape3D" id="Shp_cl_RuinsPlateau"]
+size = Vector3(8.600, 0.900, 6.800)
+
+[sub_resource type="BoxMesh" id="Box_st_RuinsPlateauStairs_0"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.200, 0.180, 0.470)
+
+[sub_resource type="BoxMesh" id="Box_st_RuinsPlateauStairs_1"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.200, 0.360, 0.470)
+
+[sub_resource type="BoxMesh" id="Box_st_RuinsPlateauStairs_2"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.200, 0.540, 0.470)
+
+[sub_resource type="BoxMesh" id="Box_st_RuinsPlateauStairs_3"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.200, 0.720, 0.470)
+
+[sub_resource type="BoxMesh" id="Box_st_RuinsPlateauStairs_4"]
+material = ExtResource("mat_cobble")
+size = Vector3(3.200, 0.900, 0.470)
+
+[sub_resource type="BoxMesh" id="Box_st_chk_RuinsPlateauStairs"]
+material = ExtResource("mat_brick")
+size = Vector3(0.36, 1.140, 2.300)
+
+[sub_resource type="BoxShape3D" id="Shp_st_chk_RuinsPlateauStairs"]
+size = Vector3(0.36, 1.140, 2.300)
+
+[sub_resource type="BoxShape3D" id="Shp_ramp_RuinsPlateauStairs"]
+size = Vector3(3.240, 0.220, 2.419)
+
+[sub_resource type="BoxMesh" id="Box_prop_lowwall"]
+material = ExtResource("mat_brick")
+size = Vector3(3.6, 0.72, 0.42)
+
+[sub_resource type="BoxMesh" id="Box_prop_lowwall_cap"]
+material = ExtResource("mat_brick")
+size = Vector3(3.74, 0.12, 0.50)
+
+[sub_resource type="QuadMesh" id="Quad_f_grass"]
+material = ExtResource("mat_f_grass")
+size = Vector2(0.84, 0.78)
+
+[sub_resource type="QuadMesh" id="Quad_f_flower"]
+material = ExtResource("mat_f_flower")
+size = Vector2(0.84, 0.78)
+
+[sub_resource type="QuadMesh" id="Quad_f_reed"]
+material = ExtResource("mat_f_reed")
+size = Vector2(0.80, 1.18)
+
+[sub_resource type="QuadMesh" id="Quad_f_bush"]
+material = ExtResource("mat_f_bush")
+size = Vector2(1.32, 1.08)
+
+[sub_resource type="QuadMesh" id="Quad_f_berry"]
+material = ExtResource("mat_f_berry")
+size = Vector2(1.30, 1.06)
+
+[sub_resource type="QuadMesh" id="Quad_f_pine"]
+material = ExtResource("mat_f_pine")
+size = Vector2(2.65, 3.65)
+
+[sub_resource type="QuadMesh" id="Quad_f_oak"]
+material = ExtResource("mat_f_oak")
+size = Vector2(2.85, 3.85)
+
+[sub_resource type="QuadMesh" id="Quad_f_mush"]
+material = ExtResource("mat_f_mush")
+size = Vector2(0.56, 0.56)
+
+[sub_resource type="QuadMesh" id="Quad_f_rock"]
+material = ExtResource("mat_f_rock")
+size = Vector2(1.22, 0.92)
+
+[sub_resource type="PlaneMesh" id="Plane_f_ldec"]
+material = ExtResource("mat_f_ldec")
+size = Vector2(1.85, 1.85)
+
+[node name="FrontierPlainsMap" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+script = ExtResource("scr_terr")
+BasinKind = 3
+TerrainSize = Vector2(64, 54)
+PlayableHalfExtents = Vector2(20, 16)
+GroundMaterial = ExtResource("mat_ground")
+BasinCenter = Vector2(10.4, 8.4)
+BasinRadii = Vector2(6.0, 4.4)
+BedDepth = -0.45
+
+[node name="MapBounds" type="StaticBody3D" parent="."]
+
+[node name="BoundNorth" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -15.5)
+shape = SubResource("WallNS_19")
+
+[node name="BoundSouth" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 15.5)
+shape = SubResource("WallNS_19")
+
+[node name="BoundWest" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 2, 0)
+shape = SubResource("WallEW_15")
+
+[node name="BoundEast" type="CollisionShape3D" parent="./MapBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 2, 0)
+shape = SubResource("WallEW_15")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Default" type="Node3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0.1, 1.8)
+
+[node name="FromTown" type="Node3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.1, 1.4)
+
+[node name="ExitToTown" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.8, 0, 1.2)
+script = ExtResource("scr_exit")
+ExitKind = 0
+TargetRegionId = "town"
+TargetSpawnName = "FromPlains"
+ExitDisplayName = "거점 마을"
+RouteId = "route_town_plains"
+
+[node name="PlainsCampfire" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 3.6)
+script = ExtResource("scr_camp")
+CampfireId = "plains_central_campfire"
+
+[node name="PlainsSlime_01" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.1, 3.2)
+script = ExtResource("scr_mon")
+MonsterId = "plains_slime"
+DisplayName = "들판 슬라임"
+MaxHp = 110
+DropResourceId = "slime_gel"
+DropResourceLabel = "슬라임 젤"
+DropAmount = 1
+PixelSizeOverride = 0.0128
+
+[node name="PlainsSlime_02" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.1, 5.2)
+script = ExtResource("scr_mon")
+MonsterId = "plains_slime"
+DisplayName = "들판 슬라임"
+MaxHp = 110
+DropResourceId = "slime_gel"
+DropResourceLabel = "슬라임 젤"
+DropAmount = 1
+PixelSizeOverride = 0.0128
+
+[node name="CrossroadsSign" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0, -0.4)
+
+[node name="Post" type="MeshInstance3D" parent="CrossroadsSign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
+mesh = SubResource("BoxMesh_sign_post")
+
+[node name="Board" type="MeshInstance3D" parent="CrossroadsSign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 0.04)
+mesh = SubResource("BoxMesh_sign_board")
+
+[node name="SignLabel" type="Label3D" parent="CrossroadsSign"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+billboard = 1
+pixel_size = 0.0068
+modulate = Color(0.99, 0.93, 0.74, 0.96)
+outline_modulate = Color(0.05, 0.04, 0.08, 0.96)
+text = "← 마을  |  ↑ 유적\n→ 산  |  ↓ 숲"
+font = SubResource("Font_plains")
+font_size = 22
+outline_size = 6
+
+[node name="CrossroadsLantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1.6)
+
+[node name="Base" type="MeshInstance3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="CrossroadsLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="CampCrates" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, 2.2)
+
+[node name="CrateLg" type="MeshInstance3D" parent="CampCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
+mesh = SubResource("Box_prop_crate_lg")
+
+[node name="CrateSm" type="MeshInstance3D" parent="CampCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.56, 0.22, 0.16)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="CrateTop" type="MeshInstance3D" parent="CampCrates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.84, -0.04)
+mesh = SubResource("Box_prop_crate_sm")
+
+[node name="HiddenForestRelic" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 0, -10)
+script = ExtResource("scr_relic")
+RelicId = "relic_forest_seal"
+RelicDisplayName = "숲의 인장"
+LandmarkId = "plains_hidden_forest"
+
+[node name="ForestBoar_01" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0.1, -6.4)
+script = ExtResource("scr_mon")
+MonsterId = "forest_boar"
+DisplayName = "숲 멧돼지"
+MaxHp = 220
+PatrolRadius = 1.8
+DropResourceId = "hide"
+DropResourceLabel = "가죽"
+DropAmount = 1
+PixelSizeOverride = 0.0145
+PlaceholderColor = Color(0.55, 0.34, 0.22, 1)
+
+[node name="PlainsLake" type="Node3D" parent="." node_paths=PackedStringArray("WaterSurfaceMesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 0, 8.4)
+script = ExtResource("scr_refl")
+WaterSurfaceMesh = NodePath("WaterSurface")
+ShapeMode = 1
+FlowVelocity = Vector2(0.18, 0.14)
+ReflectionStrength = 0.30
+
+[node name="WaterSurface" type="MeshInstance3D" parent="PlainsLake"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.075, 0)
+layers = 2
+cast_shadow = 0
+script = ExtResource("scr_wmesh")
+ShapeMode = 1
+WaterMaterial = ExtResource("mat_water")
+BasinRadii = Vector2(6.18, 4.58)
+
+[node name="LakeFireflies" type="GPUParticles3D" parent="PlainsLake"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+amount = 34
+lifetime = 4.2
+preprocess = 2.0
+fixed_fps = 12
+process_material = SubResource("PM_lake_firefly")
+draw_pass_1 = SubResource("Quad_lake_firefly")
+
+[node name="LakeWoodenPier" type="Node3D" parent="."]
+
+[node name="Deck" type="StaticBody3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 0.05, 6.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="LakeWoodenPier/Deck"]
+mesh = SubResource("Box_pier_deck")
+
+[node name="Col" type="CollisionShape3D" parent="LakeWoodenPier/Deck"]
+shape = SubResource("Shp_pier_deck")
+
+[node name="ShoreRamp" type="StaticBody3D" parent="LakeWoodenPier"]
+transform = Transform3D(0.994151, -0.107999, 0, 0.107999, 0.994151, 0, 0, 0, 1, 5.15, 0, 6.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="LakeWoodenPier/ShoreRamp"]
+mesh = SubResource("Box_pier_ramp")
+
+[node name="Col" type="CollisionShape3D" parent="LakeWoodenPier/ShoreRamp"]
+shape = SubResource("Shp_pier_ramp")
+
+[node name="Piling0" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.32, 5.88)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Piling1" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -0.32, 7.32)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Piling2" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, -0.32, 5.88)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Piling3" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, -0.32, 7.32)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Piling4" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.9, -0.32, 5.88)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Piling5" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.9, -0.32, 7.32)
+mesh = SubResource("Box_pier_pile")
+
+[node name="Bollard0" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.95, 0.3, 5.88)
+mesh = SubResource("Box_pier_bol")
+
+[node name="Bollard1" type="MeshInstance3D" parent="LakeWoodenPier"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.95, 0.3, 7.32)
+mesh = SubResource("Box_pier_bol")
+
+[node name="LakesideLantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0, 4.9)
+
+[node name="Base" type="MeshInstance3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="LakesideLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 3.0
+shadow_enabled = false
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="PlainsWood_Camp" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 4.6)
+script = ExtResource("scr_harv")
+NodeId = "plains_wood_01"
+ResourceId = "wood"
+YieldAmount = 2
+
+[node name="PlainsStone_Camp" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, 5.8)
+script = ExtResource("scr_harv")
+NodeId = "plains_stone_01"
+ResourceId = "stone"
+YieldAmount = 2
+
+[node name="PlainsStone_Hidden" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -9.2)
+script = ExtResource("scr_harv")
+NodeId = "plains_hidden_stone"
+ResourceId = "stone"
+YieldAmount = 2
+
+[node name="PlainsWood_Hidden" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -7.8)
+script = ExtResource("scr_harv")
+NodeId = "plains_hidden_wood"
+ResourceId = "wood"
+YieldAmount = 2
+
+[node name="PlainsStone_Lake" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 8.2)
+script = ExtResource("scr_harv")
+NodeId = "plains_lake_stone"
+ResourceId = "stone"
+YieldAmount = 2
+
+[node name="MtnCliffNorthT1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0.575, -4.2)
+
+[node name="Col" type="CollisionShape3D" parent="MtnCliffNorthT1"]
+shape = SubResource("Shp_cl_MtnCliffNorthT1")
+
+[node name="WallMesh" type="MeshInstance3D" parent="MtnCliffNorthT1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_MtnCliffNorthT1")
+
+[node name="TopCap" type="MeshInstance3D" parent="MtnCliffNorthT1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.525, 0)
+mesh = SubResource("Box_clc_MtnCliffNorthT1")
+
+[node name="MtnCliffNorthT2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.6, 1.75, -4.5)
+
+[node name="WallMesh" type="MeshInstance3D" parent="MtnCliffNorthT2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_MtnCliffNorthT2")
+
+[node name="TopCap" type="MeshInstance3D" parent="MtnCliffNorthT2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("Box_clc_MtnCliffNorthT2")
+
+[node name="MtnCliffSouthT1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.6, 0.575, 3.8)
+
+[node name="Col" type="CollisionShape3D" parent="MtnCliffSouthT1"]
+shape = SubResource("Shp_cl_MtnCliffSouthT1")
+
+[node name="WallMesh" type="MeshInstance3D" parent="MtnCliffSouthT1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_MtnCliffSouthT1")
+
+[node name="TopCap" type="MeshInstance3D" parent="MtnCliffSouthT1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.525, 0)
+mesh = SubResource("Box_clc_MtnCliffSouthT1")
+
+[node name="MtnCliffSouthT2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.8, 1.75, 4)
+
+[node name="WallMesh" type="MeshInstance3D" parent="MtnCliffSouthT2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_MtnCliffSouthT2")
+
+[node name="TopCap" type="MeshInstance3D" parent="MtnCliffSouthT2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("Box_clc_MtnCliffSouthT2")
+
+[node name="ExitToMountain" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 0, 0.2)
+script = ExtResource("scr_exit")
+ExitKind = 0
+TargetRegionId = "mountain"
+TargetSpawnName = "FromPlains"
+ExitDisplayName = "바위 산길"
+RouteId = "route_plains_mountain"
+RequiredRelicId = "relic_forest_seal"
+PreviewNoticeText = "바위 산길 개방 완료 — 중반 탐험 지역 예정"
+InteractRadius = 3.2
+
+[node name="SealedBarrierVisual" type="MeshInstance3D" parent="ExitToMountain"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.92, 0)
+mesh = SubResource("Box_mtn_barrier")
+
+[node name="ExitToForest" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 13.8)
+script = ExtResource("scr_exit")
+ExitKind = 0
+TargetRegionId = "forest_lake"
+TargetSpawnName = "FromPlains"
+ExitDisplayName = "깊은 숲 호수"
+RouteId = "route_plains_forest"
+PreviewNoticeText = "깊은 숲 호수 연결 확인 — 남쪽 탐험 지역 예정"
+
+[node name="RuinsPlateau" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.45, -10.5)
+
+[node name="Col" type="CollisionShape3D" parent="RuinsPlateau"]
+shape = SubResource("Shp_cl_RuinsPlateau")
+
+[node name="WallMesh" type="MeshInstance3D" parent="RuinsPlateau"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("Box_clw_RuinsPlateau")
+
+[node name="TopCap" type="MeshInstance3D" parent="RuinsPlateau"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Box_clc_RuinsPlateau")
+
+[node name="RuinsPlateauStairs" type="Node3D" parent="."]
+
+[node name="Step0" type="MeshInstance3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.09, -5.305)
+mesh = SubResource("Box_st_RuinsPlateauStairs_0")
+
+[node name="Step1" type="MeshInstance3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.18, -5.715)
+mesh = SubResource("Box_st_RuinsPlateauStairs_1")
+
+[node name="Step2" type="MeshInstance3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.27, -6.125)
+mesh = SubResource("Box_st_RuinsPlateauStairs_2")
+
+[node name="Step3" type="MeshInstance3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.36, -6.535)
+mesh = SubResource("Box_st_RuinsPlateauStairs_3")
+
+[node name="Step4" type="MeshInstance3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.45, -6.945)
+mesh = SubResource("Box_st_RuinsPlateauStairs_4")
+
+[node name="CheekL" type="StaticBody3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.22, 0.57, -6.125)
+
+[node name="Mesh" type="MeshInstance3D" parent="RuinsPlateauStairs/CheekL"]
+mesh = SubResource("Box_st_chk_RuinsPlateauStairs")
+
+[node name="Col" type="CollisionShape3D" parent="RuinsPlateauStairs/CheekL"]
+shape = SubResource("Shp_st_chk_RuinsPlateauStairs")
+
+[node name="CheekR" type="StaticBody3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.78, 0.57, -6.125)
+
+[node name="Mesh" type="MeshInstance3D" parent="RuinsPlateauStairs/CheekR"]
+mesh = SubResource("Box_st_chk_RuinsPlateauStairs")
+
+[node name="Col" type="CollisionShape3D" parent="RuinsPlateauStairs/CheekR"]
+shape = SubResource("Shp_st_chk_RuinsPlateauStairs")
+
+[node name="SmoothRampCollider" type="StaticBody3D" parent="RuinsPlateauStairs"]
+transform = Transform3D(1, 0, 0, 0, 0.915644, -0.401990, 0, 0.401990, 0.915644, 11, 0.3493, -6.169)
+
+[node name="Col" type="CollisionShape3D" parent="RuinsPlateauStairs/SmoothRampCollider"]
+shape = SubResource("Shp_ramp_RuinsPlateauStairs")
+
+[node name="RuinsArchway" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.9, -10.4)
+
+[node name="PillarL" type="MeshInstance3D" parent="RuinsArchway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.48, -0.5)
+mesh = SubResource("Box_ruin_pillar")
+
+[node name="PillarR" type="MeshInstance3D" parent="RuinsArchway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.48, -0.5)
+mesh = SubResource("Box_ruin_pillar")
+
+[node name="RuinsLowWallL" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0.9, -11)
+
+[node name="WallBody" type="MeshInstance3D" parent="RuinsLowWallL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("Box_prop_lowwall")
+
+[node name="WallCap" type="MeshInstance3D" parent="RuinsLowWallL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
+mesh = SubResource("Box_prop_lowwall_cap")
+
+[node name="RuinsStairLantern" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0.9, -7.6)
+
+[node name="Base" type="MeshInstance3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+mesh = SubResource("BoxMesh_lp_base")
+
+[node name="Shaft" type="MeshInstance3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0)
+mesh = SubResource("BoxMesh_lp_shaft")
+
+[node name="Arm" type="MeshInstance3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.26, 2.38, 0)
+mesh = SubResource("BoxMesh_lp_arm")
+
+[node name="Cap" type="MeshInstance3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.26, 0)
+mesh = SubResource("BoxMesh_lp_cap")
+
+[node name="Core" type="MeshInstance3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.08, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lp_core")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="RuinsStairLantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 2.04, 0)
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 2.8
+shadow_enabled = false
+omni_range = 6.2
+omni_attenuation = 1.68
+
+[node name="ExitToRuinsPortal" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.9, -10.4)
+script = ExtResource("scr_exit")
+ExitKind = 2
+TargetRegionId = "ruins"
+TargetSpawnName = "FromPortal"
+ExitDisplayName = "고대 유적"
+RouteId = "route_plains_ruins_portal"
+RequiredRelicId = "relic_forest_seal"
+UnlockLandmarkId = "plains_ruins_portal"
+PreviewNoticeText = "고대 유적 포탈 연결 확인 — 후반 지역 예정"
+InteractRadius = 3.2
+
+[node name="Foliage" type="Node3D" parent="."]
+
+[node name="Oak_00" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 1.84, -12.6)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_01" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1.76, -13.4)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_02" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 1.84, -12.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_03" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.2, 1.76, -7.2)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_04" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.84, -8.8)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_05" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1.76, -5.2)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_06" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 1.84, -4.4)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_07" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 1.76, -3)
+mesh = SubResource("Quad_f_pine")
+
+[node name="LakeOak1_08" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 1.84, 3.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="LakePine1_09" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 1.76, 3)
+mesh = SubResource("Quad_f_pine")
+
+[node name="LakeOak2_10" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 1.84, 3.8)
+mesh = SubResource("Quad_f_oak")
+
+[node name="LakePine2_11" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.8, 1.76, 7.6)
+mesh = SubResource("Quad_f_pine")
+
+[node name="LakeOak3_12" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.84, 12.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="MtnPineN_13" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 2.91, -4.2)
+mesh = SubResource("Quad_f_pine")
+
+[node name="RuinsPine_14" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.2, 2.66, -12.2)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Pine_15" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.76, -12.5)
+mesh = SubResource("Quad_f_pine")
+
+[node name="Oak_16" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 1.84, -12.4)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Oak_17" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 1.84, 9.2)
+mesh = SubResource("Quad_f_oak")
+
+[node name="Pine_18" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 1.76, 12.2)
+mesh = SubResource("Quad_f_pine")
+
+[node name="LeafDecal_19" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.014, -8.4)
+mesh = SubResource("Plane_f_ldec")
+cast_shadow = 0
+
+[node name="LeafDecal_20" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0.014, 3.8)
+mesh = SubResource("Plane_f_ldec")
+cast_shadow = 0
+
+[node name="LeafDecal_21" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 0.014, 4)
+mesh = SubResource("Plane_f_ldec")
+cast_shadow = 0
+
+[node name="Rock_22" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.44, 8.6)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Rock_23" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.44, 4.2)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Rock_24" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0.44, 10.6)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Rock_25" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0.44, -7.2)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Rock_26" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 0.44, -8.6)
+mesh = SubResource("Quad_f_rock")
+
+[node name="Bush_27" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 0.51, -10.8)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Berry_28" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0.5, -6.2)
+mesh = SubResource("Quad_f_berry")
+
+[node name="Bush_29" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 0.51, -3.2)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Berry_30" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.5, -3.8)
+mesh = SubResource("Quad_f_berry")
+
+[node name="Bush_31" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.51, -3.4)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Bush_32" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0.51, -6.2)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Berry_33" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.2, 0.5, 7.6)
+mesh = SubResource("Quad_f_berry")
+
+[node name="Bush_34" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.51, 9.6)
+mesh = SubResource("Quad_f_bush")
+
+[node name="Mush_35" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 0.26, -7.6)
+mesh = SubResource("Quad_f_mush")
+
+[node name="Mush_36" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.26, 4)
+mesh = SubResource("Quad_f_mush")
+
+[node name="Mush_37" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0.26, -2.8)
+mesh = SubResource("Quad_f_mush")
+
+[node name="Reed_38" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.55, 5.2)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_39" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.55, 8.4)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_40" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0.55, 11.4)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_41" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.55, 4)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_42" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0.55, 3.9)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_43" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0.55, 6)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_44" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.8, 0.55, 9.6)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Reed_45" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 0.55, 12.6)
+mesh = SubResource("Quad_f_reed")
+
+[node name="Grass_46" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0.37, 0.2)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_47" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0.37, 0.6)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_48" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.37, 1.8)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_49" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.37, 2.2)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_50" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.37, 1.6)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_51" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 0.37, -2.8)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_52" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.37, 8.8)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_53" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0.37, 4)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Grass_54" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 0.37, -8.2)
+mesh = SubResource("Quad_f_grass")
+
+[node name="Flower_55" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0.37, 2.2)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_56" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.37, -2.4)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_57" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.37, 2.8)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_58" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0.37, 3.4)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_59" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.37, -5.8)
+mesh = SubResource("Quad_f_flower")
+
+[node name="Flower_60" type="MeshInstance3D" parent="./Foliage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 0.37, -9.2)
+mesh = SubResource("Quad_f_flower")
+
+[node name="AmbientDust" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+amount = 48
+lifetime = 5.8
+preprocess = 3.0
+fixed_fps = 12
+process_material = SubResource("PM_plains_mote")
+draw_pass_1 = SubResource("Quad_plains_mote")
+
+[node name="FallingLeaves" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+amount = 24
+lifetime = 5.4
+preprocess = 2.6
+fixed_fps = 10
+process_material = SubResource("PM_plains_leaves")
+draw_pass_1 = SubResource("Quad_plains_leaves")

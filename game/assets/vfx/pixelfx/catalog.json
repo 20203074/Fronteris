@@ -1,0 +1,225 @@
+{
+  "effects": [
+    {
+      "key": "slash_basic_gold",
+      "sourceId": "melee/sword-slash",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "slash_basic_gold.png",
+      "frameCount": 16,
+      "frameWidth": 136,
+      "frameHeight": 104,
+      "fps": 20,
+      "loop": false,
+      "blendMode": "add",
+      "pivot": [
+        44,
+        92
+      ]
+    },
+    {
+      "key": "spin_slash_gold",
+      "sourceId": "melee/spin-slash",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "spin_slash_gold.png",
+      "frameCount": 17,
+      "frameWidth": 208,
+      "frameHeight": 104,
+      "fps": 20,
+      "loop": false,
+      "blendMode": "add",
+      "pivot": [
+        104,
+        84
+      ]
+    },
+    {
+      "key": "spin_slash_crimson",
+      "sourceId": "melee/spin-slash",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "spin_slash_crimson.png",
+      "frameCount": 17,
+      "frameWidth": 208,
+      "frameHeight": 104,
+      "fps": 20,
+      "loop": false,
+      "blendMode": "add",
+      "pivot": [
+        104,
+        84
+      ]
+    },
+    {
+      "key": "hit_spark",
+      "sourceId": "impacts/hit-spark",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "hit_spark.png",
+      "frameCount": 13,
+      "frameWidth": 136,
+      "frameHeight": 80,
+      "fps": 24,
+      "loop": false,
+      "blendMode": "add",
+      "pivot": [
+        44,
+        64
+      ]
+    },
+    {
+      "key": "dash_burst",
+      "sourceId": "spawn/poof",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "dash_burst.png",
+      "frameCount": 14,
+      "frameWidth": 112,
+      "frameHeight": 92,
+      "fps": 18,
+      "loop": false,
+      "blendMode": "mix",
+      "pivot": [
+        56,
+        80
+      ]
+    },
+    {
+      "key": "divine_shield",
+      "sourceId": "holy/divine-shield",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "divine_shield.png",
+      "frameCount": 34,
+      "frameWidth": 88,
+      "frameHeight": 84,
+      "fps": 14,
+      "loop": true,
+      "blendMode": "add",
+      "pivot": [
+        44,
+        68
+      ]
+    },
+    {
+      "key": "gather_burst",
+      "sourceId": "explosions/dirt-explosion",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "gather_burst.png",
+      "frameCount": 14,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "fps": 16,
+      "loop": false,
+      "blendMode": "mix",
+      "pivot": [
+        64,
+        94
+      ]
+    },
+    {
+      "key": "campfire_loop",
+      "sourceId": "fire/campfire",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "campfire_loop.png",
+      "frameCount": 36,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "fps": 12,
+      "loop": true,
+      "blendMode": "mix",
+      "pivot": [
+        64,
+        112
+      ]
+    },
+    {
+      "key": "smoke_plume",
+      "sourceId": "explosions/smoke-bomb",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "smoke_plume.png",
+      "frameCount": 12,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "fps": 10,
+      "loop": false,
+      "blendMode": "mix",
+      "pivot": [
+        48,
+        76
+      ]
+    },
+    {
+      "key": "portal_rift",
+      "sourceId": "arcane/portal",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "portal_rift.png",
+      "frameCount": 34,
+      "frameWidth": 152,
+      "frameHeight": 116,
+      "fps": 14,
+      "loop": true,
+      "blendMode": "add",
+      "pivot": [
+        76,
+        106
+      ]
+    },
+    {
+      "key": "portal_rune_circle",
+      "sourceId": "arcane/rune-circle",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "portal_rune_circle.png",
+      "frameCount": 48,
+      "frameWidth": 136,
+      "frameHeight": 100,
+      "fps": 12,
+      "loop": true,
+      "blendMode": "add",
+      "pivot": [
+        68,
+        80
+      ]
+    },
+    {
+      "key": "falling_leaves_loop",
+      "sourceId": "weather/falling-leaves",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "falling_leaves_loop.png",
+      "frameCount": 24,
+      "frameWidth": 160,
+      "frameHeight": 128,
+      "fps": 10,
+      "loop": true,
+      "blendMode": "mix",
+      "pivot": [
+        80,
+        118
+      ]
+    },
+    {
+      "key": "fireflies_loop",
+      "sourceId": "weather/fireflies",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "fireflies_loop.png",
+      "frameCount": 24,
+      "frameWidth": 160,
+      "frameHeight": 112,
+      "fps": 10,
+      "loop": true,
+      "blendMode": "add",
+      "pivot": [
+        80,
+        102
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Fronteris.Classes;
 using Fronteris.Skills;
+using Fronteris.Vfx;
 using Godot;
 
 namespace Fronteris.Lookdev;
@@ -340,8 +341,17 @@ public partial class Hd2dSkillCaster : Node3D
             ? new Color(1.0f, 0.48f, 0.78f, 1.0f)
             : (isComboSecondHit ? new Color(1.0f, 0.78f, 0.34f, 1.0f) : new Color(1.0f, 0.92f, 0.58f, 1.0f));
 
-        float slashRadius = isComboSecondHit ? 1.15f : 0.96f;
-        SpawnSlashArcFlipbook(Player.GlobalPosition + forward * 0.45f, slashRadius, tint, isComboSecondHit ? 1 : 0, heightY: 0.46f, fps: 18.0f);
+        float slashRadius = isComboSecondHit ? 1.16f : 0.98f;
+        // Primary bold golden/pink camera-tilted pixel slash arc (restored chunky impact, swept cleanly forward!)
+        SpawnSlashArcFlipbook(
+            Player.GlobalPosition + forward * 0.74f,
+            slashRadius,
+            tint,
+            isComboSecondHit ? 1 : 0,
+            heightY: 0.56f,
+            fps: 18.0f,
+            tiltDeg: -46.0f);
+        // Optional subtle pixelfx flash spark layered along strike tip for extra punch
         if (cls.Id == CharacterClassCatalog.FlameRogueId || isComboSecondHit)
         {
             SpawnHitSparkFlipbook(strikeCenter, tint);
@@ -612,6 +622,15 @@ public partial class Hd2dSkillCaster : Node3D
         if (Player == null) return;
 
         Vector3 dir = Player.FacingDirection;
+        // pixelfx dash burst right behind feet on dash takeoff
+        PixelfxLibrary.SpawnOneShot(
+            GetVfxContainer(),
+            "combat",
+            "dash_burst",
+            Player.GlobalPosition + new Vector3(0.0f, 0.38f, 0.0f) - dir.Normalized() * 0.25f,
+            pixelSize: 0.0135f,
+            tint: new Color(0.96f, 0.96f, 1.0f, 0.95f),
+            billboard: true);
         Player.StartDashOverride(dir, spec.MoveDistance, 0.22f);
         SpawnSteppedSilhouetteAfterimages(Player.CurrentClass.AccentColor);
     }
@@ -733,16 +752,17 @@ public partial class Hd2dSkillCaster : Node3D
 
             foreach (Node node in targets)
             {
-                if (node is not SkillTargetDummy dummy) continue;
-                ulong id = dummy.GetInstanceId();
+                if (node is not IDamageableTarget target) continue;
+                ulong id = target.GetTargetInstanceId();
                 if (proj.HitTargetIds.Contains(id)) continue;
 
-                Vector2 dFlat = new Vector2(dummy.GlobalPosition.X - pPos.X, dummy.GlobalPosition.Z - pPos.Z);
-                if (dFlat.Length() <= proj.HitRadius + 0.35f)
+                Vector3 targetPos = target.GetTargetWorldPosition();
+                Vector2 dFlat = new Vector2(targetPos.X - pPos.X, targetPos.Z - pPos.Z);
+                if (dFlat.Length() <= proj.HitRadius + 0.42f)
                 {
                     proj.HitTargetIds.Add(id);
-                    dummy.TakeHit(proj.Damage, pPos, proj.AccentColor, isStagger: false);
-                    SpawnHitSparkFlipbook(dummy.GlobalPosition + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
+                    target.TakeHit(proj.Damage, pPos, proj.AccentColor, isStagger: false);
+                    SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
                     hitAnyThisFrame = true;
                     if (!proj.Piercing)
                     {
@@ -819,16 +839,17 @@ public partial class Hd2dSkillCaster : Node3D
         Godot.Collections.Array<Node> targets = GetTree().GetNodesInGroup(SkillTargetDummy.TargetGroup);
         foreach (Node node in targets)
         {
-            if (node is not SkillTargetDummy dummy) continue;
-            Vector2 delta = new Vector2(dummy.GlobalPosition.X - origin.X, dummy.GlobalPosition.Z - origin.Z);
+            if (node is not IDamageableTarget target) continue;
+            Vector3 targetPos = target.GetTargetWorldPosition();
+            Vector2 delta = new Vector2(targetPos.X - origin.X, targetPos.Z - origin.Z);
             float dist = delta.Length();
-            if (dist > reach + 0.35f) continue;
+            if (dist > reach + 0.42f) continue;
 
             float forwardDot = dist > 0.05f ? delta.Normalized().Dot(fFlat) : 1.0f;
-            if (dist <= 0.75f || forwardDot >= 0.15f)
+            if (dist <= 0.85f || forwardDot >= 0.15f)
             {
-                dummy.TakeHit(damage, origin, accentColor, isStagger: false);
-                SpawnHitSparkFlipbook(dummy.GlobalPosition + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
+                target.TakeHit(damage, origin, accentColor, isStagger: false);
+                SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
                 hits++;
             }
         }
@@ -841,12 +862,13 @@ public partial class Hd2dSkillCaster : Node3D
         Godot.Collections.Array<Node> targets = GetTree().GetNodesInGroup(SkillTargetDummy.TargetGroup);
         foreach (Node node in targets)
         {
-            if (node is not SkillTargetDummy dummy) continue;
-            Vector2 dFlat = new Vector2(dummy.GlobalPosition.X - origin.X, dummy.GlobalPosition.Z - origin.Z);
-            if (dFlat.Length() <= radius + 0.38f)
+            if (node is not IDamageableTarget target) continue;
+            Vector3 targetPos = target.GetTargetWorldPosition();
+            Vector2 dFlat = new Vector2(targetPos.X - origin.X, targetPos.Z - origin.Z);
+            if (dFlat.Length() <= radius + 0.44f)
             {
-                dummy.TakeHit(damage, origin, accentColor, isStagger);
-                SpawnHitSparkFlipbook(dummy.GlobalPosition + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
+                target.TakeHit(damage, origin, accentColor, isStagger);
+                SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
                 hits++;
             }
         }
@@ -876,17 +898,18 @@ public partial class Hd2dSkillCaster : Node3D
         return fwd.Normalized();
     }
 
-    private void SpawnSlashArcFlipbook(Vector3 origin, float radius, Color tint, int hitIdx, float heightY = 0.44f, float fps = 14.0f)
+    private void SpawnSlashArcFlipbook(Vector3 origin, float radius, Color tint, int hitIdx, float heightY = 0.52f, float fps = 15.0f, float tiltDeg = -52.0f)
     {
         if (_texSlashArc == null) return;
 
-        float pixelSize = (radius * 2.15f) / 96.0f;
+        float pixelSize = (radius * 2.25f) / 96.0f;
         var root = new Node3D
         {
             Position = origin + new Vector3(0.0f, heightY, 0.0f),
             RotationDegrees = new Vector3(0.0f, hitIdx * 115.0f, 0.0f),
         };
 
+        // Bold, high-contrast camera-tilted pixel slash arc (restored chunky impact!)
         var spr = new Sprite3D
         {
             Texture = _texSlashArc,
@@ -897,16 +920,16 @@ public partial class Hd2dSkillCaster : Node3D
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
             Shaded = false,
             DoubleSided = true,
-            Modulate = new Color(tint.R * 1.25f, tint.G * 1.25f, tint.B * 1.25f, 1.0f),
-            RotationDegrees = new Vector3(-76.0f, 0.0f, 0.0f),
+            Modulate = new Color(tint.R * 1.38f, tint.G * 1.34f, tint.B * 1.26f, 1.0f),
+            RotationDegrees = new Vector3(tiltDeg, 0.0f, 0.0f),
         };
         root.AddChild(spr);
 
         var light = new OmniLight3D
         {
             LightColor = tint,
-            LightEnergy = 2.4f,
-            OmniRange = radius * 1.9f,
+            LightEnergy = 2.7f,
+            OmniRange = radius * 2.0f,
             ShadowEnabled = false,
         };
         root.AddChild(light);
@@ -917,7 +940,7 @@ public partial class Hd2dSkillCaster : Node3D
             Root = root,
             Sprite = spr,
             Light = light,
-            InitialLightEnergy = 2.4f,
+            InitialLightEnergy = 2.7f,
             TotalFrames = 6,
             Fps = fps,
             Loop = false,
@@ -929,13 +952,14 @@ public partial class Hd2dSkillCaster : Node3D
     {
         if (_texCrimsonVortex == null) return;
 
-        float pixelSize = (radius * 2.15f) / 128.0f;
+        float pixelSize = (radius * 2.25f) / 128.0f;
         var root = new Node3D
         {
-            Position = origin + new Vector3(0.0f, 0.28f + (hitIdx % 3) * 0.14f, 0.0f),
+            Position = origin + new Vector3(0.0f, 0.36f + (hitIdx % 3) * 0.14f, 0.0f),
             RotationDegrees = new Vector3(0.0f, hitIdx * 68.0f, 0.0f),
         };
 
+        // Bold camera-tilted crimson flame vortex (restored chunky impact!)
         var groundSpr = new Sprite3D
         {
             Texture = _texCrimsonVortex,
@@ -946,15 +970,15 @@ public partial class Hd2dSkillCaster : Node3D
             TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
             Shaded = false,
             DoubleSided = true,
-            Modulate = new Color(1.38f, 1.15f, 1.05f, 1.0f),
-            RotationDegrees = new Vector3(-82.0f, 0.0f, 0.0f),
+            Modulate = new Color(1.42f, 1.18f, 1.05f, 1.0f),
+            RotationDegrees = new Vector3(-58.0f, 0.0f, 0.0f),
         };
         root.AddChild(groundSpr);
 
         var fireLight = new OmniLight3D
         {
             LightColor = new Color(1.0f, 0.34f, 0.14f, 1.0f),
-            LightEnergy = 3.2f,
+            LightEnergy = 3.4f,
             OmniRange = radius * 2.2f,
             ShadowEnabled = false,
         };
@@ -966,7 +990,7 @@ public partial class Hd2dSkillCaster : Node3D
             Root = root,
             Sprite = groundSpr,
             Light = fireLight,
-            InitialLightEnergy = 3.2f,
+            InitialLightEnergy = 3.4f,
             TotalFrames = 6,
             Fps = 14.0f,
             Loop = false,
@@ -976,47 +1000,73 @@ public partial class Hd2dSkillCaster : Node3D
 
     private void SpawnAegisPixelBarrierVfx(float radius, float duration, Color goldCol)
     {
-        if (Player == null || _texAegisBarrier == null) return;
+        if (Player == null) return;
 
-        SpawnAegisGroundRing(Vector3.Zero, radius, duration, new Color(1.32f, 1.24f, 0.88f, 1.0f), attachToPlayer: true);
-
-        float pillarPx = (radius * 1.15f) / 128.0f;
-        var pillarRoot = new Node3D { Position = new Vector3(0.0f, 0.85f, -0.08f) };
-        var pillarSpr = new Sprite3D
+        // Primary bold golden Aegis rune circle + upright golden barrier (restored!)
+        if (_texAegisBarrier != null)
         {
-            Texture = _texAegisBarrier,
-            Hframes = 6,
-            Vframes = 1,
-            Frame = 0,
-            PixelSize = pillarPx,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-            Shaded = false,
-            DoubleSided = true,
-            Modulate = new Color(1.35f, 1.22f, 0.72f, 0.82f),
-        };
-        pillarRoot.AddChild(pillarSpr);
+            SpawnAegisGroundRing(Vector3.Zero, radius, duration, new Color(1.36f, 1.26f, 0.88f, 1.0f), attachToPlayer: true);
 
-        var light = new OmniLight3D
-        {
-            LightColor = goldCol,
-            LightEnergy = 3.0f,
-            OmniRange = radius * 2.2f,
-            ShadowEnabled = false,
-        };
-        pillarRoot.AddChild(light);
+            float pillarPx = (radius * 1.18f) / 128.0f;
+            var pillarRoot = new Node3D { Position = new Vector3(0.0f, 0.86f, -0.08f) };
+            var pillarSpr = new Sprite3D
+            {
+                Texture = _texAegisBarrier,
+                Hframes = 6,
+                Vframes = 1,
+                Frame = 0,
+                PixelSize = pillarPx,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                Shaded = false,
+                DoubleSided = true,
+                Modulate = new Color(1.38f, 1.24f, 0.72f, 0.86f),
+            };
+            pillarRoot.AddChild(pillarSpr);
 
-        Player.AddChild(pillarRoot);
-        _flipbooks.Add(new ActiveFlipbook
+            var light = new OmniLight3D
+            {
+                LightColor = goldCol,
+                LightEnergy = 3.1f,
+                OmniRange = radius * 2.2f,
+                ShadowEnabled = false,
+            };
+            pillarRoot.AddChild(light);
+
+            Player.AddChild(pillarRoot);
+            _flipbooks.Add(new ActiveFlipbook
+            {
+                Root = pillarRoot,
+                Sprite = pillarSpr,
+                Light = light,
+                InitialLightEnergy = 3.1f,
+                TotalFrames = 6,
+                Fps = 10.0f,
+                Loop = true,
+                TotalDuration = duration,
+            });
+        }
+
+        // Layer subtle pixelfx divine_shield inner shimmer as accent burst
+        if (PixelfxLibrary.TryGet("combat", "divine_shield", out LoadedPixelfxClip? pfxShield) && pfxShield != null)
         {
-            Root = pillarRoot,
-            Sprite = pillarSpr,
-            Light = light,
-            InitialLightEnergy = 3.0f,
-            TotalFrames = 6,
-            Fps = 10.0f,
-            Loop = true,
-            TotalDuration = duration,
-        });
+            var shieldRoot = new Node3D { Position = new Vector3(0.0f, 0.74f, 0.04f) };
+            var spr = new Sprite3D();
+            PixelfxLibrary.ConfigureSprite3D(spr, pfxShield, pixelSize: 0.0155f, modulate: new Color(1.0f, 0.94f, 0.72f, 0.58f), billboard: true);
+            shieldRoot.AddChild(spr);
+            Player.AddChild(shieldRoot);
+
+            _flipbooks.Add(new ActiveFlipbook
+            {
+                Root = shieldRoot,
+                Sprite = spr,
+                Light = null,
+                InitialLightEnergy = 0.0f,
+                TotalFrames = pfxShield.Meta.FrameCount,
+                Fps = pfxShield.Meta.Fps,
+                Loop = true,
+                TotalDuration = duration,
+            });
+        }
     }
 
     private void SpawnAegisGroundRing(Vector3 pos, float radius, float duration, Color modulate, bool attachToPlayer)
@@ -1062,6 +1112,12 @@ public partial class Hd2dSkillCaster : Node3D
 
     private void SpawnHitSparkFlipbook(Vector3 worldPos, Color tint, float pixelSize = 0.022f)
     {
+        if (PixelfxLibrary.TryGet("combat", "hit_spark", out LoadedPixelfxClip? pfxSpark) && pfxSpark != null)
+        {
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "combat", "hit_spark", worldPos, pixelSize: 0.0155f, tint: new Color(1.0f, 0.95f, 0.80f, 1.0f), billboard: true);
+            SpawnEphemeralLight(worldPos, tint, 2.5f, 2.8f, 0.24f);
+            return;
+        }
         if (_texHitSpark == null) return;
 
         var root = new Node3D { Position = worldPos };
@@ -1221,6 +1277,23 @@ public partial class Hd2dSkillCaster : Node3D
             .SetEase(Tween.EaseType.Out);
         tw.TweenProperty(lbl, "modulate:a", 0.0f, 0.40f).SetDelay(0.32f);
         tw.Chain().TweenCallback(Callable.From(() => lbl.QueueFree()));
+    }
+
+    private void SpawnEphemeralLight(Vector3 worldPos, Color col, float energy, float range, float duration)
+    {
+        var light = new OmniLight3D
+        {
+            LightColor = col,
+            LightEnergy = energy,
+            OmniRange = range,
+            ShadowEnabled = false,
+            TopLevel = true,
+        };
+        GetVfxContainer().AddChild(light);
+        light.GlobalPosition = worldPos;
+        Tween tw = light.CreateTween();
+        tw.TweenProperty(light, "light_energy", 0.0f, duration);
+        tw.TweenCallback(Callable.From(() => light.QueueFree()));
     }
 
     private Node3D GetVfxContainer() => VfxRoot ?? this;

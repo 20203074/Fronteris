@@ -1,0 +1,17 @@
+{
+  "key": "spin_slash_crimson",
+  "sourceId": "melee/spin-slash",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "spin_slash_crimson.png",
+  "frameCount": 17,
+  "frameWidth": 208,
+  "frameHeight": 104,
+  "fps": 20,
+  "loop": false,
+  "blendMode": "add",
+  "pivot": [
+    104,
+    84
+  ]
+}

@@ -18,11 +18,11 @@ public partial class Hd2dCameraRig : Node3D
     [Export(PropertyHint.Range, "0.1,1.0,0.05")] public float YFollowRatio { get; set; } = 0.50f;
 
     [ExportGroup("Auto DoF Focus")]
-    [Export] public float NearFocusMargin { get; set; } = 2.3f;
-    [Export] public float FarFocusMargin { get; set; } = 2.8f;
-    [Export] public float NearBlurTransition { get; set; } = 2.6f;
-    [Export] public float FarBlurTransition { get; set; } = 4.5f;
-    [Export] public float DofBlurAmount { get; set; } = 0.15f;
+    [Export] public float NearFocusMargin { get; set; } = 5.4f;
+    [Export] public float FarFocusMargin { get; set; } = 3.6f;
+    [Export] public float NearBlurTransition { get; set; } = 3.8f;
+    [Export] public float FarBlurTransition { get; set; } = 6.2f;
+    [Export] public float DofBlurAmount { get; set; } = 0.075f;
 
     public bool DofEnabled { get; private set; } = true;
     public float CurrentFocusDepth { get; private set; }
