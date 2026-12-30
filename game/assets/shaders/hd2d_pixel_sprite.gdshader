@@ -35,6 +35,11 @@ uniform float outline_light_damp : hint_range(0.10, 1.0) = 0.32;
 uniform float hit_flash_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 hit_flash_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
+// Crowd Control visual state tint (Stagger / Stun / Freeze — default 0.0 preserves untouched sprites 100%)
+uniform float cc_desaturate : hint_range(0.0, 1.0) = 0.0;
+uniform float cc_tint_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 cc_tint_color : source_color = vec4(0.86, 0.78, 0.62, 1.0);
+
 varying float v_outline_mask;
 
 vec2 resolve_sprite_uv(vec2 base_uv) {
@@ -67,6 +72,11 @@ void fragment() {
 
 	// Gently guard extreme highlights (blonde hair / white armor) and preserve rich dark ink outlines
 	vec3 base_rgb = tex.rgb * mix(highlight_albedo_guard, outline_darkness_scale, outline_mask);
+	if (cc_desaturate > 0.001 || cc_tint_amount > 0.001) {
+		float cc_luma = dot(base_rgb, vec3(0.299, 0.587, 0.114));
+		vec3 desat_rgb = mix(base_rgb, vec3(cc_luma * 0.84), cc_desaturate * (1.0 - outline_mask * 0.7));
+		base_rgb = mix(desat_rgb, cc_tint_color.rgb * mix(0.68, 1.0, cc_luma), cc_tint_amount * (1.0 - outline_mask * 0.7));
+	}
 	base_rgb = mix(base_rgb, hit_flash_color.rgb, hit_flash_amount * 0.85);
 
 	ALBEDO = base_rgb;

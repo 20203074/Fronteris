@@ -21,13 +21,26 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     [Export] public float RespawnDelaySeconds { get; set; } = 14.0f;
     [Export] public float PixelSizeOverride { get; set; } = 0.0128f;
     [Export] public Color PlaceholderColor { get; set; } = new Color(0.28f, 0.78f, 0.56f, 1.0f);
+    [Export] public float StaggerDuration { get; set; } = 0.90f;
+    [Export] public float StaggerIconHeight { get; set; } = 1.18f;
+
+    private static readonly Color StaggerTintColor = new(0.86f, 0.78f, 0.60f, 1.0f);
 
     public int CurrentHp { get; private set; }
     public bool IsDefeated { get; private set; }
     public int TotalHitsReceived { get; private set; }
     public WorldSpriteVisual? Visual => _visual;
+    public bool IsStaggered => _cc.IsStaggered;
+    public CrowdControlType ActiveCrowdControl => _cc.ActiveType;
+    public bool IsAiPaused => IsDefeated || _cc.IsActionLocked;
+    public bool IsStaggerIconVisible => _staggerIcon != null && _staggerIcon.Visible;
+    public float CurrentVisualTiltDegrees => _visual != null ? Mathf.RadToDeg(_visual.Rotation.Z) : 0.0f;
 
+    private readonly CrowdControlController _cc = new();
     private WorldSpriteVisual? _visual;
+    private Sprite3D? _staggerIcon;
+    private float _staggerIconTimer;
+    private int _staggerIconFrame;
     private Label3D? _hpLabel;
     private CollisionShape3D? _collider;
     private WorldTransitionManager? _manager;
@@ -38,7 +51,7 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     private Vector3 _patrolTarget;
     private float _idleWaitTimer = 1.2f;
     private Vector3 _knockbackVel;
-    private float _staggerRemaining;
+    private float _hitPauseRemaining;
     private float _respawnRemaining;
     private float _shakeRemaining;
     private float _shakeStepTimer;
@@ -103,6 +116,9 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             _visual.ReloadVisual();
         }
 
+        _staggerIcon = SkillTargetDummy.CreateOverheadStaggerIcon(StaggerIconHeight);
+        AddChild(_staggerIcon);
+
         _hpLabel = new Label3D
         {
             Name = "HpBarLabel",
@@ -112,7 +128,7 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             PixelSize = 0.0065f,
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
-            Position = new Vector3(0.0f, 1.32f, 0.0f),
+            Position = new Vector3(0.0f, 1.46f, 0.0f),
             Modulate = new Color(1.0f, 0.94f, 0.86f, 0.94f),
             OutlineModulate = new Color(0.06f, 0.05f, 0.09f, 0.95f),
             Visible = false,
@@ -141,7 +157,37 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             return;
         }
 
-        if (_shakeRemaining > 0.0f && _visual != null)
+        if (_cc.IsActive)
+        {
+            bool ccEnded = _cc.Update(dt);
+            if (!ccEnded && _cc.IsActive)
+            {
+                StaggerVisualSample vis = _cc.EvaluateStaggerVisual();
+                if (_visual != null)
+                {
+                    _visual.Position = new Vector3(vis.OffsetX, 0.0f, 0.0f);
+                    _visual.Rotation = new Vector3(0.0f, 0.0f, vis.TiltRadians);
+                    _visual.Scale = new Vector3(vis.ScaleX, vis.ScaleY, 1.0f);
+                    _visual.SetCrowdControlTint(vis.TintDesaturate, StaggerTintColor, vis.TintAmount);
+                }
+                if (_staggerIcon != null)
+                {
+                    _staggerIcon.Visible = true;
+                    _staggerIconTimer += dt;
+                    if (_staggerIconTimer >= 0.10f)
+                    {
+                        _staggerIconTimer -= 0.10f;
+                        _staggerIconFrame = (_staggerIconFrame + 1) % 6;
+                        _staggerIcon.Frame = _staggerIconFrame;
+                    }
+                }
+            }
+            else
+            {
+                ClearCrowdControlVisual();
+            }
+        }
+        else if (_shakeRemaining > 0.0f && _visual != null)
         {
             _shakeRemaining = Mathf.Max(0.0f, _shakeRemaining - dt);
             _shakeStepTimer -= dt;
@@ -150,7 +196,7 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
                 _shakeStepTimer = 0.032f;
                 _shakeStep++;
                 float sign = (_shakeStep % 2 == 0) ? 1.0f : -1.0f;
-                _visual.Position = new Vector3(sign * 0.065f, 0.0f, 0.0f);
+                _visual.Position = new Vector3(sign * 0.060f, 0.0f, 0.0f);
             }
             if (_shakeRemaining <= 0.0f)
             {
@@ -175,9 +221,16 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             _knockbackVel = _knockbackVel.MoveToward(Vector3.Zero, 18.0f * dt);
             _visual?.SetMoving(false);
         }
-        else if (_staggerRemaining > 0.0f)
+        else if (_cc.IsActionLocked)
         {
-            _staggerRemaining -= dt;
+            // AI completely paused while Crowd Controlled (patrol/roam timers frozen!)
+            vel.X = 0.0f;
+            vel.Z = 0.0f;
+            _visual?.SetMoving(false);
+        }
+        else if (_hitPauseRemaining > 0.0f)
+        {
+            _hitPauseRemaining -= dt;
             vel.X = 0.0f;
             vel.Z = 0.0f;
             _visual?.SetMoving(false);
@@ -189,6 +242,23 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
 
         Velocity = vel;
         MoveAndSlide();
+    }
+
+    private void ClearCrowdControlVisual()
+    {
+        if (_visual != null)
+        {
+            _visual.Position = Vector3.Zero;
+            _visual.Rotation = Vector3.Zero;
+            _visual.Scale = Vector3.One;
+            _visual.SetCrowdControlTint(0.0f, StaggerTintColor, 0.0f);
+            _visual.SetCrowdControlState(CrowdControlType.None);
+        }
+        if (_staggerIcon != null)
+        {
+            _staggerIcon.Visible = false;
+            _staggerIcon.Frame = 0;
+        }
     }
 
     private void UpdatePatrol(float dt, ref Vector3 vel)
@@ -234,23 +304,50 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
 
         TotalHitsReceived++;
         CurrentHp = Mathf.Max(0, CurrentHp - damage);
-        _shakeRemaining = isStagger ? 0.22f : 0.15f;
-        _staggerRemaining = isStagger ? 0.55f : 0.20f;
 
         Vector3 away = new Vector3(GlobalPosition.X - hitFromWorldPos.X, 0.0f, GlobalPosition.Z - hitFromWorldPos.Z);
         if (away.LengthSquared() > 0.001f)
         {
-            _knockbackVel = away.Normalized() * (isStagger ? 4.4f : 2.8f);
+            _knockbackVel = away.Normalized() * (isStagger ? 3.8f : 2.6f);
         }
 
-        _visual?.TriggerHitFlash(Colors.White, 0.09f);
-        _visual?.PlayHurtAnim();
+        if (isStagger)
+        {
+            float recoilDirX = away.LengthSquared() > 0.001f ? away.X : 1.0f;
+            _cc.Apply(CrowdControlType.Stagger, StaggerDuration, recoilDirX);
+            _staggerIconTimer = 0.0f;
+            _staggerIconFrame = 0;
+            if (_staggerIcon != null)
+            {
+                _staggerIcon.Frame = 0;
+                _staggerIcon.Visible = true;
+            }
+            _visual?.TriggerHitFlash(Colors.White, CrowdControlController.DefaultHitFlashSeconds);
+            _visual?.SetCrowdControlState(CrowdControlType.Stagger);
+            StaggerVisualSample initVis = _cc.EvaluateStaggerVisual();
+            if (_visual != null)
+            {
+                _visual.Position = new Vector3(initVis.OffsetX, 0.0f, 0.0f);
+                _visual.Rotation = new Vector3(0.0f, 0.0f, initVis.TiltRadians);
+                _visual.Scale = new Vector3(initVis.ScaleX, initVis.ScaleY, 1.0f);
+            }
+        }
+        else
+        {
+            _shakeRemaining = 0.15f;
+            _hitPauseRemaining = 0.20f;
+            _visual?.TriggerHitFlash(Colors.White, 0.07f);
+            if (!_cc.IsActive)
+            {
+                _visual?.PlayHurtAnim();
+            }
+        }
+
         UpdateHpLabel();
-        // Live screen-space collision-free popup placement so multi-hit volleys across adjacent monsters NEVER overlap!
+        // Pure numeric damage popup (zero "[경직]" text!) with live screen-space collision-free stacking
         Vector3 freePos = SkillTargetDummy.FindCollisionFreePopupPosition(GlobalPosition, hitFromWorldPos, GetViewport()?.GetCamera3D());
         float awayDir = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) : 1.0f;
-        string dmgText = isStagger ? $"{damage}!\n[경직]" : $"{damage}";
-        SpawnPopup(dmgText, accentColor, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
+        SpawnPopup($"{damage}", accentColor, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
 
         if (CurrentHp <= 0)
         {
@@ -261,6 +358,8 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     private void OnDefeated(float awayDir)
     {
         IsDefeated = true;
+        _cc.Clear();
+        ClearCrowdControlVisual();
         _respawnRemaining = RespawnDelaySeconds;
         RemoveFromGroup(SkillTargetDummy.TargetGroup);
 
@@ -274,8 +373,8 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             string resName = string.IsNullOrWhiteSpace(DropResourceLabel)
                 ? WorldProgressState.GetResourceDisplayName(DropResourceId)
                 : DropResourceLabel;
-            // Staggered + opposite-shifted loot popup high above target so it stays clear of both damage & Paladin!
-            SpawnPopup($"+{DropAmount} {resName}", new Color(0.72f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.56f, 1.88f, 0.0f), 0.16f);
+            // Staggered + opposite-shifted loot popup high above target so it stays clear of both damage & player!
+            SpawnPopup($"+{DropAmount} {resName}", new Color(0.72f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.56f, 1.98f, 0.0f), 0.16f);
             _manager?.ShowToast($"{DisplayName} 처치 — {resName} +{DropAmount}");
         }
     }
@@ -283,6 +382,8 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     private void Respawn()
     {
         IsDefeated = false;
+        _cc.Clear();
+        ClearCrowdControlVisual();
         CurrentHp = MaxHp;
         GlobalPosition = _homePos;
         _patrolTarget = _homePos;

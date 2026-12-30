@@ -73,3 +73,8 @@ Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
 ._*
+
+captures/
+art_src/wip/
+tools/__pycache__/
+tools/vendor/

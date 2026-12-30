@@ -383,7 +383,18 @@ def remove_foot_puddle_and_shadow(arr: np.ndarray, kind: str) -> tuple[np.ndarra
                 and 58 <= max_c <= 175
             )
 
-            if is_chroma_puddle or is_shadow_wing:
+            # Cool slate / mauve-slate flat ground shadow oval under warm boots in bottom 5px (green chroma)
+            is_cool_ground_shadow = (
+                kind == "green"
+                and y >= y_max - 5
+                and 58 <= max_c <= 135
+                and r <= 115
+                and b >= r - 10
+                and b >= g + 10
+                and sat <= 42
+            )
+
+            if is_chroma_puddle or is_shadow_wing or is_cool_ground_shadow:
                 out[y, x] = (0, 0, 0, 0)
                 removed += 1
 

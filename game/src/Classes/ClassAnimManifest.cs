@@ -29,6 +29,7 @@ public static class CharacterAnimKeys
     public const string SkillQ = "skill_q";
     public const string SkillR = "skill_r";
     public const string Hurt = "hurt";
+    public const string Stagger = "stagger";
 }
 
 public sealed class ClassAnimClipData

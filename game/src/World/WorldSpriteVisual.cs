@@ -30,6 +30,8 @@ public partial class WorldSpriteVisual : Node3D
     public bool HasNormalMap { get; private set; }
     public WorldSpriteMeta ActiveMeta { get; private set; } = new();
     public Sprite3D? MainSprite => _sprite;
+    public string ActiveAnimName => ActiveTier == WorldVisualLoadTier.FullSheetAnims ? _animPlayer.CurrentAnimName : "base";
+    public CrowdControlType ActiveCrowdControl { get; private set; } = CrowdControlType.None;
 
     private Sprite3D? _sprite;
     private Sprite3D? _blobShadow;
@@ -77,6 +79,9 @@ public partial class WorldSpriteVisual : Node3D
                 _shaderMat.SetShaderParameter("outline_light_damp", 0.32f);
                 _shaderMat.SetShaderParameter("hit_flash_amount", 0.0f);
                 _shaderMat.SetShaderParameter("hit_flash_color", Colors.White);
+                _shaderMat.SetShaderParameter("cc_desaturate", 0.0f);
+                _shaderMat.SetShaderParameter("cc_tint_amount", 0.0f);
+                _shaderMat.SetShaderParameter("cc_tint_color", new Color(0.86f, 0.78f, 0.62f, 1.0f));
             }
         }
 
@@ -194,6 +199,51 @@ public partial class WorldSpriteVisual : Node3D
         {
             _animPlayer.PlayOneShotAction(CharacterAnimKeys.Hurt);
             SyncAnimClip();
+        }
+    }
+
+    /// <summary>
+    /// Hot-swap CC sprite animation hook:
+    /// When a user-authored monster/NPC provides "stagger" or "hurt" in anims/anims.json,
+    /// automatically switches into that clip while CC is active and returns cleanly to "idle" on exit.
+    /// </summary>
+    public void SetCrowdControlState(CrowdControlType ccType)
+    {
+        ActiveCrowdControl = ccType;
+        if (ActiveTier != WorldVisualLoadTier.FullSheetAnims || _animSet == null)
+        {
+            return;
+        }
+
+        if (ccType == CrowdControlType.None)
+        {
+            _animPlayer.EndCrowdControlClip();
+            SyncAnimClip();
+            return;
+        }
+
+        string? key = CrowdControlController.ResolveCrowdControlAnimKey(k => _animSet.HasClip(k), ccType);
+        if (!string.IsNullOrEmpty(key))
+        {
+            _animPlayer.StartCrowdControlClip(key, CharacterAnimKeys.Hurt);
+            SyncAnimClip();
+        }
+    }
+
+    /// <summary>Applies desaturated/pulsing CC visual state tone on the sprite shader without washing out 1px outlines.</summary>
+    public void SetCrowdControlTint(float desaturate, Color tintColor, float tintAmount)
+    {
+        if (_shaderMat != null)
+        {
+            _shaderMat.SetShaderParameter("cc_desaturate", Mathf.Clamp(desaturate, 0.0f, 1.0f));
+            _shaderMat.SetShaderParameter("cc_tint_color", tintColor);
+            _shaderMat.SetShaderParameter("cc_tint_amount", Mathf.Clamp(tintAmount, 0.0f, 1.0f));
+        }
+        else if (_sprite != null)
+        {
+            _sprite.Modulate = tintAmount > 0.01f
+                ? Colors.White.Lerp(tintColor, Mathf.Clamp(tintAmount, 0.0f, 0.65f))
+                : Colors.White;
         }
     }
 

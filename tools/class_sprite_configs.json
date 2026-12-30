@@ -245,28 +245,37 @@
       "default_facing_right": false,
       "is_ranged_basic": true,
       "skill_summary": {
-        "J": "원거리 화염구 투사체 발사 (BasicProjectileRow=2, hit_spark)",
-        "E": "질풍 돌진 (주황 화염 실루엣 AtlasTexture 잔상 + dash_burst)",
-        "Q": "화염 폭풍 영창 (skill_q 8f, hitFrames 3타 연동)"
+        "J": "원거리 화염구 투척 (BasicProjectileRow=2, hit_spark)",
+        "E": "불꽃 도약 (주황 화염 실루엣 AtlasTexture 잔상 + 축소 dash_burst)",
+        "Q": "화염 폭풍 (skill_q 8f, hitFrames 3타 연동 원거리 화염 폭풍 + 시각적 경직 CC)"
       },
       "chroma_key_color": "#00FF00",
       "chroma_key_name": "green",
-      "chroma_prompt_tag": "(green background:1.35)",
+      "chroma_prompt_tag": "(solid lime green background:1.45)",
       "base_bbox": [23, 27, 107, 117],
       "base_height_px": 91,
       "target_pose_span": 49.0,
       "pose_archetype": "grimoire_mage",
       "default_seed": 720128,
+      "ipadapter_weight": 0.85,
+      "ipadapter_start_at": 0.0,
+      "ipadapter_end_at": 0.88,
+      "ipadapter_weight_type": "linear",
+      "ipadapter_embeds_scaling": "K+V w/ C penalty",
+      "controlnet_strength": 0.72,
+      "controlnet_end_percent": 0.76,
+      "cfg": 6.2,
       "stabilize": {
         "head_lock_anims": ["idle", "walk"],
         "stabilize_idle_shield": false,
-        "neck_ratio_min": 0.45,
-        "neck_ratio_max": 0.60,
+        "neck_ratio_min": 0.47,
+        "neck_ratio_max": 0.56,
         "neck_ratio_prefer": 0.52
       },
-      "positive_anchor": "1boy, solo, chibi, 2-head-tall, pixel art, sprite, spiky bright crimson red hair, double ahoge tufts, confident smile, ruby red eyes, ornate gold diamond hair ornament with red gem and gold tassel, black and deep crimson mage robe cloak with gold trim, dark boots with gold trim, cute small floating orange fire flame wisp spirit with glowing eyes hovering over hand, facing left, full body, simple background, (green background:1.35), flat color, crisp dark outlines, game asset",
-      "weapon_tags": "holding open brown leather magic grimoire spellbook with flame emblem",
-      "negative_extra": "green clothing, green fire, sword, bow, shield, purple background",
+      "immutable_identity_anchor": "1boy, solo, chibi, 2-head-tall, small full body sprite centered with wide margin, standing straight upright, three-quarter front view facing left, compact chibi proportion matching reference, pixel art, sprite, clean crisp pixel shading, spiky dark crimson layered short hair, (two thick curved upward ahoge hair tufts on crown:1.25), pointed bangs, clean smooth face, sharp confident ruby red eyes, subtle smirk, (ornate gold cross-diamond hair ornament with ruby gem on right side of hair:1.28), (jet black fitted mage tunic coat with gold trim and dark leather waist belt with gold buckle:1.38), deep burgundy shoulder collar mantle with central gold diamond ruby brooch, open black coat tails with dark burgundy inner lining and gold hem trim, black sleeves with burgundy gold cuffs, black pants, (black leather boots with gold trim:1.28), full body, simple background, (solid lime green background:1.45), flat color, crisp dark outlines, game asset",
+      "positive_anchor": "1boy, solo, chibi, 2-head-tall, small full body sprite centered with wide margin, standing straight upright, three-quarter front view facing left, compact chibi proportion matching reference, pixel art, sprite, clean crisp pixel shading, spiky dark crimson layered short hair, (two thick curved upward ahoge hair tufts on crown:1.25), pointed bangs, clean smooth face, sharp confident ruby red eyes, subtle smirk, (ornate gold cross-diamond hair ornament with ruby gem on right side of hair:1.28), (jet black fitted mage tunic coat with gold trim and dark leather waist belt with gold buckle:1.38), deep burgundy shoulder collar mantle with central gold diamond ruby brooch, open black coat tails with dark burgundy inner lining and gold hem trim, black sleeves with burgundy gold cuffs, black pants, (black leather boots with gold trim:1.28), full body, simple background, (solid lime green background:1.45), flat color, crisp dark outlines, game asset",
+      "weapon_tags": "(holding open dark brown leather spellbook grimoire with cream white pages and small glowing flame emblem on brown cover:1.32), (small cute teardrop orange-yellow fire wisp spirit with two tiny red eyes hovering neatly above outstretched hand:1.28)",
+      "negative_extra": "different outfit, changed clothes, red dress, red skirt, bright red robe, cherry red cloak, red tunic, red book cover, dark armor, black cloak covering body, redesigned costume, extra flames covering body, giant fireball, fire halo above head, floating fire above head, dangling lantern, hanging orb, noisy pixels, speckled face, magenta noise, back view, turning away, crouching, squatting, hunched back, shrinking, chibi squash, bent knees deep, missing book, closed book, green clothing, green fire, green hair, green eyes, cyan background, turquoise background, teal background, blue background, purple background, ground shadow, puddle, sword, bow, shield, staff, wand, detached fireballs, disconnected flame blobs, zoomed in, close-up, large head, oversized body",
       "anims_meta": {
         "idle": {
           "frames": 6,
@@ -276,10 +285,12 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.72,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.78,
-          "prompt_suffix": "standing fire mage stance, breathing idle, open spellbook held forward, floating fire spirit above palm"
+          "ipadapter_weight": 0.87,
+          "ipadapter_end_at": 0.90,
+          "controlnet_strength": 0.68,
+          "controlnet_end_percent": 0.74,
+          "openpose_strength": 0.68,
+          "prompt_suffix": "standing calm upright stance, gentle breathing idle"
         },
         "walk": {
           "frames": 6,
@@ -289,10 +300,20 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "walking mage stride forward to the left, flowing crimson black cloak, open spellbook and floating flame wisp"
+          "ipadapter_weight": 0.85,
+          "ipadapter_end_at": 0.88,
+          "controlnet_strength": 0.75,
+          "controlnet_end_percent": 0.78,
+          "openpose_strength": 0.75,
+          "prompt_suffix": "walking forward to the left, clear alternating leg stride",
+          "frame_overrides": {
+            "0": "walking step forward to the left, clear leg separation",
+            "1": "wide walking stride contact pose, front black boot stepped forward and rear boot extended back",
+            "2": "walking passing pose, front boot planted upright and rear knee lifted mid-stride",
+            "3": "walking opposite transition step forward to the left",
+            "4": "wide opposite walking stride contact pose, legs stepped wide apart",
+            "5": "opposite passing stride pose, knee lifted cleanly mid-step"
+          }
         },
         "attack_1": {
           "frames": 6,
@@ -302,23 +323,35 @@
           "hitFrames": [2],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "dynamic spellcasting pose, thrusting open grimoire and casting flame spell forward to the left, action pose"
+          "ipadapter_weight": 0.84,
+          "ipadapter_end_at": 0.87,
+          "controlnet_strength": 0.74,
+          "controlnet_end_percent": 0.76,
+          "openpose_strength": 0.74,
+          "prompt_suffix": "upright spellcasting pose, extending open dark brown book and casting hand forward to the left",
+          "frame_overrides": {
+            "0": "upright casting preparation, steadying open book and drawing right hand back",
+            "1": "upright spell charge windup, raising right casting hand back slightly",
+            "2": "upright fireball cast release, extending open dark brown book forward-left and gesturing right casting palm forward",
+            "3": "upright casting follow-through, arm extended forward-left slightly raised",
+            "4": "upright smooth recovery, lowering casting hand back to side",
+            "5": "upright ready combat stance matching reference"
+          }
         },
         "dash": {
           "frames": 4,
-          "fps": 14.0,
+          "fps": 11.0,
           "loop": false,
           "allowMove": false,
           "hitFrames": [],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "fast forward mage glide dash to the left, billowing dark red cloak, floating fire wisp trailing"
+          "ipadapter_weight": 0.84,
+          "ipadapter_end_at": 0.87,
+          "controlnet_strength": 0.75,
+          "controlnet_end_percent": 0.78,
+          "openpose_strength": 0.75,
+          "prompt_suffix": "swift forward glide dash to the left, leaning briskly forward, coat tails trailing behind"
         },
         "skill_q": {
           "frames": 8,
@@ -328,10 +361,22 @@
           "hitFrames": [2, 4, 6],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.66,
-          "ipadapter_end_at": 0.78,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "grand firestorm spellcasting whirl, raising open grimoire high, channeling spiraling flame spirit, dramatic mage action pose"
+          "ipadapter_weight": 0.83,
+          "ipadapter_end_at": 0.86,
+          "controlnet_strength": 0.74,
+          "controlnet_end_percent": 0.76,
+          "openpose_strength": 0.74,
+          "prompt_suffix": "upright firestorm spell invocation, presenting open dark brown book and raising casting hands",
+          "frame_overrides": {
+            "0": "upright spell start, presenting open dark brown book forward-left and lifting right hand",
+            "1": "upright mana gathering, raising both hands cleanly to shoulder height",
+            "2": "upright first spell release, thrusting open dark brown book forward-left while lifting right casting hand",
+            "3": "upright second mana gather, lifting both arms wide at shoulder height",
+            "4": "upright second spell release, extending open dark brown book upward-left and gesturing casting hand",
+            "5": "upright peak invocation, both hands lifted symmetrically at head level",
+            "6": "upright final spell release, extending open dark brown book far forward-left in braced upright stance",
+            "7": "upright calm recovery returning to idle stance"
+          }
         }
       }
     },

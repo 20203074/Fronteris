@@ -373,7 +373,174 @@ def build_anims_for_archetype(archetype: str) -> dict[str, list[dict[int, tuple[
             ],
         }
 
-    # Universal ranged/caster archetype templates (grimoire_mage, staff_priest)
+    if archetype == "grimoire_mage":
+        # Dedicated upright fire_elementalist pose set (eyes y~66, neck y~80, ankles y=115 -> span 49px):
+        # - Strict upright height lock across ALL 30 frames (zero crouching/hunching on attack_1 & skill_q!)
+        # - walk: wide 39-40px contact strides (f1/f4) + crisp passing knee lift (f2/f5) + grimoire & fire spirit separated from robe
+        # - attack_1 (hitFrames=[2]): upright fireball cast — open grimoire held steady forward-left, casting arm winds back -> thrusts forward-left
+        # - dash (4f): agile forward mage glide dash leaning slightly left, crimson cloak & fire spirit trailing
+        # - skill_q (8f, hitFrames=[2,4,6]): upright Firestorm invocation — open grimoire -> raise both hands gathering arcane fire -> 3 release bursts -> upright recovery
+        return {
+            "idle": [
+                shift_pose(bp, 0, 0.0),
+                shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (38, 85), 7: (88, 82)}),
+                shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (37, 85), 7: (89, 81)}),
+                shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (37, 85), 7: (89, 81)}),
+                shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (38, 85), 7: (88, 82)}),
+                shift_pose(bp, 0, 0.0),
+            ],
+            "walk": [
+                # f0: Stepping into contact 1, open grimoire extended forward-left, fire wisp palm cleanly out right
+                shift_pose(bp, -1, 0.0, {
+                    2: (51, 84), 3: (42, 88), 4: (34, 87),
+                    5: (71, 84), 6: (80, 88), 7: (88, 84),
+                    9: (49, 106), 10: (45, 115), 12: (73, 105), 13: (77, 114),
+                }),
+                # f1 (Contact 1 — Wide 40px stride!): Front-left boot far forward, rear-right boot far back
+                shift_pose(bp, 0, 0.5, {
+                    2: (51, 84), 3: (41, 89), 4: (33, 88),
+                    5: (71, 84), 6: (81, 88), 7: (89, 83),
+                    9: (47, 106), 10: (41, 115), 12: (75, 105), 13: (81, 114),
+                }),
+                # f2 (Passing 1 — Clear trailing knee lift!): Stance leg upright, rear knee clearly lifted mid-step
+                shift_pose(bp, 0, -0.5, {
+                    2: (52, 84), 3: (43, 88), 4: (35, 86),
+                    5: (70, 84), 6: (79, 87), 7: (87, 82),
+                    9: (58, 106), 10: (57, 115), 12: (68, 100), 13: (75, 108),
+                }),
+                # f3: Stepping into opposite contact 2, open grimoire & fire spirit cleanly separated from robe
+                shift_pose(bp, 0, 0.0, {
+                    2: (51, 84), 3: (42, 88), 4: (34, 87),
+                    5: (71, 84), 6: (80, 88), 7: (88, 84),
+                    9: (71, 105), 10: (75, 114), 12: (51, 106), 13: (47, 115),
+                }),
+                # f4 (Contact 2 — Wide 39px opposite stride!): Opposite boot far forward, back boot far back
+                shift_pose(bp, 0, 0.5, {
+                    2: (51, 84), 3: (41, 89), 4: (33, 88),
+                    5: (71, 84), 6: (81, 88), 7: (89, 83),
+                    9: (75, 105), 10: (81, 114), 12: (48, 106), 13: (42, 115),
+                }),
+                # f5 (Passing 2 — Opposite knee lift!): Right boot upright, left knee clearly lifted
+                shift_pose(bp, 0, -0.5, {
+                    2: (52, 84), 3: (43, 88), 4: (35, 86),
+                    5: (70, 84), 6: (79, 87), 7: (87, 82),
+                    9: (53, 100), 10: (47, 108), 12: (60, 106), 13: (60, 115),
+                }),
+            ],
+            "attack_1": [
+                # f0: Upright 3/4 front cast prep — open grimoire steadied forward-left, casting arm winding back right
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 84), 3: (43, 88), 4: (35, 86),
+                    5: (70, 84), 6: (80, 83), 7: (90, 76),
+                    9: (55, 107), 10: (53, 115), 12: (70, 107), 13: (72, 115),
+                }),
+                # f1: Upright 3/4 front charge windup — casting arm drawn high back-right
+                shift_pose(bp, 1, 0.0, {
+                    2: (52, 84), 3: (44, 88), 4: (36, 86),
+                    5: (71, 83), 6: (82, 78), 7: (93, 70),
+                    9: (55, 107), 10: (53, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f2 (HIT — Upright 3/4 Front Fireball Cast Release!): Front grimoire extended forward-left + casting hand raised forward-high, neat upright boots!
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (38, 83), 4: (26, 82),
+                    5: (70, 83), 6: (79, 77), 7: (88, 70),
+                    9: (53, 107), 10: (50, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f3: Upright 3/4 front follow-through — front arm extended slightly upward-left
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (39, 81), 4: (28, 79),
+                    5: (70, 83), 6: (77, 81), 7: (85, 76),
+                    9: (53, 107), 10: (51, 115), 12: (70, 107), 13: (72, 115),
+                }),
+                # f4: Smooth upright return — hands settling back toward mage stance
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 84), 3: (43, 88), 4: (36, 86),
+                    5: (70, 84), 6: (79, 86), 7: (87, 82),
+                    9: (54, 107), 10: (53, 115), 12: (69, 107), 13: (72, 115),
+                }),
+                # f5: Clean upright recovery matching idle
+                shift_pose(bp, 0, 0.0),
+            ],
+            "dash": [
+                # Agile 3/4 front-visible mage glide dash to the left (face & front tunic stay clear!)
+                shift_pose(bp, -2, 0.5, {
+                    0: (53, 71), 1: (58, 81),
+                    2: (50, 84), 3: (42, 88), 4: (34, 87),
+                    5: (68, 84), 6: (79, 86), 7: (89, 84),
+                    9: (50, 106), 10: (46, 115), 12: (72, 106), 13: (78, 113),
+                }),
+                shift_pose(bp, -3, 0.0, {
+                    0: (51, 70), 1: (57, 80),
+                    2: (49, 83), 3: (40, 87), 4: (32, 86),
+                    5: (67, 83), 6: (80, 85), 7: (91, 83),
+                    9: (51, 105), 10: (47, 115), 12: (74, 105), 13: (81, 112),
+                }),
+                shift_pose(bp, -2, 0.5, {
+                    0: (53, 71), 1: (58, 81),
+                    2: (50, 84), 3: (42, 88), 4: (34, 87),
+                    5: (68, 84), 6: (79, 86), 7: (89, 84),
+                    9: (49, 106), 10: (45, 115), 12: (72, 106), 13: (77, 113),
+                }),
+                shift_pose(bp, -1, 0.0, {
+                    0: (55, 70), 1: (59, 80),
+                    2: (51, 84), 3: (43, 88), 4: (36, 87),
+                    5: (69, 84), 6: (79, 87), 7: (87, 84),
+                    9: (53, 106), 10: (51, 115), 12: (70, 106), 13: (74, 115),
+                }),
+            ],
+            "skill_q": [
+                # f0: Upright 3/4 front grimoire opening — open book forward-left, right hand rising
+                shift_pose(bp, 0, 0.0, {
+                    2: (51, 84), 3: (41, 85), 4: (32, 83),
+                    5: (70, 84), 6: (80, 82), 7: (89, 75),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (72, 115),
+                }),
+                # f1: Upright 3/4 front mana gathering — both hands lifted cleanly to shoulder/cheek height
+                shift_pose(bp, 0, -0.5, {
+                    2: (51, 83), 3: (41, 78), 4: (33, 70),
+                    5: (71, 83), 6: (81, 77), 7: (89, 70),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f2 (HIT 1 — Upright 3/4 Front Firestorm Wave 1!): Front book extended forward-left + rear casting hand high, neat upright boots!
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (37, 82), 4: (24, 80),
+                    5: (71, 82), 6: (81, 76), 7: (91, 69),
+                    9: (52, 107), 10: (49, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f3: Upright 3/4 front twin mana gather — both hands raised wide at shoulder height
+                shift_pose(bp, 0, -0.5, {
+                    2: (51, 83), 3: (40, 78), 4: (31, 70),
+                    5: (71, 83), 6: (82, 77), 7: (91, 69),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f4 (HIT 2 — Upright 3/4 Front Firestorm Wave 2!): Diagonal upward-left book extension + high casting palm!
+                shift_pose(bp, 0, -0.5, {
+                    2: (50, 82), 3: (38, 78), 4: (26, 73),
+                    5: (71, 82), 6: (81, 76), 7: (90, 69),
+                    9: (52, 107), 10: (49, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f5: Upright 3/4 front climax gather — symmetrical raised arms, proud upright stance!
+                shift_pose(bp, 0, -0.5, {
+                    2: (51, 83), 3: (42, 77), 4: (34, 69),
+                    5: (71, 83), 6: (81, 77), 7: (90, 69),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f6 (HIT 3 — Upright 3/4 Front Finale Firestorm Release!): Maximum forward-left book extension + sweeping casting arm!
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (36, 81), 4: (23, 79),
+                    5: (71, 83), 6: (82, 78), 7: (92, 71),
+                    9: (51, 107), 10: (48, 115), 12: (72, 107), 13: (75, 115),
+                }),
+                # f7: Smooth upright recovery matching idle stance!
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 84), 3: (44, 88), 4: (38, 86),
+                    5: (70, 84), 6: (79, 88), 7: (87, 83),
+                    9: (55, 107), 10: (54, 115), 12: (69, 107), 13: (71, 115),
+                }),
+            ],
+        }
+
+    # Universal ranged/caster archetype template (staff_priest)
     return {
         "idle": [
             shift_pose(bp, 0, 0.0),
@@ -489,8 +656,13 @@ def main(argv: list[str] | None = None) -> int:
         os.makedirs(op_dir, exist_ok=True)
         heights = []
         preview_imgs[anim_name] = []
-        # For archer action poses, keep skeleton span slightly more compact (-1.5px) so SDXL renders exact H_idle=82px!
-        eff_span = (target_span - 1.5) if (archetype == "longbow_archer" and anim_name in ("attack_1", "skill_q")) else target_span
+        # For archer & fire_elementalist action poses, keep skeleton span slightly more compact (-1.5px)
+        # so SDXL's natural action expansion lands dead-on H_idle (zero height pop)!
+        eff_span = (
+            (target_span - 1.5)
+            if (archetype in ("longbow_archer", "grimoire_mage") and anim_name in ("attack_1", "skill_q"))
+            else target_span
+        )
         for idx, raw_pose in enumerate(frames):
             norm_pose = normalize_pose_height(raw_pose, target_span=eff_span, anchor_foot_y=115.0, max_dev_ratio=0.015)
             op_im = draw_openpose_1024(norm_pose)

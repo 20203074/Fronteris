@@ -1,0 +1,17 @@
+{
+  "key": "flame_pillar",
+  "sourceId": "fire/flame-pillar",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "flame_pillar.png",
+  "frameCount": 16,
+  "frameWidth": 184,
+  "frameHeight": 256,
+  "fps": 20,
+  "loop": false,
+  "blendMode": "add",
+  "pivot": [
+    92,
+    232
+  ]
+}

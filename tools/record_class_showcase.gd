@@ -108,6 +108,24 @@ func _find_right_dummy() -> Node3D:
 				best = d
 	return best
 
+func _sum_dummy_hits() -> int:
+	var total := 0
+	for d in get_nodes_in_group("skill_targets"):
+		total += int(d.get("TotalHitsReceived"))
+	return total
+
+func _read_slot_texts(scene: Node) -> Dictionary:
+	var lbl_j := scene.get("SlotBasicLabel") as Label
+	var lbl_q := scene.get("SlotQLabel") as Label
+	var lbl_e := scene.get("SlotELabel") as Label
+	var lbl_r := scene.get("SlotRLabel") as Label
+	return {
+		"J": lbl_j.text if lbl_j != null else "",
+		"Q": lbl_q.text if lbl_q != null else "",
+		"E": lbl_e.text if lbl_e != null else "",
+		"R": lbl_r.text if lbl_r != null else "",
+	}
+
 func _run() -> void:
 	var packed := load("res://scenes/hd2d_lookdev.tscn") as PackedScene
 	if packed == null:
@@ -147,12 +165,22 @@ func _run() -> void:
 		return
 
 	# =========================================================================
-	# S1: Golden Hour Idle & Walk (FullSheetAnims, contact blob shadow, zero floor puddle)
+	# S1: Golden Hour Idle & Walk Wide Stride (FullSheetAnims, contact blob shadow, zero floor puddle)
 	# =========================================================================
 	var s1_idle := await _grab_viewport()
 	_press_key(KEY_D, true)
-	await _wait_frames(10)
-	var s1_walk := await _grab_viewport()
+	var s1_walk: Image = null
+	for _w in range(40):
+		await process_frame
+		var cur_a: String = str(player.get("CurrentAnimName"))
+		var cur_f: int = int(player.get("CurrentAnimFrame"))
+		if cur_a == "walk" and (cur_f == 1 or cur_f == 4):
+			s1_walk = await _grab_viewport()
+			metrics["s1_walk_captured_frame"] = cur_f
+			break
+	if s1_walk == null:
+		s1_walk = await _grab_viewport()
+		metrics["s1_walk_captured_frame"] = int(player.get("CurrentAnimFrame"))
 	_press_key(KEY_D, false)
 	await _wait_frames(4)
 
@@ -172,14 +200,14 @@ func _run() -> void:
 	# S2: J Basic Attack + exact OnAnimHitFrame VFX & dummy damage sync
 	# =========================================================================
 	var is_ranged: bool = RANGED_CLASSES.has(target_class_id)
-	var combat_stand_dx: float = 2.35 if is_ranged else 1.15
+	var combat_stand_dx: float = 2.60 if is_ranged else 1.15
 	player.global_position = Vector3(dpos.x - combat_stand_dx, 0.0, dpos.z + 0.06)
 	_press_key(KEY_D, true); await _wait_frames(2); _press_key(KEY_D, false)
 	cam_rig.call("SnapToTarget")
 	caster.call("ResetCooldowns")
 	await _wait_frames(5)
 
-	var dummy_hits_before: int = int(right_dummy.get("TotalHitsReceived"))
+	var dummy_hits_before: int = _sum_dummy_hits()
 	var h_before: int = int(caster.get("HitFrameEventsHandled"))
 	var started_j: bool = bool(caster.call("TryBasicAttack"))
 	var caught_j_hit := false
@@ -193,8 +221,8 @@ func _run() -> void:
 			await _wait_frames(2 if is_ranged else 1)
 			await _snap_still("S2_attack1_hitframe.png")
 			break
-	await _wait_frames(18)
-	var dummy_hits_after_j: int = int(right_dummy.get("TotalHitsReceived"))
+	await _wait_frames(22)
+	var dummy_hits_after_j: int = _sum_dummy_hits()
 	metrics["attack_1_started"] = started_j
 	metrics["attack_1_hit_synced"] = caught_j_hit
 	metrics["attack_1_dummy_hit_delta"] = dummy_hits_after_j - dummy_hits_before
@@ -222,7 +250,7 @@ func _run() -> void:
 		push_error("[S3] Dash AtlasTexture afterimage verification failed!")
 		quit(12)
 		return
-	await _wait_frames(14)
+	await _wait_frames(18)
 
 	# =========================================================================
 	# S4: Q Dedicated skill_q 8f motion + multi-hit hitFrames VFX sync
@@ -234,13 +262,13 @@ func _run() -> void:
 	caster.call("ResetCooldowns")
 	await _wait_frames(5)
 
-	var q_dummy_before: int = int(right_dummy.get("TotalHitsReceived"))
+	var q_dummy_before: int = _sum_dummy_hits()
 	var q_before: int = int(caster.get("HitFrameEventsHandled"))
 	var started_q: bool = bool(caster.call("TryCast", 1)) # SkillSlot.ActiveQ
 	var q_tags: Array = []
 	var last_tag: String = ""
 	var snapped_s4 := false
-	for _s in range(65):
+	for _s in range(70):
 		await process_frame
 		var tag: String = str(caster.get("LastHitFrameEventTag"))
 		if tag != last_tag and tag.begins_with("skill_q@"):
@@ -251,9 +279,9 @@ func _run() -> void:
 				snapped_s4 = true
 				await _wait_frames(2 if is_ranged else 1)
 				await _snap_still("S4_skill_q_action.png")
-	await _wait_frames(18)
+	await _wait_frames(20)
 	var q_after: int = int(caster.get("HitFrameEventsHandled"))
-	var q_dummy_after: int = int(right_dummy.get("TotalHitsReceived"))
+	var q_dummy_after: int = _sum_dummy_hits()
 	metrics["skill_q_started"] = started_q
 	metrics["skill_q_hit_count"] = q_after - q_before
 	metrics["skill_q_hit_tags"] = q_tags
@@ -264,7 +292,7 @@ func _run() -> void:
 		return
 
 	# =========================================================================
-	# S5: [5] Night + [L] Lantern Normal-Map Left/Right Flip + Regression of all 5 classes!
+	# S5: [5] Night + [L] Lantern Normal-Map Left/Right Flip + 5-Class HUD & Regression!
 	# =========================================================================
 	_send_unhandled_key(scene, KEY_5) # Switch to Night
 	player.global_position = Vector3(-0.35, 0.0, 1.35)
@@ -281,43 +309,53 @@ func _run() -> void:
 	await _wait_frames(8)
 	var s5_right := await _grab_viewport()
 
-	# Dynamic 5-class regression: any class with anims/anims.json MUST be FullSheetAnims+Normal; others MUST be PartRig+Shader!
+	# Dynamic 5-class regression: verify FullSheetAnims+Normal vs PartRig+Shader AND class-specific bottom HUD skill names!
 	var reg_modes: Dictionary = {}
-	var reg_panels: Array[Image] = [s5_left, s5_right]
-	for cid_key in ["paladin", "priest", "archer", "fire_elementalist", "flame_rogue"]:
+	var hud_5class: Dictionary = {}
+	var other_panels: Array[Image] = []
+	for cid_key in ["paladin", "flame_rogue", "archer", "fire_elementalist", "priest"]:
 		var ci: int = int(CLASS_INDEX_MAP[cid_key])
 		var has_anims_manifest: bool = FileAccess.file_exists("res://assets/sprites/classes/" + cid_key + "/anims/anims.json")
 		scene.call("SelectCharacterClass", ci, false)
-		await _wait_frames(3)
+		await _wait_frames(4)
 		var m_str: String = str(player.get("RenderModeName"))
 		var n_on: bool = bool(player.get("HasActiveNormalMap"))
 		var sh_on: bool = spr.material_override is ShaderMaterial
 		reg_modes[cid_key] = {"mode": m_str, "normal": n_on, "shader": sh_on, "expected_full": has_anims_manifest}
+		hud_5class[cid_key] = _read_slot_texts(scene)
+		print("[HUD-5CLASS] ", cid_key, " (", m_str, ", norm=", n_on, ") -> Q=", str(hud_5class[cid_key]["Q"]).replace("\n", " | "))
 		if has_anims_manifest:
 			if m_str != "FullSheetAnims" or not n_on:
 				push_error("[S5] FullSheetAnims regression failed on " + cid_key + ": " + m_str + " norm=" + str(n_on))
 				quit(14)
 				return
-			if cid_key != target_class_id and reg_panels.size() < 4:
-				reg_panels.append(await _grab_viewport())
 		else:
 			if m_str != "PartRig" or not sh_on:
 				push_error("[S5] PartRig regression failed on " + cid_key + ": " + m_str)
 				quit(15)
 				return
+		if cid_key != target_class_id:
+			other_panels.append(await _grab_viewport())
 	metrics["regression_all_5_classes"] = reg_modes
+	metrics["hud_5class_labels"] = hud_5class
 
-	# Build S5 multi-panel composite: Night Left | Night Right | Completed FullSheetAnims regressions (e.g. Paladin, FlameRogue)
-	var n_panels: int = reg_panels.size()
-	var tw: int = 560 if n_panels == 4 else 640
-	var th: int = 315 if n_panels == 4 else 360
+	# Compose clean 2x3 S5 sheet (1932x726):
+	# Row 0: Target Night Left | Target Night Right | Other Class #1
+	# Row 1: Other Class #2    | Other Class #3     | Other Class #4
+	var grid_imgs: Array[Image] = [s5_left, s5_right]
+	for im in other_panels:
+		grid_imgs.append(im)
+	var tw := 640
+	var th := 360
 	var gap := 6
-	var s5_comp := Image.create(tw * n_panels + gap * (n_panels - 1), th, false, s5_left.get_format())
+	var s5_comp := Image.create(tw * 3 + gap * 2, th * 2 + gap, false, s5_left.get_format())
 	s5_comp.fill(Color(0.03, 0.04, 0.09, 1.0))
-	for idx in range(n_panels):
-		var src_im: Image = reg_panels[idx].duplicate()
+	for idx in range(mini(6, grid_imgs.size())):
+		var col := idx % 3
+		var row := idx / 3
+		var src_im: Image = grid_imgs[idx].duplicate()
 		src_im.resize(tw, th, Image.INTERPOLATE_LANCZOS)
-		s5_comp.blit_rect(src_im, Rect2i(0, 0, tw, th), Vector2i(idx * (tw + gap), 0))
+		s5_comp.blit_rect(src_im, Rect2i(0, 0, tw, th), Vector2i(col * (tw + gap), row * (th + gap)))
 	s5_comp.save_png(stills_dir + "/S5_night_normal_flip_and_regression.png")
 	print("[STILL] ", stills_dir + "/S5_night_normal_flip_and_regression.png (", s5_comp.get_width(), "x", s5_comp.get_height(), ")")
 

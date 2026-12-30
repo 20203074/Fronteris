@@ -135,6 +135,35 @@ RECIPES: list[dict[str, object]] = [
             "seed": 11,
         },
     },
+    {
+        "key": "firestorm_tornado",
+        "group": "combat",
+        "fx_id": "fire/fire-tornado",
+        "fps": 18,
+        "max_frames": 16,
+        "blend_mode": "add",
+        "clean_alpha_threshold": 24,
+        "opts": {
+            "palette": ["#6e1810", "#b82818", "#e84a1e", "#ff7828", "#ffae38", "#ffd85a", "#fff098", "#fff9d2", "#ffffff"],
+            "height": 76,
+            "seed": 4,
+        },
+    },
+    {
+        "key": "flame_pillar",
+        "group": "combat",
+        "fx_id": "fire/flame-pillar",
+        "fps": 20,
+        "frame_slice": [11, 27],
+        "blend_mode": "add",
+        "clean_alpha_threshold": 24,
+        "opts": {
+            "palette": ["#6e1810", "#b82818", "#e84a1e", "#ff7828", "#ffae38", "#ffd85a", "#fff098", "#fff9d2", "#ffffff"],
+            "stone": "#100808",
+            "height": 110,
+            "seed": 5,
+        },
+    },
     # --- ENVIRONMENT VFX ---
     {
         "key": "campfire_loop",

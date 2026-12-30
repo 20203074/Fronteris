@@ -29,15 +29,17 @@
 | **월드 프롭** | 채집 목재 / 석재 / 꺼진 모닥불 / 석비 / 포탈 | `game/assets/sprites/props/{harvest_wood,harvest_stone,campfire_unlit,relic_stele,portal_rune}.png` | `128×128` | 투명, 기준선 `y=118` | Lossless, `mipmaps=false` |
 | **거점 시설** | 모닥불 / 훈련 거치대 / 가로등 프리팹 | `game/scenes/world/props/{hub_plaza_campfire,hub_training_rack,hub_plaza_lantern}.tscn` | 프리팹 서브씬 | 원점 `(0,0,0)` 바닥 중심 | 씬 직접 편집/교체 |
 | **환경 파티클** | 연기 / 먼지 / 떨어지는 낙엽 | `game/assets/vfx/env/{pixel_smoke,pixel_mote,pixel_leaf}.png` | `32×32` / `16×16` | 투명 도트 입자 | Lossless, `mipmaps=false` |
-| **전투 VFX (`pixelfx`)** | 기본 참격 / 회전베기(금·진홍) / 타격 스파크 / 대시 / 성광 가드 / 채집·건설 버스트 | `game/assets/vfx/pixelfx/combat/{slash_basic_gold,spin_slash_gold,spin_slash_crimson,hit_spark,dash_burst,divine_shield,gather_burst}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON의 `frameCount/fps/blendMode` 자동 적용 | Lossless, `mipmaps=false` |
+| **전투 VFX (`pixelfx`)** | 기본 참격 / 회전베기(금·진홍) / 타격 스파크 / 대시 / 성광 가드 / 채집·건설 버스트 / 화염 폭풍·불기둥 | `game/assets/vfx/pixelfx/combat/{slash_basic_gold,spin_slash_gold,spin_slash_crimson,hit_spark,dash_burst,divine_shield,gather_burst,firestorm_tornado,flame_pillar}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON의 `frameCount/fps/blendMode` 자동 적용 | Lossless, `mipmaps=false` |
+| **상태이상 아이콘** | 경직/기절 머리 위 회전 별 아이콘 | `game/assets/vfx/status/vfx_status_stagger.png` | `288×24` (`48×24` × 6f 가로 스트립) | 투명, 하드 바이너리 알파, `10fps` 루프 | Lossless, `mipmaps=false` |
 | **환경 VFX (`pixelfx`)** | 모닥불 불꽃 루프 / 연기 / 유적 포탈 리프트·마법진 / 낙엽 / 반딧불 | `game/assets/vfx/pixelfx/env/{campfire_loop,smoke_plume,portal_rift,portal_rune_circle,falling_leaves_loop,fireflies_loop}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON 자동 적용 | Lossless, `mipmaps=false` |
 
 ---
 
-## 3. 대형 몬스터 규격 확장 (`sprite_meta.json`) 및 다중 모션 (`anims/`)
+## 3. 대형 몬스터 규격 확장 (`sprite_meta.json`) · 다중 모션 (`anims/`) · 경직(`stagger`/`hurt`) 핫스왑
 
 - 기본 `128×128`보다 큰 몬스터(`192×192`, `256×256`)는 해당 폴더에 `sprite_meta.json`(`frameWidth`, `frameHeight`, `baselineY`, `pixelSize`, `defaultFacingRight`)을 추가하면 즉시 반영됩니다.
 - `<폴더>/anims/anims.json` + 가로 스트립 PNG를 추가하면 정적 `base.png`보다 우선해 계단식 다중 모션이 자동 재생됩니다.
+- **경직(CC) 스프라이트 자동 연동 (`WorldSpriteVisual.cs`):** 몬스터 폴더의 `anims/anims.json`에 `"stagger"`(1순위) 또는 `"hurt"`(2순위) 클립을 등록하면, 코드 수정 없이 경직 발동 시 해당 모션 스트립을 자동 재생하고 해제 시 `"idle"`로 복귀합니다. 클립이 없는 `base.png` 몬스터는 몸체 틸트 반동(`16.5°`)·미세 진동(`±0.032m`)·경직 틴트·머리 위 `vfx_status_stagger.png` 아이콘·AI 일시 정지가 자동 적용됩니다.
 
 ---
 

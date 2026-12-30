@@ -1,0 +1,17 @@
+{
+  "key": "firestorm_tornado",
+  "sourceId": "fire/fire-tornado",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "firestorm_tornado.png",
+  "frameCount": 16,
+  "frameWidth": 120,
+  "frameHeight": 152,
+  "fps": 18,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    60,
+    136
+  ]
+}

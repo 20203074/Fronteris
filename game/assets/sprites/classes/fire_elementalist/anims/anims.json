@@ -1,0 +1,62 @@
+{
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "baselineY": 118,
+  "defaultFacingRight": false,
+  "animations": {
+    "idle": {
+      "file": "idle.png",
+      "frameCount": 6,
+      "fps": 7.0,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true,
+      "normalFile": "idle_normal.png"
+    },
+    "walk": {
+      "file": "walk.png",
+      "frameCount": 6,
+      "fps": 10.0,
+      "loop": true,
+      "hitFrames": [],
+      "allowMove": true,
+      "normalFile": "walk_normal.png"
+    },
+    "attack_1": {
+      "file": "attack_1.png",
+      "frameCount": 6,
+      "fps": 13.0,
+      "loop": false,
+      "hitFrames": [
+        2
+      ],
+      "allowMove": false,
+      "normalFile": "attack_1_normal.png",
+      "nextAnim": "idle"
+    },
+    "dash": {
+      "file": "dash.png",
+      "frameCount": 4,
+      "fps": 11.0,
+      "loop": false,
+      "hitFrames": [],
+      "allowMove": false,
+      "normalFile": "dash_normal.png",
+      "nextAnim": "idle"
+    },
+    "skill_q": {
+      "file": "skill_q.png",
+      "frameCount": 8,
+      "fps": 14.0,
+      "loop": false,
+      "hitFrames": [
+        2,
+        4,
+        6
+      ],
+      "allowMove": false,
+      "normalFile": "skill_q_normal.png",
+      "nextAnim": "idle"
+    }
+  }
+}

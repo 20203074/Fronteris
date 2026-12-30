@@ -398,28 +398,32 @@ public partial class Hd2dSkillCaster : Node3D
         }
         else
         {
+            bool isFireball = cls.Id == CharacterClassCatalog.FireElementalistId;
             spr = new Sprite3D
             {
                 Texture = _texBasicProj,
                 Hframes = 4,
                 Vframes = 3,
                 FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
-                PixelSize = 0.022f,
+                PixelSize = isFireball ? 0.023f : 0.022f,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
                 Shaded = false,
                 DoubleSided = true,
                 AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
-                Modulate = new Color(1.32f, 1.32f, 1.32f, 1.0f),
-                RotationDegrees = new Vector3(-30.0f, 0.0f, 0.0f),
+                Modulate = isFireball
+                    ? new Color(1.16f, 1.10f, 1.04f, 1.0f)
+                    : new Color(1.32f, 1.32f, 1.32f, 1.0f),
+                RotationDegrees = new Vector3(-28.0f, 0.0f, 0.0f),
             };
         }
         root.AddChild(spr);
 
+        bool isFireElem = cls.Id == CharacterClassCatalog.FireElementalistId;
         var light = new OmniLight3D
         {
             LightColor = cls.AccentColor,
-            LightEnergy = useCrispArrow ? 0.45f : 1.9f,
-            OmniRange = useCrispArrow ? 1.5f : 2.8f,
+            LightEnergy = useCrispArrow ? 0.45f : (isFireElem ? 1.35f : 1.9f),
+            OmniRange = useCrispArrow ? 1.5f : (isFireElem ? 2.4f : 2.8f),
             ShadowEnabled = false,
         };
         root.AddChild(light);
@@ -430,7 +434,7 @@ public partial class Hd2dSkillCaster : Node3D
 
         SpawnHitSparkFlipbook(muzzlePos, cls.AccentColor, pixelSize: useCrispArrow ? 0.011f : 0.014f);
 
-        float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : 10.2f;
+        float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : (isFireElem ? 11.2f : 10.2f);
         _projectiles.Add(new ActiveProjectile
         {
             Root = root,
@@ -560,6 +564,13 @@ public partial class Hd2dSkillCaster : Node3D
             return;
         }
 
+        // Fire Elementalist dedicated ranged Q ([Q] 화염 폭풍): synchronized Firestorm eruption on skill_q hitFrames ([2, 4, 6])
+        if (Player.CurrentClass.Id == CharacterClassCatalog.FireElementalistId)
+        {
+            FireElementalistFirestormWave(spec, hitIdx, dmgPerHit, isCrimson);
+            return;
+        }
+
         Color accentCol = isCrimson
             ? new Color(1.0f, 0.44f, 0.18f, 1.0f)
             : (Player.CurrentClass.Id == CharacterClassCatalog.FlameRogueId
@@ -682,6 +693,129 @@ public partial class Hd2dSkillCaster : Node3D
                 FixedRow = useCrispArrow ? -1 : cls.BasicProjectileRow,
                 HealPerHit = isCrimson ? spec.HealPerHit : 0,
             });
+        }
+    }
+
+    private void FireElementalistFirestormWave(CompiledSkillSpec spec, int hitIdx, int dmgPerHit, bool isCrimson)
+    {
+        if (Player == null) return;
+
+        Vector3 forward = GetFlatForward();
+        Vector3 right = new Vector3(-forward.Z, 0.0f, forward.X).Normalized();
+        Vector3 origin = Player.GlobalPosition;
+        Vector3 blastCenter = origin + forward * 2.35f;
+
+        // Soft-lock Firestorm epicenter onto the closest forward target within ranged reach (0.8m..3.8m)
+        float bestDist = float.MaxValue;
+        Vector2 fFlat = new Vector2(forward.X, forward.Z).Normalized();
+        foreach (Node node in GetTree().GetNodesInGroup(SkillTargetDummy.TargetGroup))
+        {
+            if (node is not IDamageableTarget target) continue;
+            Vector3 tPos = target.GetTargetWorldPosition();
+            Vector2 dFlat = new Vector2(tPos.X - origin.X, tPos.Z - origin.Z);
+            float dist = dFlat.Length();
+            if (dist < 0.65f || dist > 3.85f) continue;
+            if (dFlat.Normalized().Dot(fFlat) >= 0.35f && dist < bestDist)
+            {
+                bestDist = dist;
+                blastCenter = new Vector3(tPos.X, origin.Y, tPos.Z);
+            }
+        }
+
+        Color fireAccent = isCrimson
+            ? new Color(1.0f, 0.38f, 0.18f, 1.0f)
+            : new Color(1.0f, 0.56f, 0.20f, 1.0f);
+        float aoeRadius = MathF.Max(1.85f, spec.Radius);
+
+        // Clean additive pixelfx + crisp pixel vortex layering (ZERO dark twilight fringes!)
+        if (hitIdx == 0)
+        {
+            // Grimoire muzzle cast spark
+            SpawnHitSparkFlipbook(Player.GetWeaponMuzzleWorldPosition(), fireAccent, pixelSize: 0.012f);
+
+            // Fiery additive summoning rune circle flat on ground under the Firestorm epicenter
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "env",
+                "portal_rune_circle",
+                blastCenter + new Vector3(0.0f, 0.06f, 0.0f),
+                pixelSize: 0.021f,
+                tint: new Color(1.0f, 0.54f, 0.18f, 0.86f),
+                billboard: false,
+                rotationDegrees: new Vector3(-90.0f, 0.0f, 0.0f),
+                fadeOut: true);
+
+            // Centerpiece spinning pixel fire tornado (additive BlendMode.Add -> zero dark edges!)
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "firestorm_tornado",
+                blastCenter + new Vector3(0.0f, 0.96f, 0.0f),
+                pixelSize: 0.0145f,
+                tint: new Color(1.0f, 0.92f, 0.78f, 0.96f),
+                billboard: true,
+                fadeOut: true);
+
+            SpawnCrimsonVortexFlipbook(blastCenter, aoeRadius * 0.88f, hitIdx);
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 0.90f, 0.0f), fireAccent, 2.4f, 4.2f, 0.65f);
+        }
+        else if (hitIdx == 1)
+        {
+            // Twin flanking additive flame pillars erupting left & right of the Firestorm core
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "flame_pillar",
+                blastCenter - right * 0.72f + new Vector3(0.0f, 0.88f, 0.0f),
+                pixelSize: 0.0085f,
+                tint: new Color(1.0f, 0.88f, 0.72f, 0.94f),
+                billboard: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "flame_pillar",
+                blastCenter + right * 0.72f + new Vector3(0.0f, 0.88f, 0.0f),
+                pixelSize: 0.0085f,
+                tint: new Color(1.0f, 0.88f, 0.72f, 0.94f),
+                billboard: true,
+                flipH: true,
+                fadeOut: true);
+
+            SpawnCrimsonVortexFlipbook(blastCenter, aoeRadius * 0.95f, hitIdx);
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 0.95f, 0.0f), fireAccent, 2.2f, 4.2f, 0.55f);
+        }
+        else
+        {
+            // Climax central flame pillar + additive crimson-gold shockwave ring!
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "flame_pillar",
+                blastCenter + new Vector3(0.0f, 1.02f, 0.0f),
+                pixelSize: 0.0102f,
+                tint: new Color(1.0f, 0.94f, 0.80f, 0.98f),
+                billboard: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "spin_slash_crimson",
+                blastCenter + new Vector3(0.0f, 0.44f, 0.0f),
+                pixelSize: 0.0155f,
+                tint: new Color(1.0f, 0.74f, 0.34f, 0.92f),
+                billboard: false,
+                rotationDegrees: new Vector3(-62.0f, 0.0f, 0.0f),
+                fadeOut: true);
+
+            SpawnCrimsonVortexFlipbook(blastCenter, aoeRadius, hitIdx);
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 1.05f, 0.0f), fireAccent, 2.8f, 4.6f, 0.55f);
+        }
+
+        int hitCount = ApplyAoEDamage(blastCenter, aoeRadius, dmgPerHit, fireAccent, isStagger: hitIdx == 2, triggerHitstop: hitIdx == 0);
+        if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
+        {
+            SpawnPlayerHealPopup(spec.HealPerHit * hitCount);
         }
     }
 

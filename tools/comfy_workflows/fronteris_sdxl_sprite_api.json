@@ -40,7 +40,7 @@
       "crop_position": "pad",
       "sharpening": 0.0
     },
-    "_meta": { "title": "Prep Image For CLIPVision (Pad)" }
+    "_meta": { "title": "Prep Image For CLIPVision (Pad Smooth)" }
   },
   "6": {
     "class_type": "IPAdapterAdvanced",
@@ -48,14 +48,14 @@
       "model": ["3", 0],
       "ipadapter": ["3", 1],
       "image": ["5", 0],
-      "weight": 0.72,
-      "weight_type": "style and composition",
+      "weight": 0.85,
+      "weight_type": "linear",
       "combine_embeds": "concat",
       "start_at": 0.0,
-      "end_at": 0.80,
-      "embeds_scaling": "V only"
+      "end_at": 0.88,
+      "embeds_scaling": "K+V w/ C penalty"
     },
-    "_meta": { "title": "IPAdapter Advanced (Style & Composition)" }
+    "_meta": { "title": "IPAdapter Advanced (Clean High-Fidelity Design Lock)" }
   },
   "7": {
     "class_type": "CLIPTextEncode",
@@ -94,12 +94,12 @@
       "negative": ["8", 0],
       "control_net": ["9", 0],
       "image": ["10", 0],
-      "strength": 0.78,
+      "strength": 0.72,
       "start_percent": 0.0,
-      "end_percent": 0.85,
+      "end_percent": 0.78,
       "vae": ["1", 2]
     },
-    "_meta": { "title": "Apply ControlNet (OpenPose)" }
+    "_meta": { "title": "Apply ControlNet (OpenPose Balanced)" }
   },
   "12": {
     "class_type": "EmptyLatentImage",

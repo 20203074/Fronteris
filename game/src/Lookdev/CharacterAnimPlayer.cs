@@ -38,6 +38,7 @@ public sealed class CharacterAnimPlayer
     private float _frameTimer;
     private float _idleTimer;
     private bool _isOneShotAction;
+    private bool _isCrowdControlLock;
     private bool _comboBuffered;
     private int _lastHitEventFrame = -1;
 
@@ -47,6 +48,7 @@ public sealed class CharacterAnimPlayer
         _frameTimer = 0.0f;
         _idleTimer = 0.0f;
         _isOneShotAction = false;
+        _isCrowdControlLock = false;
         _comboBuffered = false;
         _lastHitEventFrame = -1;
         StartClip(CharacterAnimKeys.Idle, isOneShot: false, forceRestart: true);
@@ -60,8 +62,39 @@ public sealed class CharacterAnimPlayer
         _frameTimer = 0.0f;
         _idleTimer = 0.0f;
         _isOneShotAction = false;
+        _isCrowdControlLock = false;
         _comboBuffered = false;
         _lastHitEventFrame = -1;
+    }
+
+    /// <summary>
+    /// Enters a Crowd Control animation lock (e.g., "stagger" -> "hurt") for hot-swapped monster/NPC anims.
+    /// Loops if the clip is looping, or holds the impact frame cleanly until EndCrowdControlClip() is called.
+    /// </summary>
+    public bool StartCrowdControlClip(string preferredAnim, string fallbackAnim)
+    {
+        if (AnimSet == null) return false;
+        string? chosen = null;
+        if (AnimSet.HasClip(preferredAnim)) chosen = preferredAnim;
+        else if (AnimSet.HasClip(fallbackAnim)) chosen = fallbackAnim;
+        if (chosen == null) return false;
+
+        _isCrowdControlLock = true;
+        _isOneShotAction = true;
+        _comboBuffered = false;
+        _idleTimer = 0.0f;
+        StartClip(chosen, isOneShot: true, forceRestart: true);
+        return true;
+    }
+
+    /// <summary>Exits Crowd Control animation lock and restores idle cleanly.</summary>
+    public void EndCrowdControlClip()
+    {
+        if (!_isCrowdControlLock) return;
+        _isCrowdControlLock = false;
+        _isOneShotAction = false;
+        _comboBuffered = false;
+        StartClip(CharacterAnimKeys.Idle, isOneShot: false, forceRestart: true);
     }
 
     public bool HasAnim(string animName) => AnimSet?.HasClip(animName) ?? false;
@@ -212,6 +245,19 @@ public sealed class CharacterAnimPlayer
             }
 
             // Reached end of strip
+            if (_isCrowdControlLock)
+            {
+                if (CurrentClip.Loop)
+                {
+                    CurrentFrame = 0;
+                }
+                else
+                {
+                    CurrentFrame = Math.Max(0, CurrentClip.FrameCount - 1);
+                }
+                break;
+            }
+
             if (CurrentClip.Loop && !_isOneShotAction)
             {
                 CurrentFrame = 0;
