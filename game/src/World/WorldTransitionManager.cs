@@ -43,9 +43,16 @@ public partial class WorldTransitionManager : Node3D
 
     public WorldGraphData Graph { get; private set; } = null!;
     public WorldProgressState Progress { get; private set; } = null!;
+    public IPartySessionTransport SessionTransport { get; private set; } = new OfflineHostSessionTransport();
     public WorldMapOverlay? MapOverlay { get; private set; }
     public CapitalFacilityOverlay? FacilityOverlay { get; private set; }
+    public GuildQuestOverlay? QuestOverlay { get; private set; }
+    public QuestTrackerHud? QuestTracker { get; private set; }
+    public BossHudBar? BossBar { get; private set; }
+    public HostSessionOverlay? HostOverlay { get; private set; }
     public Node3D? ActiveMapRoot { get; private set; }
+    public string SaveSlotName { get; set; } = "slot1";
+    public bool AutoSaveEnabled { get; set; } = true;
     public bool IsTransitioning { get; private set; }
     public int MapTransitionEpoch { get; private set; }
     public FrontierTimePreset CurrentTimePreset { get; private set; } = FrontierTimePreset.GoldenAfternoon;
@@ -75,6 +82,9 @@ public partial class WorldTransitionManager : Node3D
     private PanelContainer? _promptPanel;
     private Label? _toastLabel;
     private PanelContainer? _toastPanel;
+    private Label? _promotionLabel;
+    private PanelContainer? _promotionPanel;
+    private float _promotionRemaining;
     private Label? _skillBarLabel;
     private Button?[] _classButtons = Array.Empty<Button?>();
 
@@ -93,6 +103,8 @@ public partial class WorldTransitionManager : Node3D
     {
         Graph = WorldGraphData.CreateConcentricFrontier();
         Progress = new WorldProgressState();
+        Progress.RankPromoted += OnAdventurerRankPromoted;
+        SessionTransport.StartHostSession(Progress);
 
         _uiFont = new SystemFont
         {
@@ -252,7 +264,9 @@ public partial class WorldTransitionManager : Node3D
         bool locked = IsTransitioning
             || (SkillOverlay?.IsOpen == true)
             || (MapOverlay?.IsOpen == true)
-            || (FacilityOverlay?.IsOpen == true);
+            || (FacilityOverlay?.IsOpen == true)
+            || (QuestOverlay?.IsOpen == true)
+            || (HostOverlay?.IsOpen == true);
         if (Player != null) Player.InputLocked = locked;
         if (SkillCaster != null) SkillCaster.InputLocked = locked;
     }
@@ -336,28 +350,44 @@ public partial class WorldTransitionManager : Node3D
         _promptLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.94f, 0.74f, 1.0f));
         _promptPanel.AddChild(_promptLabel);
 
-        // 5) Compact top-right status toast
+        // 5) Compact top-right status toast (wide & wrapped so long byproduct drops never clip!)
         _toastPanel = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _toastPanel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _toastPanel.OffsetLeft = -490.0f;
-        _toastPanel.OffsetTop = 56.0f;
+        _toastPanel.OffsetLeft = -560.0f;
+        _toastPanel.OffsetTop = 148.0f;
         _toastPanel.OffsetRight = -14.0f;
-        _toastPanel.OffsetBottom = 90.0f;
+        _toastPanel.OffsetBottom = 186.0f;
         _toastPanel.AddThemeStyleboxOverride("panel", MakeHudStyle(new Color(0.06f, 0.11f, 0.14f, 0.92f), new Color(0.50f, 0.88f, 0.96f, 0.80f)));
         _hudLayer.AddChild(_toastPanel);
 
-        _toastLabel = new Label { HorizontalAlignment = HorizontalAlignment.Right };
+        _toastLabel = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _toastLabel.AddThemeFontOverride("font", _uiFont);
         _toastLabel.AddThemeFontSizeOverride("font_size", 13);
         _toastLabel.AddThemeColorOverride("font_color", new Color(0.90f, 0.98f, 1.0f, 1.0f));
         _toastPanel.AddChild(_toastLabel);
 
+        // 5B) Top-right golden Adventurer Rank Promotion Banner (fires on E- -> E -> E+ -> D- ...!)
+        _promotionPanel = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _promotionPanel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _promotionPanel.OffsetLeft = -560.0f;
+        _promotionPanel.OffsetTop = 58.0f;
+        _promotionPanel.OffsetRight = -14.0f;
+        _promotionPanel.OffsetBottom = 112.0f;
+        _promotionPanel.AddThemeStyleboxOverride("panel", MakeHudStyle(new Color(0.14f, 0.10f, 0.04f, 0.94f), new Color(1.0f, 0.84f, 0.36f, 0.96f)));
+        _hudLayer.AddChild(_promotionPanel);
+
+        _promotionLabel = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _promotionLabel.AddThemeFontOverride("font", _uiFont);
+        _promotionLabel.AddThemeFontSizeOverride("font_size", 13);
+        _promotionLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.94f, 0.64f, 1.0f));
+        _promotionPanel.AddChild(_promotionLabel);
+
         // 6) Compact bottom action bar
         var barPanel = new PanelContainer();
         barPanel.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        barPanel.OffsetLeft = -355.0f;
+        barPanel.OffsetLeft = -450.0f;
         barPanel.OffsetTop = -48.0f;
-        barPanel.OffsetRight = 355.0f;
+        barPanel.OffsetRight = 450.0f;
         barPanel.OffsetBottom = -12.0f;
         barPanel.AddThemeStyleboxOverride("panel", MakeHudStyle(new Color(0.06f, 0.07f, 0.12f, 0.82f), new Color(0.84f, 0.70f, 0.42f, 0.55f)));
         _hudLayer.AddChild(barPanel);
@@ -367,6 +397,15 @@ public partial class WorldTransitionManager : Node3D
         _skillBarLabel.AddThemeFontSizeOverride("font_size", 12);
         _skillBarLabel.AddThemeColorOverride("font_color", new Color(0.95f, 0.92f, 0.84f, 1.0f));
         barPanel.AddChild(_skillBarLabel);
+
+        // 6B) Right-middle compact Quest Tracker HUD ([T] toggle, synced with [H]!)
+        QuestTracker = new QuestTrackerHud { Name = "QuestTrackerHud" };
+        _hudLayer.AddChild(QuestTracker);
+        QuestTracker.Initialize(Progress);
+
+        // 6C) Top-center Regional World Boss HP & Break Bar
+        BossBar = new BossHudBar { Name = "BossHudBar" };
+        _hudLayer.AddChild(BossBar);
 
         // 7) [M] Concentric 3-Ring World Map Overlay
         var mapLayer = new CanvasLayer { Name = "WorldMapLayer", Layer = 12 };
@@ -387,8 +426,34 @@ public partial class WorldTransitionManager : Node3D
         FacilityOverlay.EquipmentStatsChanged += () =>
         {
             SyncEquipmentAttackPower();
+            AutoSaveHostWorld("equipment_craft");
             UpdateHudTexts();
         };
+
+        // 9) Adventurer's Guild Request Board & Direct NPC Short Story Quest Overlay
+        var questLayer = new CanvasLayer { Name = "GuildQuestLayer", Layer = 14 };
+        AddChild(questLayer);
+        QuestOverlay = new GuildQuestOverlay { Name = "GuildQuestOverlay" };
+        questLayer.AddChild(QuestOverlay);
+        QuestOverlay.Initialize(Progress);
+        QuestOverlay.OverlayVisibilityChanged += OnAnyOverlayVisibilityChanged;
+        QuestOverlay.QuestCompleted += _ =>
+        {
+            AutoSaveHostWorld("quest_complete");
+            UpdateHudTexts();
+        };
+        QuestOverlay.OpenHostSessionRequested += OpenHostSessionOverlay;
+        QuestOverlay.OpenBlacksmithRequested += () => OpenFacilityOverlay(CapitalFacilityKind.BlacksmithForge);
+
+        // 10) [P] Personal Host World & Party Invite Session Panel
+        var hostLayer = new CanvasLayer { Name = "HostSessionLayer", Layer = 15 };
+        AddChild(hostLayer);
+        HostOverlay = new HostSessionOverlay { Name = "HostSessionOverlay" };
+        hostLayer.AddChild(HostOverlay);
+        HostOverlay.Initialize(Progress, SessionTransport);
+        HostOverlay.OverlayVisibilityChanged += OnAnyOverlayVisibilityChanged;
+        HostOverlay.ManualSaveRequested += () => SaveHostWorldManual();
+        HostOverlay.ManualLoadRequested += () => ReloadHostWorldFromDisk();
     }
 
     public override void _Process(double delta)
@@ -400,6 +465,11 @@ public partial class WorldTransitionManager : Node3D
             _toastRemaining -= dt;
             if (_toastRemaining <= 0.0f && _toastPanel != null) _toastPanel.Visible = false;
         }
+        if (_promotionRemaining > 0.0f)
+        {
+            _promotionRemaining -= dt;
+            if (_promotionRemaining <= 0.0f && _promotionPanel != null) _promotionPanel.Visible = false;
+        }
 
         // Sync player + camera with moving Stagecoach or Cliff Cable Car during ride animations!
         if (_activeRideVehicle != null && IsInstanceValid(_activeRideVehicle) && Player != null)
@@ -409,7 +479,33 @@ public partial class WorldTransitionManager : Node3D
         }
 
         UpdateNearestInteractable();
+        UpdateActiveBossHud();
         UpdateHudTexts();
+    }
+
+    private void UpdateActiveBossHud()
+    {
+        if (BossBar == null) return;
+        WorldBossUnit? engaged = GetEngagedBoss();
+        BossBar.UpdateFromBoss(engaged);
+    }
+
+    public WorldBossUnit? GetEngagedBoss()
+    {
+        if (Player == null) return null;
+        WorldBossUnit? best = null;
+        float bestDist = float.MaxValue;
+        foreach (Node node in GetTree().GetNodesInGroup(WorldBossUnit.BossGroup))
+        {
+            if (node is not WorldBossUnit boss || !IsInstanceValid(boss) || boss.IsDefeated || !boss.IsEngaged) continue;
+            float d = Player.GlobalPosition.DistanceTo(boss.GlobalPosition);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                best = boss;
+            }
+        }
+        return best;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -419,14 +515,37 @@ public partial class WorldTransitionManager : Node3D
 
         if (key.Keycode == Key.Escape)
         {
+            if (HostOverlay?.IsOpen == true) { HostOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
+            if (QuestOverlay?.IsOpen == true) { QuestOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
             if (FacilityOverlay?.IsOpen == true) { FacilityOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
             if (MapOverlay?.IsOpen == true) { MapOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
         }
 
+        if (key.Keycode == Key.P)
+        {
+            CloseOtherOverlays(exceptHost: true);
+            HostOverlay?.ToggleOpen();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (key.Keycode == Key.F5)
+        {
+            SaveHostWorldManual();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (key.Keycode == Key.F9)
+        {
+            ReloadHostWorldFromDisk();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (key.Keycode == Key.M)
         {
-            if (SkillOverlay?.IsOpen == true) SkillOverlay.SetOpen(false);
-            if (FacilityOverlay?.IsOpen == true) FacilityOverlay.SetOpen(false);
+            CloseOtherOverlays(exceptMap: true);
             MapOverlay?.ToggleOpen();
             GetViewport().SetInputAsHandled();
             return;
@@ -434,14 +553,21 @@ public partial class WorldTransitionManager : Node3D
 
         if (key.Keycode == Key.K)
         {
-            if (MapOverlay?.IsOpen == true) MapOverlay.SetOpen(false);
-            if (FacilityOverlay?.IsOpen == true) FacilityOverlay.SetOpen(false);
+            CloseOtherOverlays(exceptSkill: true);
             SkillOverlay?.ToggleOpen();
             GetViewport().SetInputAsHandled();
             return;
         }
 
-        if (SkillOverlay?.IsOpen == true || MapOverlay?.IsOpen == true || FacilityOverlay?.IsOpen == true) return;
+        if (key.Keycode == Key.T)
+        {
+            QuestTracker?.ToggleTracker();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (SkillOverlay?.IsOpen == true || MapOverlay?.IsOpen == true || FacilityOverlay?.IsOpen == true
+            || QuestOverlay?.IsOpen == true || HostOverlay?.IsOpen == true) return;
 
         if (key.Keycode == Key.F)
         {
@@ -491,18 +617,90 @@ public partial class WorldTransitionManager : Node3D
         if (_hudLayer != null) _hudLayer.Visible = visible;
     }
 
+    private void CloseOtherOverlays(bool exceptMap = false, bool exceptSkill = false, bool exceptFacility = false, bool exceptQuest = false, bool exceptHost = false)
+    {
+        if (!exceptMap && MapOverlay?.IsOpen == true) MapOverlay.SetOpen(false);
+        if (!exceptSkill && SkillOverlay?.IsOpen == true) SkillOverlay.SetOpen(false);
+        if (!exceptFacility && FacilityOverlay?.IsOpen == true) FacilityOverlay.SetOpen(false);
+        if (!exceptQuest && QuestOverlay?.IsOpen == true) QuestOverlay.SetOpen(false);
+        if (!exceptHost && HostOverlay?.IsOpen == true) HostOverlay.SetOpen(false);
+    }
+
     public void OpenFacilityOverlay(CapitalFacilityKind kind)
     {
-        if (SkillOverlay?.IsOpen == true) SkillOverlay.SetOpen(false);
-        if (MapOverlay?.IsOpen == true) MapOverlay.SetOpen(false);
+        CloseOtherOverlays(exceptFacility: true);
         FacilityOverlay?.Open(kind);
+    }
+
+    public void OpenGuildBoardOverlay()
+    {
+        CloseOtherOverlays(exceptQuest: true);
+        QuestOverlay?.OpenGuildBoard();
+    }
+
+    public void OpenNpcQuestOverlay(string npcId)
+    {
+        CloseOtherOverlays(exceptQuest: true);
+        QuestOverlay?.OpenNpcQuest(npcId);
+    }
+
+    public void OpenHostSessionOverlay()
+    {
+        CloseOtherOverlays(exceptHost: true);
+        HostOverlay?.SetOpen(true);
     }
 
     public void OpenWorldMapForWaystoneTravel()
     {
-        if (SkillOverlay?.IsOpen == true) SkillOverlay.SetOpen(false);
-        if (FacilityOverlay?.IsOpen == true) FacilityOverlay.SetOpen(false);
+        CloseOtherOverlays(exceptMap: true);
         MapOverlay?.SetOpen(true);
+    }
+
+    public bool AutoSaveHostWorld(string reason = "auto")
+    {
+        if (!AutoSaveEnabled) return false;
+        string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
+        bool ok = HostWorldSaveService.SaveAtomicToPath(path, Progress, out _);
+        if (ok) HostOverlay?.RefreshView();
+        return ok;
+    }
+
+    public bool SaveHostWorldManual()
+    {
+        string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
+        if (HostWorldSaveService.SaveAtomicToPath(path, Progress, out string err))
+        {
+            HostOverlay?.SetFeedback($"호스트 월드 저장 완료 ({DateTime.Now:HH:mm:ss})");
+            ShowToast("호스트 월드 상태가 안전하게 저장되었습니다. [F5]", 2.8f);
+            return true;
+        }
+        HostOverlay?.SetFeedback(err);
+        ShowToast(err, 3.0f);
+        return false;
+    }
+
+    public bool ReloadHostWorldFromDisk()
+    {
+        string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
+        if (!HostWorldSaveService.TryLoadFromPath(path, Progress, out string err))
+        {
+            HostOverlay?.SetFeedback(err);
+            ShowToast(err, 3.0f);
+            return false;
+        }
+
+        SessionTransport.StartHostSession(Progress);
+        SyncEquipmentAttackPower();
+        string targetRegion = string.IsNullOrWhiteSpace(Progress.CurrentRegionId)
+            ? WorldGraphData.RegionCapital
+            : Progress.CurrentRegionId;
+        LoadRegionImmediate(targetRegion, "Default", showBanner: false);
+        QuestTracker?.Refresh();
+        MapOverlay?.RefreshView();
+        FacilityOverlay?.RefreshRows();
+        HostOverlay?.SetFeedback($"저장된 호스트 월드 복원 완료 ({Progress.HostInviteCode})");
+        ShowToast("저장된 호스트 월드를 불러왔습니다. [F9]", 3.0f);
+        return true;
     }
 
     public void ApplyTimePresetByIndex(int idx)
@@ -724,6 +922,11 @@ public partial class WorldTransitionManager : Node3D
 
         _activeRideVehicle = station.VehicleRoot;
         _activeRideHidePlayer = mode == MapTransportMode.Stagecoach; // Inside coach vs standing visibly in open Cable Car gondola!
+        if (mode == MapTransportMode.CableCar)
+        {
+            // Phase 1 Fix #1: Elevated open canyon vista camera so NO building roof ever blocks the Cliff Cable Car!
+            CameraRig?.SetRideCameraOverride(new Vector3(5.6f, 6.8f, 11.4f), -22.5f, 22.0f);
+        }
         Tween depTw = station.StartDepartureAnimation(Player, out _activeRideSeatOffset);
 
         depTw.TweenCallback(Callable.From(() =>
@@ -773,6 +976,7 @@ public partial class WorldTransitionManager : Node3D
     {
         _activeRideVehicle = null;
         _activeRideHidePlayer = false;
+        CameraRig?.ClearRideCameraOverride();
         if (Player != null)
         {
             Player.Visible = true;
@@ -785,6 +989,7 @@ public partial class WorldTransitionManager : Node3D
         CameraRig?.SnapToTarget();
         IsTransitioning = false;
         OnAnyOverlayVisibilityChanged(false);
+        AutoSaveHostWorld("map_transition");
         if (Graph.TryGetRegion(regionId, out WorldRegionDef? reg) && reg != null)
         {
             ShowRegionBanner(reg.DisplayName);
@@ -886,13 +1091,46 @@ public partial class WorldTransitionManager : Node3D
     public int GetStoneCount() => Progress.Stone;
     public int GetSlimeGelCount() => Progress.SlimeGel;
     public int GetHideCount() => Progress.Hide;
+    public int GetHornShardCount() => Progress.HornShard;
     public int GetGoldCount() => Progress.Gold;
+    public string GetAdventurerRankCode() => Progress.CurrentRankCode;
+    public int GetAdventurerRankIndex() => Progress.CurrentRankIndex;
+    public int GetContribution() => Progress.Contribution;
+    public int GetShopDiscountPercent() => Progress.ShopDiscountPercent;
+    public int GetQuestGoldBonusPercent() => Progress.QuestGoldBonusPercent;
     public void GrantResourceForDemo(string resourceId, int amount) => Progress.AddResource(resourceId, amount);
     public bool CraftRecipeForDemo(string recipeId)
     {
         bool ok = Progress.TryCraftRecipe(recipeId, out _);
         if (ok) SyncEquipmentAttackPower();
         return ok;
+    }
+    public bool AcceptQuestForDemo(string questId) => Progress.TryAcceptQuest(questId, out _);
+    public bool CompleteQuestForDemo(string questId) => Progress.TryCompleteQuest(questId, out _);
+    public bool DeliverOrCompleteQuestForDemo(string questId) => Progress.TryCompleteQuest(questId, out _, out _);
+    public void SetHostWaystoneScopeForDemo(int scopeInt)
+    {
+        SessionTransport.SetWaystoneScope(Progress, (WaystoneUnlockScope)scopeInt);
+        HostOverlay?.RefreshView();
+    }
+
+    private void OnAdventurerRankPromoted(RankPromotionResult res)
+    {
+        if (!res.Promoted) return;
+        string detail = res.NewlyUnlockedSummaries.Count > 0
+            ? res.NewlyUnlockedSummaries[^1]
+            : $"상점 -{res.NewShopDiscountPercent}% · 의뢰 골드 +{res.NewQuestGoldBonusPercent}%";
+        if (_promotionLabel != null && _promotionPanel != null)
+        {
+            _promotionLabel.Text = $"★ 모험가 등급 상승! [{res.OldRankCode}] → [{res.NewRankCode}] ({res.NewTitle})\n{detail}";
+            _promotionPanel.Visible = true;
+            _promotionRemaining = 4.6f;
+        }
+        if (Player != null && IsInstanceValid(Player))
+        {
+            PixelfxLibrary.SpawnOneShot(this, "combat", "holy_sunburst", Player.GlobalPosition + new Vector3(0.0f, 1.35f, 0.0f), pixelSize: 0.026f, billboard: true);
+        }
+        UpdateHudTexts();
     }
     public bool IsToastVisible() => _toastPanel?.Visible == true;
     public int GetBuiltStructureCount() => Progress.BuiltStructures.Count;
@@ -915,6 +1153,8 @@ public partial class WorldTransitionManager : Node3D
     {
         MapTransitionEpoch++;
         ClearToast();
+        _bannerTween?.Kill();
+        if (_regionBannerPanel != null) _regionBannerPanel.Visible = false;
         if (SkillCaster?.VfxRoot != null && IsInstanceValid(SkillCaster.VfxRoot))
         {
             foreach (Node child in SkillCaster.VfxRoot.GetChildren())
@@ -991,7 +1231,8 @@ public partial class WorldTransitionManager : Node3D
     private void UpdateNearestInteractable()
     {
         _nearestInteractable = null;
-        if (Player == null || IsTransitioning || SkillOverlay?.IsOpen == true || MapOverlay?.IsOpen == true || FacilityOverlay?.IsOpen == true)
+        if (Player == null || IsTransitioning || SkillOverlay?.IsOpen == true || MapOverlay?.IsOpen == true
+            || FacilityOverlay?.IsOpen == true || QuestOverlay?.IsOpen == true || HostOverlay?.IsOpen == true)
         {
             if (_promptPanel != null) _promptPanel.Visible = false;
             return;
@@ -1065,12 +1306,15 @@ public partial class WorldTransitionManager : Node3D
                 _ => "황혼",
             };
             string equipTag = Progress.EquippedAttackBonus > 0 || Progress.EquippedDefenseBonus > 0
-                ? $"  ·  ATK+{Progress.EquippedAttackBonus} DEF+{Progress.EquippedDefenseBonus}"
+                ? $" · ATK+{Progress.EquippedAttackBonus} DEF+{Progress.EquippedDefenseBonus}"
                 : "";
+            string contribTag = Progress.NextRankContribution.HasValue
+                ? $"{Progress.Contribution}/{Progress.NextRankContribution.Value}"
+                : $"{Progress.Contribution} MAX";
 
             _topStatusLabel.Text =
-                $"{regName} ({ringTag})  |  Lv.{Progress.PlayerLevel} · {Progress.Gold}G · 목재 {Progress.Wood} · 석재 {Progress.Stone} · 젤 {Progress.SlimeGel} · 가죽 {Progress.Hide}{equipTag}\n" +
-                $"{clsName}  |  [1~3]{timeTag}  [L]등불  [H]HUD";
+                $"{regName} ({ringTag}) | 모험가 등급 [{Progress.CurrentRankCode}] (기여도 {contribTag}) | {Progress.Gold}G{equipTag}\n" +
+                $"{clsName} | 부산물: 젤 {Progress.SlimeGel} · 가죽 {Progress.Hide} · 뿔 {Progress.HornShard} | [1~3]{timeTag} [L]등불 [H]HUD";
         }
 
         if (_skillBarLabel != null)
@@ -1080,7 +1324,7 @@ public partial class WorldTransitionManager : Node3D
             bool evolvedQ = specQ != null && (specQ.BehaviorFlags & (SkillBehaviorFlags.CrimsonVortex | SkillBehaviorFlags.CrescentProjectile)) != 0;
             string kBadge = Progress.HasUnseenSkillGrowthBadge ? "[K] 스킬 ★NEW" : "[K] 스킬";
             _skillBarLabel.Text =
-                $"[J] {activeCls.HudBasicName}   [Q] {(evolvedQ ? specQ!.DisplayName : activeCls.HudSkillQName)}   [E] {activeCls.HudSkillEName}   [R] {activeCls.HudSkillRName}   |   [F] 상호작용   {kBadge}   [M] 동심원 지도";
+                $"[J] {activeCls.HudBasicName}  [Q] {(evolvedQ ? specQ!.DisplayName : activeCls.HudSkillQName)}  [E] {activeCls.HudSkillEName}  [R] {activeCls.HudSkillRName}  |  [F] 상호작용  {kBadge}  [M] 지도  [P] 파티·저장  [T] 의뢰";
         }
     }
 

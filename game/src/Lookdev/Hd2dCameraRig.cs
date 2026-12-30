@@ -36,6 +36,34 @@ public partial class Hd2dCameraRig : Node3D
     private float _shakeStepTimer;
     private Vector3 _currentShakeOffset;
     private int _shakeTick;
+    private bool _rideOverrideActive;
+    private Vector3 _rideOffset;
+    private Vector3 _rideRotDeg;
+    private Vector3 _savedFollowOffset;
+    private Vector3 _savedRotDeg;
+
+    public void SetRideCameraOverride(Vector3 offset, float pitchDegrees, float yawDegrees)
+    {
+        if (!_rideOverrideActive)
+        {
+            _savedFollowOffset = FollowOffset;
+            _savedRotDeg = Camera != null ? Camera.RotationDegrees : new Vector3(PitchDegrees, 0.0f, 0.0f);
+        }
+        _rideOverrideActive = true;
+        _rideOffset = offset;
+        _rideRotDeg = new Vector3(pitchDegrees, yawDegrees, 0.0f);
+    }
+
+    public void ClearRideCameraOverride()
+    {
+        if (!_rideOverrideActive) return;
+        _rideOverrideActive = false;
+        FollowOffset = _savedFollowOffset;
+        if (Camera != null)
+        {
+            Camera.RotationDegrees = _savedRotDeg;
+        }
+    }
 
     public override void _Ready()
     {
@@ -71,6 +99,10 @@ public partial class Hd2dCameraRig : Node3D
     private Vector3 ComputeDesiredRigPosition()
     {
         Vector3 focusPos = GetTargetFocusPosition();
+        if (_rideOverrideActive)
+        {
+            return focusPos + _rideOffset;
+        }
         return new Vector3(
             focusPos.X + FollowOffset.X,
             0.56f + (focusPos.Y - 0.56f) * YFollowRatio + FollowOffset.Y,
@@ -88,6 +120,11 @@ public partial class Hd2dCameraRig : Node3D
         Vector3 desiredRigPos = ComputeDesiredRigPosition();
         float t = 1.0f - Mathf.Exp(-FollowSharpness * (float)delta);
         GlobalPosition = GlobalPosition.Lerp(desiredRigPos, t);
+
+        if (Camera != null && _rideOverrideActive)
+        {
+            Camera.RotationDegrees = Camera.RotationDegrees.Lerp(_rideRotDeg, t);
+        }
 
         UpdateCameraShake((float)delta);
         UpdateAutoFocusDepth();

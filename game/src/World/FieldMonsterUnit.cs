@@ -18,8 +18,9 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     [Export] public string DropResourceId { get; set; } = WorldProgressState.ResourceSlimeGel;
     [Export] public string DropResourceLabel { get; set; } = "슬라임 젤";
     [Export] public int DropAmount { get; set; } = 1;
-    [Export] public int GoldReward { get; set; } = 28;
-    [Export] public int ExpReward { get; set; } = 55;
+    [Export] public string SecondaryDropResourceId { get; set; } = string.Empty;
+    [Export] public string SecondaryDropResourceLabel { get; set; } = string.Empty;
+    [Export] public int SecondaryDropAmount { get; set; } = 0;
     [Export] public float RespawnDelaySeconds { get; set; } = 14.0f;
     [Export] public float PixelSizeOverride { get; set; } = 0.0128f;
     [Export] public Color PlaceholderColor { get; set; } = new Color(0.28f, 0.78f, 0.56f, 1.0f);
@@ -371,23 +372,22 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
 
         if (_progress != null)
         {
-            string resName = string.IsNullOrWhiteSpace(DropResourceLabel)
+            // Strict 0G Byproduct Economy: monsters NEVER drop gold or direct EXP/Contribution!
+            string primaryName = string.IsNullOrWhiteSpace(DropResourceLabel)
                 ? WorldProgressState.GetResourceDisplayName(DropResourceId)
                 : DropResourceLabel;
-            if (DropAmount > 0) _progress.AddResource(DropResourceId, DropAmount);
-            if (GoldReward > 0) _progress.AddGold(GoldReward);
-            bool leveledUp = ExpReward > 0 && _progress.AddExp(ExpReward);
+            string secondaryName = string.IsNullOrWhiteSpace(SecondaryDropResourceLabel)
+                ? WorldProgressState.GetResourceDisplayName(SecondaryDropResourceId)
+                : SecondaryDropResourceLabel;
 
-            // Staggered + opposite-shifted loot & growth popup high above target so it stays clear of damage & player!
-            string lootTxt = DropAmount > 0
-                ? $"+{DropAmount} {resName}  +{GoldReward}G  +{ExpReward} EXP"
-                : $"+{GoldReward}G  +{ExpReward} EXP";
-            SpawnPopup(lootTxt, new Color(0.76f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.56f, 2.02f, 0.0f), 0.16f);
+            _progress.RecordMonsterByproductDrop(DropResourceId, DropAmount, SecondaryDropResourceId, SecondaryDropAmount);
 
-            string toast = leveledUp
-                ? $"{DisplayName} 처치! 레벨 업 Lv.{_progress.PlayerLevel} (+SP 1 — [K] 스킬 성장 가능)"
-                : $"{DisplayName} 처치 — {resName} +{DropAmount} · {GoldReward}G · EXP +{ExpReward}";
-            _manager?.ShowToast(toast, leveledUp ? 3.4f : 2.2f);
+            string lootTxt = !string.IsNullOrWhiteSpace(SecondaryDropResourceId) && SecondaryDropAmount > 0
+                ? $"+{DropAmount} {primaryName}  ·  +{SecondaryDropAmount} {secondaryName}"
+                : $"+{DropAmount} {primaryName}";
+            SpawnPopup(lootTxt, new Color(0.76f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.45f, 2.78f, 0.0f), 0.14f);
+
+            _manager?.ShowToast($"{DisplayName} 처치 — 부산물 획득: {lootTxt}", 2.4f);
         }
     }
 

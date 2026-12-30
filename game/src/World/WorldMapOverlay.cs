@@ -379,9 +379,10 @@ public partial class WorldMapOverlay : Control
         }
 
         lines.Add("");
-        lines.Add($"[여행자 현황 · Lv.{_progress.PlayerLevel}]");
-        lines.Add($"• 골드 {_progress.Gold} G · 물약 {_progress.Potions}개 · ATK +{_progress.EquippedAttackBonus} / DEF +{_progress.EquippedDefenseBonus}");
-        lines.Add($"• 목재 {_progress.Wood} · 석재 {_progress.Stone} · 젤 {_progress.SlimeGel} · 가죽 {_progress.Hide}");
+        lines.Add($"[{_progress.FormatRankProgressShort()}]");
+        lines.Add($"• 칭호: {_progress.CurrentRankTitle} (상점 -{_progress.ShopDiscountPercent}% · 의뢰 골드 +{_progress.QuestGoldBonusPercent}%)");
+        lines.Add($"• 골드 {_progress.Gold}G · 물약 {_progress.Potions}개 · ATK +{_progress.EquippedAttackBonus} / DEF +{_progress.EquippedDefenseBonus}");
+        lines.Add($"• 부산물/자재: 목재 {_progress.Wood} · 석재 {_progress.Stone} · 젤 {_progress.SlimeGel} · 가죽 {_progress.Hide} · 뿔 {_progress.HornShard}");
         lines.Add($"• 장착: {_progress.EquippedWeaponName} / {_progress.EquippedArmorName}");
 
         _detailBody.Text = string.Join("\n", lines);

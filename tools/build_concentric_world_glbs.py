@@ -48,6 +48,7 @@ base.MAT_COLORS.update({
     "mat_diorama_leaf_card_deep": (0.20, 0.32, 0.15, 1.0),
     "mat_diorama_leaf_card_warm": (0.50, 0.36, 0.16, 1.0),
     "mat_diorama_leaf_card_gold": (0.78, 0.68, 0.28, 1.0),
+    "mat_diorama_fountain_water": (0.24, 0.72, 0.88, 1.0),
     "mat_frontier_ground_capital": (0.36, 0.34, 0.30, 1.0),
     "mat_frontier_ground_east": (0.26, 0.31, 0.18, 1.0),
     "mat_frontier_ground_north": (0.25, 0.24, 0.23, 1.0),
@@ -277,13 +278,54 @@ def build_prop_merchant_stall() -> None:
 
 
 def build_prop_stone_fountain() -> None:
+    """Hollow 2-tier sculpted medieval stone fountain with recessed upper & lower turquoise water basins!"""
     reset_scene()
     sb = base.SculptBuilder("prop_stone_fountain")
-    sb.add_cyl((0.0, 0.0, 0.32), 1.48, 1.54, 0.64, 10, "mat_diorama_stone_wall")
-    sb.add_cyl((0.0, 0.0, 0.56), 1.24, 1.24, 0.10, 10, "mat_diorama_waystone_crystal")
-    sb.add_cyl((0.0, 0.0, 1.08), 0.38, 0.28, 1.05, 8, "mat_diorama_stone_wall")
-    sb.add_cyl((0.0, 0.0, 1.62), 0.72, 0.82, 0.22, 8, "mat_diorama_stone_wall")
-    sb.add_cyl((0.0, 0.0, 1.95), 0.20, 0.10, 0.48, 8, "mat_diorama_world_tree_rune")
+
+    # 1) Stepped octagonal/12-sided stone footing & hollow lower basin floor (z = 0.0 .. 0.22)
+    sb.add_cyl((0.0, 0.0, 0.11), 1.68, 1.62, 0.22, 12, "mat_diorama_stone_wall")
+    # Dark wet stone pool bottom (visible if viewed steeply)
+    sb.add_cyl((0.0, 0.0, 0.24), 1.32, 1.32, 0.06, 12, "mat_diorama_water_bed")
+
+    # 12-segment HOLLOW carved stone outer basin rim walls (z = 0.22 .. 0.70) + beveled coping cap!
+    segs = 12
+    rim_r = 1.46
+    seg_w = 2.0 * rim_r * math.tan(math.pi / segs) + 0.06
+    for i in range(segs):
+        ang = i * math.tau / segs
+        rx, ry = math.cos(ang) * rim_r, math.sin(ang) * rim_r
+        deg = math.degrees(ang) + 90.0
+        sb.add_box((rx, ry, 0.46), (seg_w, 0.26, 0.48), "mat_diorama_stone_wall", rot_deg=(0.0, 0.0, deg), bevel=0.025)
+        sb.add_box((rx, ry, 0.73), (seg_w + 0.05, 0.34, 0.09), "mat_diorama_stone_wall", rot_deg=(0.0, 0.0, deg), bevel=0.02)
+
+    # Lower basin water surface disk (sits cleanly inside hollow wall at z = 0.61, bound to mat_diorama_fountain_water!)
+    sb.add_cyl((0.0, 0.0, 0.61), 1.34, 1.34, 0.05, 16, "mat_diorama_fountain_water")
+
+    # 2) Fluted central carved stone pedestal rising cleanly out of lower pool (z = 0.24 .. 1.48)
+    sb.add_cyl((0.0, 0.0, 0.44), 0.56, 0.46, 0.40, 10, "mat_diorama_stone_wall")
+    sb.add_cyl((0.0, 0.0, 1.06), 0.36, 0.28, 0.86, 10, "mat_diorama_stone_wall")
+    sb.add_cyl((0.0, 0.0, 1.48), 0.52, 0.78, 0.20, 12, "mat_diorama_stone_wall")
+
+    # 12-segment HOLLOW carved stone UPPER basin rim walls (z = 1.56 .. 1.82)!
+    u_r = 0.80
+    u_w = 2.0 * u_r * math.tan(math.pi / segs) + 0.05
+    for i in range(segs):
+        ang = i * math.tau / segs
+        rx, ry = math.cos(ang) * u_r, math.sin(ang) * u_r
+        deg = math.degrees(ang) + 90.0
+        sb.add_box((rx, ry, 1.69), (u_w, 0.16, 0.26), "mat_diorama_stone_wall", rot_deg=(0.0, 0.0, deg), bevel=0.02)
+
+    # Upper basin water surface disk (z = 1.75, bound to mat_diorama_fountain_water!)
+    sb.add_cyl((0.0, 0.0, 1.75), 0.72, 0.72, 0.04, 14, "mat_diorama_fountain_water")
+
+    # 3) Carved golden-rune water finial spire + 4 bronze spout lips at top (z = 1.76 .. 2.38)
+    sb.add_cyl((0.0, 0.0, 1.98), 0.24, 0.16, 0.44, 8, "mat_diorama_stone_wall")
+    sb.add_cyl((0.0, 0.0, 2.28), 0.16, 0.06, 0.26, 8, "mat_diorama_world_tree_rune")
+    for i in range(4):
+        ang = i * math.tau / 4.0 + 0.785
+        sx, sy = math.cos(ang) * 0.22, math.sin(ang) * 0.22
+        sb.add_box((sx, sy, 2.16), (0.18, 0.07, 0.07), "mat_diorama_iron", rot_deg=(0.0, 0.0, math.degrees(ang)), bevel=0.01)
+
     sb.finalize_and_export("prop_stone_fountain.glb", uv_scale=1.10)
 
 
@@ -721,11 +763,15 @@ def build_all_frontier_terrains() -> None:
             tb = max(0.0, min(1.0, (2.55 - dc) / 0.85))
             ts = tb * tb * (3.0 - 2.0 * tb)
             h = h * (1.0 - ts) + (-1.08) * ts
-        # Gentle outer city rim hills beyond playable perimeter
+        # Gentle outer city rim hills beyond playable perimeter — carve flat East Coach Road corridor (x>21, |z-0.5|<4.6)!
         if z < -17.5:
             h += min(3.2, (-17.5 - z) * 0.7)
         if abs(x) > 24.5:
-            h += min(2.4, (abs(x) - 24.5) * 0.55)
+            if x > 21.0 and abs(z - 0.5) < 4.6:
+                edge_t = max(0.0, min(1.0, (abs(z - 0.5) - 2.6) / 2.0))
+                h += min(2.4, (abs(x) - 24.5) * 0.55) * edge_t
+            else:
+                h += min(2.4, (abs(x) - 24.5) * 0.55)
         return h
 
     build_heightfield_terrain("terrain_capital_58x42.glb", "mat_frontier_ground_capital", 58.0, 42.0, 116, 84, capital_h)

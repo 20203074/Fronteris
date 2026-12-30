@@ -8,10 +8,11 @@ namespace Fronteris.World;
 /// Interactive Fronteris Waystone Shrine:
 /// - Dormant Socket Altar (Ring 2 North Uncharted): subtly pulses cyan through deep fog;
 ///   pressing [F] installs the First Waystone -> rising crystal obelisk, spinning rune ring,
-///   towering vertical cyan light beam, pixelfx rune circle, clears Uncharted Fog over 1.2s,
+///   towering vertical cyan sky-beam burst, pixelfx rune circle, clears Uncharted Fog over 1.2s,
 ///   and records WaystoneUnlockScope in WorldProgressState.
-/// - Active Blue Waystone (Capital / East Frontier / unlocked North Uncharted):
-///   enables instant blue rune-ring Waystone fast-travel back to Capital or opens [M] Map.
+/// - Active Idle Blue Waystone (Capital / East Frontier / unlocked North Uncharted):
+///   shows a refined, translucent <=3.4m jade-cyan aura fading softly upward so the giant World Tree
+///   trunk & roots remain completely clear! Full sky beam erupts ONLY on install or teleport trigger.
 /// </summary>
 public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateRestorable
 {
@@ -25,14 +26,18 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
     [Export] public float InteractRadius { get; set; } = 3.0f;
 
     public bool IsActiveVisual { get; private set; }
-    public bool IsBeamVisible => _skyBeam != null && _skyBeam.Visible;
+    public bool IsBeamVisible => (_idleAura != null && _idleAura.Visible) || (_burstSkyBeam != null && _burstSkyBeam.Visible);
+    public bool IsBurstBeamActive => _burstSkyBeam != null && _burstSkyBeam.Visible;
 
     private Node3D? _socketRoot;
     private Node3D? _activeRoot;
     private Node3D? _runeRing;
-    private MeshInstance3D? _skyBeam;
+    private MeshInstance3D? _idleAura;
+    private MeshInstance3D? _burstSkyBeam;
+    private StandardMaterial3D? _burstBeamMat;
     private OmniLight3D? _beaconLight;
     private PixelfxLoopNode? _floorRuneLoop;
+    private Tween? _burstTween;
     private float _animTime;
 
     public Vector3 GetInteractWorldPosition() => GlobalPosition;
@@ -63,18 +68,18 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
         _animTime += (float)delta;
         if (_runeRing != null && _runeRing.Visible)
         {
-            _runeRing.RotationDegrees = new Vector3(0.0f, _animTime * 42.0f, 0.0f);
-            _runeRing.Position = new Vector3(0.0f, 2.18f + Mathf.Sin(_animTime * 2.4f) * 0.10f, 0.0f);
+            _runeRing.RotationDegrees = new Vector3(0.0f, _animTime * 38.0f, 0.0f);
+            _runeRing.Position = new Vector3(0.0f, 2.15f + Mathf.Sin(_animTime * 2.4f) * 0.08f, 0.0f);
         }
         if (_beaconLight != null)
         {
             if (IsActiveVisual)
             {
-                _beaconLight.LightEnergy = 4.6f + Mathf.Sin(_animTime * 3.0f) * 0.55f;
+                _beaconLight.LightEnergy = 3.4f + Mathf.Sin(_animTime * 2.8f) * 0.42f;
             }
             else
             {
-                // Subtle beckoning cyan heartbeat guiding player through deep uncharted fog (no tutorial text!)
+                // Subtle beckoning cyan heartbeat guiding player through deep uncharted fog
                 _beaconLight.LightEnergy = 1.45f + Mathf.Sin(_animTime * 2.2f) * 0.55f;
             }
         }
@@ -91,14 +96,21 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
         bool unlocked = manager.Progress.IsWaystoneUnlocked(WaystoneId);
         if (!unlocked)
         {
-            if (manager.Progress.TryInstallWaystone(WaystoneId, RegionId, DisplayName, WaystoneUnlockScope.Personal, "프론테리스 여행자"))
+            WaystoneUnlockScope scope = manager.Progress.SessionDefaultWaystoneScope;
+            string pioneer = manager.Progress.HostPlayerName;
+            if (manager.Progress.TryInstallWaystone(WaystoneId, RegionId, DisplayName, scope, pioneer))
             {
                 ApplyVisualState(true, animateInstall: true);
                 manager.ClearUnchartedFogSmooth(1.2f);
-                manager.ShowToast($"최초의 전이석 설치 완료 ({WorldProgressState.GetWaystoneScopeLabel(WaystoneUnlockScope.Personal)}) — 중앙 대도시 귀환 개방!", 3.6f);
+                manager.AutoSaveHostWorld("waystone_install");
+                manager.ShowToast($"최초의 전이석 설치 완료 ({WorldProgressState.GetWaystoneScopeLabel(scope)}) — 중앙 대도시 귀환 개방!", 3.6f);
             }
             return;
         }
+
+        // Mark landmark discovered (used by Rina's East Waystone short quest!)
+        manager.Progress.DiscoverLandmark($"{RegionId}_waystone");
+        TriggerSkyBeamBurst(holdSec: 1.4f);
 
         if (OpensAtlasInsteadOfDirectReturn)
         {
@@ -112,7 +124,6 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
 
     private void BuildVisuals()
     {
-        // Solid stone plinth collider so player walks cleanly around the monument
         var colBody = new StaticBody3D { Name = "WaystoneCollider" };
         colBody.AddChild(new CollisionShape3D
         {
@@ -123,40 +134,78 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
 
         _socketRoot = DioramaAssetHelper.SpawnGlb(this, "prop_waystone_socket.glb", Vector3.Zero, 0.0f, 1.0f);
         _activeRoot = DioramaAssetHelper.SpawnGlb(this, "prop_waystone_active.glb", Vector3.Zero, 0.0f, 1.0f);
-        _runeRing = DioramaAssetHelper.SpawnGlb(this, "prop_waystone_ring.glb", new Vector3(0.0f, 2.18f, 0.0f), 0.0f, 1.0f, castShadow: false);
+        _runeRing = DioramaAssetHelper.SpawnGlb(this, "prop_waystone_ring.glb", new Vector3(0.0f, 2.15f, 0.0f), 0.0f, 1.0f, castShadow: false);
 
-        // Towering translucent cyan Waystone Sky Beam (visible when installed/active!)
-        var beamMat = new StandardMaterial3D
+        // 1) Subtle, refined <=3.4m translucent jade-cyan idle aura (never blocks the World Tree behind it!)
+        Shader? auraShader = ResourceLoader.Load<Shader>("res://assets/shaders/hd2d_waystone_aura.gdshader");
+        Material auraMat;
+        if (auraShader != null)
         {
-            AlbedoColor = new Color(0.32f, 0.82f, 1.0f, 0.28f),
+            var sm = new ShaderMaterial { Shader = auraShader };
+            sm.SetShaderParameter("aura_color", new Color(0.32f, 0.86f, 0.96f, 1.0f));
+            sm.SetShaderParameter("base_alpha", 0.20f);
+            sm.SetShaderParameter("glow_strength", 1.55f);
+            auraMat = sm;
+        }
+        else
+        {
+            auraMat = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.32f, 0.84f, 0.96f, 0.12f),
+                EmissionEnabled = true,
+                Emission = new Color(0.34f, 0.88f, 0.96f),
+                EmissionEnergyMultiplier = 1.5f,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+                DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+            };
+        }
+
+        _idleAura = new MeshInstance3D
+        {
+            Name = "WaystoneIdleAura",
+            Mesh = new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.36f, Height = 3.25f, RadialSegments = 12, CapTop = false, CapBottom = false },
+            Position = new Vector3(0.0f, 1.85f, 0.0f),
+            MaterialOverride = auraMat,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Visible = false,
+        };
+        AddChild(_idleAura);
+
+        // 2) Dramatic 22m sky beam — hidden during idle, erupts ONLY on First Installation or Waystone Teleport!
+        _burstBeamMat = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.34f, 0.86f, 1.0f, 0.32f),
             EmissionEnabled = true,
-            Emission = new Color(0.36f, 0.88f, 1.0f, 1.0f),
-            EmissionEnergyMultiplier = 3.2f,
+            Emission = new Color(0.38f, 0.90f, 1.0f, 1.0f),
+            EmissionEnergyMultiplier = 3.4f,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             BlendMode = BaseMaterial3D.BlendModeEnum.Add,
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
         };
-        _skyBeam = new MeshInstance3D
+        _burstSkyBeam = new MeshInstance3D
         {
-            Name = "WaystoneSkyBeam",
-            Mesh = new CylinderMesh { TopRadius = 0.22f, BottomRadius = 0.56f, Height = 22.0f, RadialSegments = 12, CapTop = false, CapBottom = false },
+            Name = "WaystoneBurstSkyBeam",
+            Mesh = new CylinderMesh { TopRadius = 0.20f, BottomRadius = 0.54f, Height = 22.0f, RadialSegments = 12, CapTop = false, CapBottom = false },
             Position = new Vector3(0.0f, 11.4f, 0.0f),
-            MaterialOverride = beamMat,
+            MaterialOverride = _burstBeamMat,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             Visible = false,
         };
-        AddChild(_skyBeam);
+        AddChild(_burstSkyBeam);
 
-        // Ground pixelfx holy rune circle loop
+        // Ground pixelfx rune circle loop (refined subtle scale)
         _floorRuneLoop = new PixelfxLoopNode
         {
             Name = "WaystoneFloorRune",
             GroupName = "env",
             EffectKey = "portal_rune_circle",
-            PixelSize = 0.026f,
-            TintColor = new Color(0.45f, 0.90f, 1.0f, 1.0f),
+            PixelSize = 0.023f,
+            TintColor = new Color(0.45f, 0.90f, 1.0f, 0.88f),
             Billboard = false,
             SpriteOffset = new Vector3(0.0f, 0.09f, 0.0f),
             SpriteRotationDegrees = new Vector3(-90.0f, 0.0f, 0.0f),
@@ -167,14 +216,36 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
         _beaconLight = new OmniLight3D
         {
             Name = "WaystoneBeaconLight",
-            Position = new Vector3(0.0f, 2.35f, 0.0f),
-            LightColor = new Color(0.36f, 0.82f, 1.0f, 1.0f),
-            LightEnergy = 4.5f,
-            OmniRange = 10.5f,
-            OmniAttenuation = 1.25f,
+            Position = new Vector3(0.0f, 2.25f, 0.0f),
+            LightColor = new Color(0.36f, 0.84f, 0.98f, 1.0f),
+            LightEnergy = 3.4f,
+            OmniRange = 9.5f,
+            OmniAttenuation = 1.30f,
             ShadowEnabled = false,
         };
         AddChild(_beaconLight);
+    }
+
+    public void TriggerSkyBeamBurst(float holdSec = 2.4f)
+    {
+        if (_burstSkyBeam == null || _burstBeamMat == null) return;
+        _burstTween?.Kill();
+        _burstSkyBeam.Visible = true;
+        _burstSkyBeam.Scale = new Vector3(0.18f, 0.05f, 0.18f);
+        _burstBeamMat.AlbedoColor = new Color(0.34f, 0.86f, 1.0f, 0.34f);
+
+        _burstTween = CreateTween();
+        _burstTween.TweenProperty(_burstSkyBeam, "scale", new Vector3(1.15f, 1.0f, 1.15f), 0.50f)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        _burstTween.TweenInterval(Mathf.Max(0.4f, holdSec));
+        _burstTween.TweenProperty(_burstBeamMat, "albedo_color:a", 0.0f, 0.85f)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        _burstTween.Parallel().TweenProperty(_burstSkyBeam, "scale:x", 0.12f, 0.85f);
+        _burstTween.Parallel().TweenProperty(_burstSkyBeam, "scale:z", 0.12f, 0.85f);
+        _burstTween.TweenCallback(Callable.From(() =>
+        {
+            if (IsInstanceValid(_burstSkyBeam)) _burstSkyBeam.Visible = false;
+        }));
     }
 
     public void ApplyVisualState(bool active, bool animateInstall)
@@ -184,12 +255,13 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
         if (_activeRoot != null) _activeRoot.Visible = active;
         if (_runeRing != null) _runeRing.Visible = active;
         if (_floorRuneLoop != null) _floorRuneLoop.Visible = active;
-        if (_skyBeam != null) _skyBeam.Visible = active;
+        if (_idleAura != null) _idleAura.Visible = active;
+        if (!animateInstall && _burstSkyBeam != null) _burstSkyBeam.Visible = false;
 
         if (_beaconLight != null)
         {
-            _beaconLight.LightEnergy = active ? 4.8f : 1.5f;
-            _beaconLight.OmniRange = active ? 11.5f : 7.0f;
+            _beaconLight.LightEnergy = active ? 3.5f : 1.5f;
+            _beaconLight.OmniRange = active ? 9.5f : 7.0f;
         }
 
         if (active && animateInstall && _activeRoot != null)
@@ -200,14 +272,7 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
                 .SetTrans(Tween.TransitionType.Back)
                 .SetEase(Tween.EaseType.Out);
 
-            if (_skyBeam != null)
-            {
-                _skyBeam.Scale = new Vector3(0.15f, 0.05f, 0.15f);
-                tw.Parallel().TweenProperty(_skyBeam, "scale", new Vector3(1.25f, 1.0f, 1.25f), 0.65f)
-                    .SetTrans(Tween.TransitionType.Cubic)
-                    .SetEase(Tween.EaseType.Out);
-                tw.TweenProperty(_skyBeam, "scale", Vector3.One, 0.55f);
-            }
+            TriggerSkyBeamBurst(holdSec: 3.4f);
 
             PixelfxLibrary.SpawnOneShot(this, "combat", "holy_judgment_pillar", GlobalPosition + new Vector3(0.0f, 1.8f, 0.0f), pixelSize: 0.028f, billboard: true);
             PixelfxLibrary.SpawnOneShot(this, "combat", "holy_sunburst", GlobalPosition + new Vector3(0.0f, 1.2f, 0.0f), pixelSize: 0.026f, billboard: true);

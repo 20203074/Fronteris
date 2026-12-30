@@ -27,8 +27,9 @@ public partial class CampfireAnchor : StaticBody3D, IWorldInteractable, IWorldSt
 
     public Vector3 GetInteractWorldPosition() => GlobalPosition;
     public float GetInteractRadius() => InteractRadius;
-    public bool CanInteract(WorldProgressState progress) => !IsLit && !progress.IsCampfireLit(CampfireId);
-    public string GetPromptText(WorldProgressState progress) => "[F] 모닥불 점화";
+    public bool CanInteract(WorldProgressState progress) => true;
+    public string GetPromptText(WorldProgressState progress) =>
+        (IsLit || progress.IsCampfireLit(CampfireId)) ? "[F] 모닥불 휴식 · 월드 저장" : "[F] 모닥불 점화";
 
     public override void _Ready()
     {
@@ -125,11 +126,17 @@ public partial class CampfireAnchor : StaticBody3D, IWorldInteractable, IWorldSt
 
     public void Interact(WorldTransitionManager manager)
     {
-        if (IsLit) return;
+        if (IsLit)
+        {
+            manager.AutoSaveHostWorld("campfire_rest");
+            manager.ShowToast("모닥불에서 잠시 숨을 돌렸습니다. (호스트 월드 자동 저장 완료)");
+            return;
+        }
         if (manager.Progress.TryLightCampfire(CampfireId))
         {
             ApplyLitState();
-            manager.ShowToast("야영지 모닥불이 점화되었습니다.");
+            manager.AutoSaveHostWorld("campfire_ignite");
+            manager.ShowToast("야영지 모닥불이 점화되었습니다. (호스트 월드 자동 저장 완료)");
         }
     }
 

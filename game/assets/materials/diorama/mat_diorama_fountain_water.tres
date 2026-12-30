@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hd2d_fountain_water.gdshader" id="1_sh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_sh")
+shader_parameter/stream_mode = false
+shader_parameter/deep_color = Color(0.14, 0.56, 0.74, 0.9)
+shader_parameter/shallow_color = Color(0.36, 0.84, 0.95, 0.94)
+shader_parameter/foam_color = Color(0.92, 0.98, 1, 0.96)
+shader_parameter/flow_speed = 1.65
+shader_parameter/pixel_density = 28.0

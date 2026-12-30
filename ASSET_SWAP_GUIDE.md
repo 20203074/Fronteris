@@ -19,7 +19,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **몬스터** | 들판 슬라임 (`슬라임 젤` 드롭) | `game/assets/sprites/monsters/plains_slime/base.png` (또는 `anims/`) | `128×128` (`192`/`256` 확장 가능) | 투명, 발바닥 `y=118`, `x=64`, 기본 좌향 | Lossless, `mipmaps=false` |
 | **몬스터** | 숲 멧돼지 (`가죽` 드롭) | `game/assets/sprites/monsters/forest_boar/base.png` (또는 `anims/`) | `128×128` | 투명, 발바닥 `y=118`, `x=64`, 기본 좌향 | Lossless, `mipmaps=false` |
-| **NPC** | 마을 목수 | `game/assets/sprites/npcs/town_artisan/base.png` (또는 `anims/`) | `128×128` | 투명, 발바닥 `y=118`, `x=64` | Lossless, `mipmaps=false` |
+| **월드 보스** | 동부 `대지 뿔멧돼지 군주` | `game/assets/sprites/bosses/east_tusk_sovereign/base.png` (+ `base_normal.png`, `sprite_meta.json`, 또는 `anims/`) | `192×192` (`256×256` 확장 가능) | 투명, 발바닥 `y=176`, `x=96`, 기본 좌향, `1px` 외곽선 보호 | Lossless, `Nearest`, `mipmaps=false` |
+| **월드 보스** | 북부 `고대 이끼 룬 수호자` | `game/assets/sprites/bosses/north_moss_warden/base.png` (+ `base_normal.png`, `sprite_meta.json`, 또는 `anims/`) | `192×192` (`256×256` 확장 가능) | 투명, 발바닥 `y=176`, `x=96`, 기본 좌향, `1px` 외곽선 보호 | Lossless, `Nearest`, `mipmaps=false` |
+| **NPC** | 마을 목수 / 길드 접수원 / 대장장이 / 척후병 | `game/assets/sprites/npcs/town_artisan/base.png` (또는 `anims/`) | `128×128` | 투명, 발바닥 `y=118`, `x=64` | Lossless, `mipmaps=false` |
 | **배경 바닥** | 석재 자갈 / 흙길 / 잔디 / 이끼 돌 | `game/assets/textures/env/ground/{stone_cobble,dirt_path,grass_meadow,mossy_stone}.png` | `128×128` | 심리스 타일링 (Seamless) | Lossless, `mipmaps=true` |
 | **배경 건축** | 석벽 / 기와 / 회벽 / 목재 | `game/assets/textures/env/arch/{brick_wall,roof_tile,wood_plaster,dark_timber}.png` | `128×128` | 심리스 타일링 (Seamless) | Lossless, `mipmaps=true` |
 | **고밀도 나무** | 참나무 / 침엽수 (+ 노멀맵) | `game/assets/textures/env/foliage/{tree_oak,tree_pine}.png` (`*_normal.png`) | `160×224` | 투명, 밑동 하단 중앙 정렬 | Lossless, `mipmaps=false` |
@@ -32,7 +34,7 @@
 | **전투 VFX (`pixelfx`)** | 기본 참격 / 회전베기(금·진홍) / 타격 스파크 / 대시 / 성광 가드 / 채집·건설 버스트 / 화염 폭풍·불기둥 / 성광 심판 기둥·태양광 | `game/assets/vfx/pixelfx/combat/{slash_basic_gold,spin_slash_gold,spin_slash_crimson,hit_spark,dash_burst,divine_shield,gather_burst,firestorm_tornado,flame_pillar,holy_judgment_pillar,holy_sunburst}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON의 `frameCount/fps/blendMode` 자동 적용 | Lossless, `mipmaps=false` |
 | **상태이상 아이콘** | 경직/기절 머리 위 회전 별 아이콘 | `game/assets/vfx/status/vfx_status_stagger.png` | `288×24` (`48×24` × 6f 가로 스트립) | 투명, 하드 바이너리 알파, `10fps` 루프 | Lossless, `mipmaps=false` |
 | **환경 VFX (`pixelfx`)** | 모닥불 불꽃 루프 / 연기 / 유적 포탈 리프트·마법진 / 낙엽 / 반딧불 | `game/assets/vfx/pixelfx/env/{campfire_loop,smoke_plume,portal_rift,portal_rune_circle,falling_leaves_loop,fireflies_loop}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON 자동 적용 | Lossless, `mipmaps=false` |
-| **디오라마 3D 모델** | 건물 3채·아치형 돌다리·옹벽/계단·3단 지형·절벽·픽셀 잎 입체 나무 2종·마을 프롭 10종 + **동심원 3링 월드 29종**(세계수·전이석·대장간·상점·4종 탑승 이동수단·풍차·부서진 이정표·폐허 캠프·3맵 지형) 총 50종 `.glb` | `game/assets/models/diorama/*.glb` | 1:1 월드 미터 UV | 머티리얼 슬롯명(`mat_diorama_*`, `mat_frontier_*`) 자동 외부 바인딩 | glTF 2.0 Binary |
+| **디오라마 3D 모델** | 건물 3채·아치형 돌다리·옹벽/계단·3단 지형·절벽·픽셀 잎 입체 나무 2종·마을 프롭 10종 + **동심원 3링 월드 29종** + **모험가 길드 게시판/문장 아치·월드 보스 경계석·동문 연장 가도 4종** 총 54종 `.glb` | `game/assets/models/diorama/*.glb` | 1:1 월드 미터 UV | 머티리얼 슬롯명(`mat_diorama_*`, `mat_frontier_*`) 자동 외부 바인딩 | glTF 2.0 Binary |
 | **디오라마 픽셀 PBR** | 줄눈 대비 32% 완화 자갈·석벽 + 픽셀 잎 클러스터 카드 3종(`leaf_card_*`) + 세계수/전이석/대장간/천막/포션 등 88장 | `game/assets/textures/diorama/*_{albedo,normal,roughness,emission}.png` | `128×128` 심리스/알파컷 | `game/assets/materials/diorama/*.tres` (33종) 자동 참조 | Lossless, `Nearest`, `mipmaps=false` |
 | **9종 원본 로스터** | 성기사·사제·아처·불정령술사·여우불도적·쌍도끼전사·구미호·토끼무투가·그림자마녀 | `game/assets/sprites/roster_v2/<char_id>/{base,base_normal}.png` (+ `roster_manifest.json`) | `256×256` 투명 | 발바닥 `y=244`, `x=128`, 1px 외곽선 평탄 법선 보호 | Lossless, `Nearest`, `mipmaps=false` |
 
@@ -89,7 +91,13 @@ python d:/Fronteris/tools/normalize_roster_v2.py
 # 디오라마 차분한 픽셀 PBR 52장 & 외부 .tres 머티리얼 재생성
 python d:/Fronteris/tools/generate_diorama_pbr.py
 
-# Blender 5.3 헤드리스로 디오라마 3D 조형 .glb 21종 + 동심원 3링 월드 29종 일괄 재생성
+# Blender 5.3 헤드리스로 디오라마 3D 조형 .glb 21종 + 동심원 3링 월드 29종 + 길드/보스/연장가도 4종 일괄 재생성
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python d:/Fronteris/tools/build_diorama_glbs_blender.py
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python d:/Fronteris/tools/build_concentric_world_glbs.py
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python d:/Fronteris/tools/build_guild_and_boss_glbs.py
+
+# 지역별 월드 보스 2종 192x192 도트 스프라이트 & 탄젠트 노멀맵 재생성
+python d:/Fronteris/tools/generate_world_boss_sprites.py
+python d:/Fronteris/tools/generate_sprite_normals.py --input d:/Fronteris/game/assets/sprites/bosses/east_tusk_sovereign/base.png
+python d:/Fronteris/tools/generate_sprite_normals.py --input d:/Fronteris/game/assets/sprites/bosses/north_moss_warden/base.png
 ```
