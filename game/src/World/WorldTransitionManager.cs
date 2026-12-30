@@ -43,11 +43,15 @@ public partial class WorldTransitionManager : Node3D
 
     public WorldGraphData Graph { get; private set; } = null!;
     public WorldProgressState Progress { get; private set; } = null!;
+    public PartyNetworkManager? NetworkManager { get; private set; }
+    public ENetPartySessionTransport? ENetTransport { get; private set; }
     public IPartySessionTransport SessionTransport { get; private set; } = new OfflineHostSessionTransport();
+    public bool IsGuestSession => NetworkManager?.IsNetworkClient == true;
     public WorldMapOverlay? MapOverlay { get; private set; }
     public CapitalFacilityOverlay? FacilityOverlay { get; private set; }
     public GuildQuestOverlay? QuestOverlay { get; private set; }
     public QuestTrackerHud? QuestTracker { get; private set; }
+    public PartyHudWidget? PartyHud { get; private set; }
     public BossHudBar? BossBar { get; private set; }
     public HostSessionOverlay? HostOverlay { get; private set; }
     public Node3D? ActiveMapRoot { get; private set; }
@@ -104,7 +108,21 @@ public partial class WorldTransitionManager : Node3D
         Graph = WorldGraphData.CreateConcentricFrontier();
         Progress = new WorldProgressState();
         Progress.RankPromoted += OnAdventurerRankPromoted;
+
+        // Attach live ENetMultiplayerPeer coordinator at fixed NodePath /root/WorldRoot/PartyNetworkManager
+        NetworkManager = new PartyNetworkManager { Name = "PartyNetworkManager" };
+        AddChild(NetworkManager);
+        NetworkManager.Initialize(this);
+        ENetTransport = new ENetPartySessionTransport(NetworkManager);
+        SessionTransport = ENetTransport;
         SessionTransport.StartHostSession(Progress);
+        NetworkManager.SessionStateChanged += OnPartySessionStateChanged;
+
+        if (SkillCaster != null)
+        {
+            SkillCaster.LocalSkillCastBroadcast += evt => NetworkManager?.BroadcastLocalSkillCast(evt);
+            SkillCaster.InterceptNetworkDamage = HandleInterceptNetworkDamage;
+        }
 
         _uiFont = new SystemFont
         {
@@ -403,6 +421,10 @@ public partial class WorldTransitionManager : Node3D
         _hudLayer.AddChild(QuestTracker);
         QuestTracker.Initialize(Progress);
 
+        // 6B-2) Left-middle lightweight Party Mini HUD (auto-hidden during 1P offline, visible when 2+ connected!)
+        PartyHud = new PartyHudWidget { Name = "PartyHudWidget" };
+        _hudLayer.AddChild(PartyHud);
+
         // 6C) Top-center Regional World Boss HP & Break Bar
         BossBar = new BossHudBar { Name = "BossHudBar" };
         _hudLayer.AddChild(BossBar);
@@ -445,12 +467,12 @@ public partial class WorldTransitionManager : Node3D
         QuestOverlay.OpenHostSessionRequested += OpenHostSessionOverlay;
         QuestOverlay.OpenBlacksmithRequested += () => OpenFacilityOverlay(CapitalFacilityKind.BlacksmithForge);
 
-        // 10) [P] Personal Host World & Party Invite Session Panel
+        // 10) [P] Personal Host World & Live ENet Party Session Panel
         var hostLayer = new CanvasLayer { Name = "HostSessionLayer", Layer = 15 };
         AddChild(hostLayer);
         HostOverlay = new HostSessionOverlay { Name = "HostSessionOverlay" };
         hostLayer.AddChild(HostOverlay);
-        HostOverlay.Initialize(Progress, SessionTransport);
+        HostOverlay.Initialize(Progress, SessionTransport, ENetTransport, NetworkManager);
         HostOverlay.OverlayVisibilityChanged += OnAnyOverlayVisibilityChanged;
         HostOverlay.ManualSaveRequested += () => SaveHostWorldManual();
         HostOverlay.ManualLoadRequested += () => ReloadHostWorldFromDisk();
@@ -520,6 +542,9 @@ public partial class WorldTransitionManager : Node3D
             if (FacilityOverlay?.IsOpen == true) { FacilityOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
             if (MapOverlay?.IsOpen == true) { MapOverlay.SetOpen(false); GetViewport().SetInputAsHandled(); return; }
         }
+
+        // Never hijack hotkeys while typing nickname / invite code / IP inside [P] Host Session panel!
+        if (HostOverlay?.IsOpen == true && HostOverlay.IsTextInputFocused) return;
 
         if (key.Keycode == Key.P)
         {
@@ -615,6 +640,7 @@ public partial class WorldTransitionManager : Node3D
     {
         HudVisible = visible;
         if (_hudLayer != null) _hudLayer.Visible = visible;
+        NetworkManager?.SetHudVisible(visible);
     }
 
     private void CloseOtherOverlays(bool exceptMap = false, bool exceptSkill = false, bool exceptFacility = false, bool exceptQuest = false, bool exceptHost = false)
@@ -658,7 +684,8 @@ public partial class WorldTransitionManager : Node3D
 
     public bool AutoSaveHostWorld(string reason = "auto")
     {
-        if (!AutoSaveEnabled) return false;
+        // Strict Guest Save Isolation: NEVER overwrite guest's local host_world_slot1.json while joined to another host!
+        if (!AutoSaveEnabled || IsGuestSession) return false;
         string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
         bool ok = HostWorldSaveService.SaveAtomicToPath(path, Progress, out _);
         if (ok) HostOverlay?.RefreshView();
@@ -667,6 +694,13 @@ public partial class WorldTransitionManager : Node3D
 
     public bool SaveHostWorldManual()
     {
+        if (IsGuestSession)
+        {
+            string notice = "게스트 참가 중에는 호스트 월드에 기록됩니다 (본인 로컬 세이브 보호됨).";
+            HostOverlay?.SetFeedback(notice);
+            ShowToast(notice, 3.0f);
+            return false;
+        }
         string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
         if (HostWorldSaveService.SaveAtomicToPath(path, Progress, out string err))
         {
@@ -681,6 +715,13 @@ public partial class WorldTransitionManager : Node3D
 
     public bool ReloadHostWorldFromDisk()
     {
+        if (IsGuestSession)
+        {
+            string notice = "게스트 참가 중에는 로컬 세이브를 불러올 수 없습니다. 파티 나가기 후 이용해 주세요.";
+            HostOverlay?.SetFeedback(notice);
+            ShowToast(notice, 3.0f);
+            return false;
+        }
         string path = HostWorldSaveService.GetDefaultSlotOsPath(SaveSlotName);
         if (!HostWorldSaveService.TryLoadFromPath(path, Progress, out string err))
         {
@@ -701,6 +742,50 @@ public partial class WorldTransitionManager : Node3D
         HostOverlay?.SetFeedback($"저장된 호스트 월드 복원 완료 ({Progress.HostInviteCode})");
         ShowToast("저장된 호스트 월드를 불러왔습니다. [F9]", 3.0f);
         return true;
+    }
+
+    public void RefreshSceneNetworkMode()
+    {
+        if (ActiveMapRoot != null && IsInstanceValid(ActiveMapRoot))
+        {
+            RestoreAllRestorables(ActiveMapRoot);
+        }
+        _fogTween?.Kill();
+        _unchartedFogFactor = Progress.IsRegionInUnchartedFog(Progress.CurrentRegionId, Graph) ? 1.0f : 0.0f;
+        ApplyEnvironmentAndUnchartedFog();
+        MapOverlay?.RefreshView();
+        OnPartySessionStateChanged();
+    }
+
+    private void OnPartySessionStateChanged()
+    {
+        if (PartyHud != null && NetworkManager != null)
+        {
+            PartyHud.UpdatePartyState(
+                SessionTransport.IsNetworkActive,
+                SessionTransport.MaxPartySize,
+                SessionTransport.WaystoneScope,
+                SessionTransport.GetActiveMembers(Progress),
+                Progress.CurrentRegionId);
+        }
+        HostOverlay?.RefreshView();
+        UpdateHudTexts();
+    }
+
+    private bool HandleInterceptNetworkDamage(IDamageableTarget target, int damage, Vector3 fromPos, Color accentColor, bool isStagger)
+    {
+        if (!IsGuestSession || NetworkManager == null) return false;
+        if (target is WorldBossUnit boss)
+        {
+            NetworkManager.SendGuestDamageRequest(isBoss: true, boss.BossId, damage, fromPos, accentColor, isStagger);
+            return true;
+        }
+        if (target is FieldMonsterUnit mob)
+        {
+            NetworkManager.SendGuestDamageRequest(isBoss: false, mob.Name.ToString(), damage, fromPos, accentColor, isStagger);
+            return true;
+        }
+        return false;
     }
 
     public void ApplyTimePresetByIndex(int idx)
@@ -1084,6 +1169,9 @@ public partial class WorldTransitionManager : Node3D
         }
         CameraRig?.SnapToTarget();
 
+        NetworkManager?.NotifyLocalRegionChanged(region.Id);
+        OnPartySessionStateChanged();
+
         if (showBanner) ShowRegionBanner(region.DisplayName);
     }
 
@@ -1112,6 +1200,42 @@ public partial class WorldTransitionManager : Node3D
     {
         SessionTransport.SetWaystoneScope(Progress, (WaystoneUnlockScope)scopeInt);
         HostOverlay?.RefreshView();
+    }
+
+    // Live ENet 2P E2E / Showcase Automation Helpers (delegates directly to live ENetPartySessionTransport!)
+    public bool StartENetHostForDemo(int gamePort = LanRoomBeacon.DefaultGamePort, int discoveryPort = LanRoomBeacon.DefaultDiscoveryPort, string inviteCode = "")
+    {
+        if (!string.IsNullOrWhiteSpace(inviteCode))
+        {
+            Progress.SetHostSessionMetadata(Progress.WorldName, Progress.HostPlayerName, inviteCode, Progress.SessionDefaultWaystoneScope);
+        }
+        return ENetTransport?.OpenENetHostRoom(Progress, gamePort, discoveryPort) ?? false;
+    }
+
+    public void JoinENetByCodeForDemo(string inviteCode, string playerName, string directIpPort = "", int discoveryPort = LanRoomBeacon.DefaultDiscoveryPort)
+    {
+        ENetTransport?.JoinENetRoom(inviteCode, playerName, directIpPort, discoveryPort);
+    }
+
+    public void LeaveENetSessionForDemo() => ENetTransport?.LeaveOrCloseRoom();
+    public int GetActivePartyCount() => SessionTransport.ActivePlayerCount;
+    public string GetPartyRoleName() => SessionTransport.Role.ToString();
+    public bool IsPartyHandshakeComplete() => NetworkManager?.IsHandshakeComplete ?? false;
+    public int GetVisibleRemoteAvatarCount() => NetworkManager?.GetVisibleRemoteAvatarCount() ?? 0;
+    public Vector3 GetFirstRemoteAvatarPosition() => NetworkManager?.GetFirstVisibleRemoteAvatar()?.GlobalPosition ?? Vector3.Zero;
+    public string GetFirstRemoteAvatarAnim() => NetworkManager?.GetFirstVisibleRemoteAvatar()?.CurrentAnimName ?? string.Empty;
+    public bool GetFirstRemoteAvatarFacingRight() => NetworkManager?.GetFirstVisibleRemoteAvatar()?.IsFacingRight ?? false;
+    public int GetRemoteSkillVfxCount() => NetworkManager?.SkillCastEventsReceived ?? 0;
+    public int GetBossSnapshotsReceived() => NetworkManager?.BossSnapshotsReceived ?? 0;
+    public int GetWaystoneRejectCount() => NetworkManager?.WaystoneRejectionsReceived ?? 0;
+    public string GetLastWaystoneRejectMessage() => NetworkManager?.LastWaystoneRejectionMessage ?? string.Empty;
+    public int GetBossGoldenTuskCount() => Progress.BossGoldenTusk;
+    public int GetBossDefeatCountForDemo(string bossId) => Progress.GetBossDefeatCount(bossId);
+    public bool IsWaystoneUnlockedForDemo(string waystoneId) => Progress.IsWaystoneUnlocked(waystoneId);
+    public string GetHostInviteCodeForDemo() => Progress.HostInviteCode;
+    public void SetHostPlayerNameForDemo(string name)
+    {
+        Progress.SetHostSessionMetadata(Progress.WorldName, name, Progress.HostInviteCode, Progress.SessionDefaultWaystoneScope);
     }
 
     private void OnAdventurerRankPromoted(RankPromotionResult res)
@@ -1193,6 +1317,7 @@ public partial class WorldTransitionManager : Node3D
             b.Modulate = i == ActiveClassIndex ? c.AccentColor.Lightened(0.28f) : new Color(0.76f, 0.78f, 0.86f, 0.82f);
         }
         UpdateHudTexts();
+        NetworkManager?.NotifyLocalClassChanged(cls.Id);
     }
 
     private void RestoreAllRestorables(Node root)

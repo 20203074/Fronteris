@@ -96,13 +96,13 @@ public partial class GuildQuestOverlay : Control
         var panel = new PanelContainer
         {
             AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
-            OffsetLeft = -495.0f, OffsetTop = -285.0f, OffsetRight = 285.0f, OffsetBottom = 285.0f,
+            OffsetLeft = -495.0f, OffsetTop = -322.0f, OffsetRight = 285.0f, OffsetBottom = 322.0f,
         };
         panel.AddThemeStyleboxOverride("panel", MakeStyle(new Color(0.07f, 0.08f, 0.12f, 0.97f), new Color(0.90f, 0.74f, 0.40f, 0.84f)));
         AddChild(panel);
 
         var root = new VBoxContainer();
-        root.AddThemeConstantOverride("separation", 8);
+        root.AddThemeConstantOverride("separation", 6);
         panel.AddChild(root);
 
         var header = new HBoxContainer();
@@ -172,7 +172,7 @@ public partial class GuildQuestOverlay : Control
         root.AddChild(scroll);
 
         _rowsBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _rowsBox.AddThemeConstantOverride("separation", 8);
+        _rowsBox.AddThemeConstantOverride("separation", 7);
         scroll.AddChild(_rowsBox);
 
         _feedbackLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -244,6 +244,8 @@ public partial class GuildQuestOverlay : Control
         {
             AddQuestCard(q);
         }
+        // Extra bottom breathing room inside scroll container so 2-line wrapped bottom cards never clip!
+        _rowsBox.AddChild(new Control { CustomMinimumSize = new Vector2(0.0f, 16.0f) });
     }
 
     private void UpdateRankBanner()
@@ -308,8 +310,12 @@ public partial class GuildQuestOverlay : Control
             bgCol = new Color(0.11f, 0.12f, 0.17f, 0.95f);
         }
 
-        var card = new PanelContainer();
-        card.AddThemeStyleboxOverride("panel", MakeStyle(bgCol, borderCol));
+        var card = new PanelContainer
+        {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0.0f, 92.0f),
+        };
+        card.AddThemeStyleboxOverride("panel", MakeCardStyle(bgCol, borderCol));
         _rowsBox.AddChild(card);
 
         var hbox = new HBoxContainer();
@@ -446,6 +452,18 @@ public partial class GuildQuestOverlay : Control
             BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
             CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomRight = 6, CornerRadiusBottomLeft = 6,
             ContentMarginLeft = 11, ContentMarginTop = 8, ContentMarginRight = 11, ContentMarginBottom = 8,
+        };
+    }
+
+    private static StyleBoxFlat MakeCardStyle(Color bg, Color border)
+    {
+        return new StyleBoxFlat
+        {
+            BgColor = bg,
+            BorderColor = border,
+            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
+            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomRight = 6, CornerRadiusBottomLeft = 6,
+            ContentMarginLeft = 11, ContentMarginTop = 8, ContentMarginRight = 11, ContentMarginBottom = 12,
         };
     }
 }

@@ -38,6 +38,7 @@ public partial class Hd2dPlayerController : CharacterBody3D
 
     public bool LanternEnabled { get; private set; } = true;
     public bool InputLocked { get; set; }
+    public Vector2 ScriptedMoveInput { get; set; }
     public Vector3 FacingDirection { get; private set; } = Vector3.Right;
     public bool IsFacingRight { get; private set; } = true;
     public bool IsDashing => _dashTimeRemaining > 0.0f;
@@ -573,6 +574,17 @@ public partial class Hd2dPlayerController : CharacterBody3D
         _lanternPresetScale = Mathf.Max(0.1f, multiplier);
     }
 
+    public void SetFacingDirectionForDemo(Vector3 dir)
+    {
+        Vector3 flat = new(dir.X, 0.0f, dir.Z);
+        if (flat.LengthSquared() < 0.0001f) return;
+        FacingDirection = flat.Normalized();
+        if (Mathf.Abs(FacingDirection.X) > 0.05f)
+        {
+            ApplyFacingVisual(FacingDirection.X > 0.0f);
+        }
+    }
+
     public void TriggerHitstop(float duration)
     {
         _hitstopRemaining = Mathf.Max(_hitstopRemaining, duration);
@@ -723,6 +735,11 @@ public partial class Hd2dPlayerController : CharacterBody3D
             if (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right)) inputX += 1.0f;
             if (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up)) inputZ -= 1.0f;
             if (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down)) inputZ += 1.0f;
+            if (Mathf.Abs(inputX) < 0.01f && Mathf.Abs(inputZ) < 0.01f && ScriptedMoveInput.LengthSquared() > 0.001f)
+            {
+                inputX = ScriptedMoveInput.X;
+                inputZ = ScriptedMoveInput.Y;
+            }
         }
 
         bool hasRawMoveInput = Mathf.Abs(inputX) > 0.01f || Mathf.Abs(inputZ) > 0.01f;

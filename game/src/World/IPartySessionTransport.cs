@@ -9,27 +9,38 @@ public sealed class PartyMemberSlot
     public int SlotIndex { get; init; }
     public bool IsOccupied { get; init; }
     public bool IsHost { get; init; }
+    public int PeerId { get; init; }
     public string PlayerName { get; init; } = string.Empty;
+    public string ClassId { get; init; } = string.Empty;
+    public string RegionId { get; init; } = string.Empty;
+    public string RankCode { get; init; } = "E-";
     public string StatusText { get; init; } = "친구 초대 대기";
 }
 
 /// <summary>
 /// Pluggable Host-World / Party Invite networking contract.
-/// Currently backed by OfflineHostSessionTransport (local personal/party host state & invite code);
-/// designed so ENet or Steam Networking Sockets Relay can drop straight in later without UI changes.
+/// Supports both OfflineHostSessionTransport (unit tests / local offline) and live ENetPartySessionTransport
+/// (Godot 4.8 ENetMultiplayerPeer + UDP LAN Invite-Code Beacon), ready for Steam Networking Sockets Relay.
 /// </summary>
 public interface IPartySessionTransport
 {
     string TransportLabel { get; }
+    PartySessionRole Role { get; }
     bool IsHosting { get; }
+    bool IsGuest { get; }
+    bool IsNetworkActive { get; }
     string InviteCode { get; }
     int MaxPartySize { get; }
+    int ActivePlayerCount { get; }
+    int GamePort { get; }
+    string ConnectionStatusText { get; }
     WaystoneUnlockScope WaystoneScope { get; }
 
     void StartHostSession(WorldProgressState progress);
     string RegenerateInviteCode(WorldProgressState progress);
     void SetWaystoneScope(WorldProgressState progress, WaystoneUnlockScope scope);
     IReadOnlyList<PartyMemberSlot> GetPartySlots(WorldProgressState progress);
+    IReadOnlyList<PartyMemberState> GetActiveMembers(WorldProgressState progress);
 }
 
 public sealed class OfflineHostSessionTransport : IPartySessionTransport
@@ -37,10 +48,16 @@ public sealed class OfflineHostSessionTransport : IPartySessionTransport
     private static readonly char[] CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".ToCharArray();
     private readonly Random _rng = new();
 
-    public string TransportLabel => "로컬 호스트 서버 (ENet · Steam Relay 확장 준비)";
+    public string TransportLabel => "오프라인 로컬 호스트 (ENet 대기)";
+    public PartySessionRole Role => PartySessionRole.Offline;
     public bool IsHosting { get; private set; }
+    public bool IsGuest => false;
+    public bool IsNetworkActive => false;
     public string InviteCode { get; private set; } = "FRN742";
     public int MaxPartySize { get; private set; } = 4;
+    public int ActivePlayerCount => 1;
+    public int GamePort => LanRoomBeacon.DefaultGamePort;
+    public string ConnectionStatusText => "오프라인 싱글플레이";
     public WaystoneUnlockScope WaystoneScope { get; private set; } = WaystoneUnlockScope.Personal;
 
     public void StartHostSession(WorldProgressState progress)
@@ -82,8 +99,11 @@ public sealed class OfflineHostSessionTransport : IPartySessionTransport
                 SlotIndex = 1,
                 IsOccupied = true,
                 IsHost = true,
+                PeerId = PartyRoomAuthority.HostPeerId,
                 PlayerName = progress.HostPlayerName,
-                StatusText = "호스트 접속 중 · 월드 동기화 활성",
+                RankCode = progress.CurrentRankCode,
+                RegionId = progress.CurrentRegionId,
+                StatusText = "로컬 호스트 대기 · ENet 방 개설 가능",
             }
         };
         for (int i = 2; i <= cap; i++)
@@ -94,19 +114,37 @@ public sealed class OfflineHostSessionTransport : IPartySessionTransport
                 IsOccupied = false,
                 IsHost = false,
                 PlayerName = $"파티 슬롯 {i}",
-                StatusText = "초대 코드로 친구 합류 대기",
+                StatusText = "ENet 호스트 방 개설 후 친구 합류 가능",
             });
         }
         return slots;
     }
 
-    private string GenerateSixCharCode()
+    public IReadOnlyList<PartyMemberState> GetActiveMembers(WorldProgressState progress)
+    {
+        return new[]
+        {
+            new PartyMemberState
+            {
+                PeerId = PartyRoomAuthority.HostPeerId,
+                PlayerName = progress.HostPlayerName,
+                RegionId = progress.CurrentRegionId,
+                IsHost = true,
+                AdventurerRankCode = progress.CurrentRankCode,
+                IsReady = true,
+            }
+        };
+    }
+
+    public static string GenerateCodeStatic(Random rng)
     {
         char[] buf = new char[6];
         for (int i = 0; i < buf.Length; i++)
         {
-            buf[i] = CodeAlphabet[_rng.Next(CodeAlphabet.Length)];
+            buf[i] = CodeAlphabet[rng.Next(CodeAlphabet.Length)];
         }
         return new string(buf);
     }
+
+    private string GenerateSixCharCode() => GenerateCodeStatic(_rng);
 }

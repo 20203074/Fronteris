@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Fronteris.Classes;
 using Fronteris.Skills;
 using Fronteris.Vfx;
+using Fronteris.World;
 using Godot;
 
 namespace Fronteris.Lookdev;
@@ -16,6 +17,13 @@ public partial class Hd2dSkillCaster : Node3D
     public const float SkillWindupDelay = Hd2dPixelCharacterRig.WindupDuration; // 0.08s windup for PartRig/Legacy fallback
 
     public event Action<SkillSlot, CompiledSkillSpec>? SkillCast;
+    public event Action<SkillCastSyncEvent>? LocalSkillCastBroadcast;
+
+    /// <summary>
+    /// Optional Host-Authoritative network damage interceptor (set ONLY when Guest is joined in ENet party).
+    /// Returns true if the hit was forwarded to Host via RPC (preventing local duplicate damage).
+    /// </summary>
+    public Func<IDamageableTarget, int, Vector3, Color, bool, bool>? InterceptNetworkDamage { get; set; }
 
     [Export] public Hd2dPlayerController? Player { get; set; }
     [Export] public Hd2dCameraRig? CameraRig { get; set; }
@@ -76,6 +84,7 @@ public partial class Hd2dSkillCaster : Node3D
         public Color AccentColor { get; init; }
         public int FixedRow { get; init; }
         public int HealPerHit { get; init; }
+        public bool IsVisualOnly { get; init; }
         public HashSet<ulong> HitTargetIds { get; } = new();
     }
 
@@ -333,6 +342,7 @@ public partial class Hd2dSkillCaster : Node3D
 
         int dmg = isComboSecondHit ? BasicCombo2Damage : BasicAttackDamage;
         Vector3 forward = GetFlatForward();
+        EmitSkillCastSync(isComboSecondHit ? "basic2" : "basic", cls.Id, Player.GlobalPosition, forward, Player.IsFacingRight, 0, 1.4f, 1, 0.0f, 0.35f);
         if (cls.IsRangedBasicAttack)
         {
             SpawnBasicRangedProjectile(cls, forward, dmg, hitstopSec);
@@ -478,12 +488,15 @@ public partial class Hd2dSkillCaster : Node3D
         switch (slot)
         {
             case SkillSlot.ActiveQ:
+                EmitSkillCastSync("q", Player.CurrentClass.Id, Player.GlobalPosition, GetFlatForward(), Player.IsFacingRight, (int)spec.BehaviorFlags, spec.Radius, spec.ProjectileCount, spec.MoveDistance, spec.Duration);
                 ExecuteWhirlwind(spec);
                 break;
             case SkillSlot.ActiveE:
+                EmitSkillCastSync("e", Player.CurrentClass.Id, Player.GlobalPosition, GetFlatForward(), Player.IsFacingRight, (int)spec.BehaviorFlags, spec.Radius, spec.ProjectileCount, spec.MoveDistance, spec.Duration);
                 ExecuteDash(spec);
                 break;
             case SkillSlot.ActiveR:
+                EmitSkillCastSync("r", Player.CurrentClass.Id, Player.GlobalPosition, GetFlatForward(), Player.IsFacingRight, (int)spec.BehaviorFlags, spec.Radius, spec.ProjectileCount, spec.MoveDistance, spec.Duration);
                 ExecuteAegisGuard(spec);
                 break;
         }
@@ -1174,28 +1187,31 @@ public partial class Hd2dSkillCaster : Node3D
             bool hitAnyThisFrame = false;
             bool shouldDestroy = false;
 
-            foreach (Node node in targets)
+            if (!proj.IsVisualOnly)
             {
-                if (node is not IDamageableTarget target) continue;
-                ulong id = target.GetTargetInstanceId();
-                if (proj.HitTargetIds.Contains(id)) continue;
-
-                Vector3 targetPos = target.GetTargetWorldPosition();
-                Vector2 dFlat = new Vector2(targetPos.X - pPos.X, targetPos.Z - pPos.Z);
-                if (dFlat.Length() <= proj.HitRadius + 0.42f)
+                foreach (Node node in targets)
                 {
-                    proj.HitTargetIds.Add(id);
-                    target.TakeHit(proj.Damage, pPos, proj.AccentColor, isStagger: false);
-                    SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
-                    if (proj.HealPerHit > 0)
+                    if (node is not IDamageableTarget target) continue;
+                    ulong id = target.GetTargetInstanceId();
+                    if (proj.HitTargetIds.Contains(id)) continue;
+
+                    Vector3 targetPos = target.GetTargetWorldPosition();
+                    Vector2 dFlat = new Vector2(targetPos.X - pPos.X, targetPos.Z - pPos.Z);
+                    if (dFlat.Length() <= proj.HitRadius + 0.42f)
                     {
-                        SpawnPlayerHealPopup(proj.HealPerHit);
-                    }
-                    hitAnyThisFrame = true;
-                    if (!proj.Piercing)
-                    {
-                        shouldDestroy = true;
-                        break;
+                        proj.HitTargetIds.Add(id);
+                        DispatchTargetHit(target, proj.Damage, pPos, proj.AccentColor, isStagger: false);
+                        SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
+                        if (proj.HealPerHit > 0)
+                        {
+                            SpawnPlayerHealPopup(proj.HealPerHit);
+                        }
+                        hitAnyThisFrame = true;
+                        if (!proj.Piercing)
+                        {
+                            shouldDestroy = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -1276,7 +1292,7 @@ public partial class Hd2dSkillCaster : Node3D
             float forwardDot = dist > 0.05f ? delta.Normalized().Dot(fFlat) : 1.0f;
             if (dist <= 0.85f || forwardDot >= 0.15f)
             {
-                target.TakeHit(damage, origin, accentColor, isStagger: false);
+                DispatchTargetHit(target, damage, origin, accentColor, isStagger: false);
                 SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
                 hits++;
             }
@@ -1295,7 +1311,7 @@ public partial class Hd2dSkillCaster : Node3D
             Vector2 dFlat = new Vector2(targetPos.X - origin.X, targetPos.Z - origin.Z);
             if (dFlat.Length() <= radius + 0.44f)
             {
-                target.TakeHit(damage, origin, accentColor, isStagger);
+                DispatchTargetHit(target, damage, origin, accentColor, isStagger);
                 SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), accentColor);
                 hits++;
             }
@@ -1306,6 +1322,189 @@ public partial class Hd2dSkillCaster : Node3D
             TriggerImpactJuice(0.045f, isStagger ? 0.11f : 0.085f);
         }
         return hits;
+    }
+
+    private void DispatchTargetHit(IDamageableTarget target, int damage, Vector3 fromPos, Color accentColor, bool isStagger)
+    {
+        if (InterceptNetworkDamage != null && InterceptNetworkDamage(target, damage, fromPos, accentColor, isStagger))
+        {
+            return;
+        }
+        target.TakeHit(damage, fromPos, accentColor, isStagger);
+    }
+
+    private void EmitSkillCastSync(
+        string castKind,
+        string classId,
+        Vector3 origin,
+        Vector3 forward,
+        bool facingRight,
+        int behaviorFlags,
+        float radius,
+        int projectileCount,
+        float moveDistance,
+        float duration)
+    {
+        LocalSkillCastBroadcast?.Invoke(new SkillCastSyncEvent
+        {
+            ClassId = classId,
+            CastKind = castKind,
+            Origin = new Vec3Dto(origin.X, origin.Y, origin.Z),
+            Forward = new Vec3Dto(forward.X, forward.Y, forward.Z),
+            FacingRight = facingRight,
+            BehaviorFlags = behaviorFlags,
+            Radius = radius,
+            ProjectileCount = projectileCount,
+            MoveDistance = moveDistance,
+            Duration = duration,
+        });
+    }
+
+    /// <summary>
+    /// Visual-only remote party member skill VFX playback (zero duplicate damage!).
+    /// Mirrors class-specific pixel slashes, arrows, firestorm tornadoes, holy pillars, dash puffs & aegis rings.
+    /// </summary>
+    public void PlayRemoteSkillVfx(SkillCastSyncEvent evt)
+    {
+        Vector3 origin = new(evt.Origin.X, evt.Origin.Y, evt.Origin.Z);
+        Vector3 fwd = new(evt.Forward.X, 0.0f, evt.Forward.Z);
+        if (fwd.LengthSquared() < 0.001f) fwd = evt.FacingRight ? Vector3.Right : Vector3.Left;
+        fwd = fwd.Normalized();
+
+        CharacterClassData cls = CharacterClassCatalog.Default;
+        foreach (CharacterClassData c in CharacterClassCatalog.All)
+        {
+            if (string.Equals(c.Id, evt.ClassId, StringComparison.OrdinalIgnoreCase))
+            {
+                cls = c;
+                break;
+            }
+        }
+
+        if (evt.CastKind == "e")
+        {
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "dash_burst",
+                origin + new Vector3(0.0f, 0.16f, 0.0f) - fwd * 0.20f,
+                pixelSize: 0.0056f,
+                tint: new Color(0.95f, 0.96f, 1.0f, 0.55f),
+                billboard: true,
+                fadeOut: true);
+            return;
+        }
+
+        if (evt.CastKind == "r")
+        {
+            SpawnAegisGroundRing(origin, MathF.Max(1.6f, evt.Radius), MathF.Min(1.2f, MathF.Max(0.45f, evt.Duration)), new Color(1.36f, 1.26f, 0.88f, 1.0f), attachToPlayer: false);
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "combat", "divine_shield", origin + new Vector3(0.0f, 0.74f, 0.0f), pixelSize: 0.0155f, tint: new Color(1.0f, 0.94f, 0.72f, 0.72f), billboard: true, fadeOut: true);
+            return;
+        }
+
+        if (evt.CastKind == "basic" || evt.CastKind == "basic2")
+        {
+            if (cls.IsRangedBasicAttack)
+            {
+                SpawnRemoteVisualProjectile(cls, origin + fwd * 0.45f + new Vector3(0.0f, 0.62f, 0.0f), fwd, 12.6f, cls.AccentColor);
+            }
+            else
+            {
+                Color tint = cls.Id == CharacterClassCatalog.FlameRogueId
+                    ? new Color(1.0f, 0.48f, 0.78f, 1.0f)
+                    : new Color(1.0f, 0.92f, 0.58f, 1.0f);
+                SpawnSlashArcFlipbook(origin + fwd * 0.72f, evt.CastKind == "basic2" ? 1.15f : 0.98f, tint, evt.CastKind == "basic2" ? 1 : 0, heightY: 0.56f, fps: 18.0f, tiltDeg: -46.0f);
+            }
+            return;
+        }
+
+        // CastKind == "q"
+        float rad = MathF.Max(1.8f, evt.Radius);
+        if (cls.Id == CharacterClassCatalog.ArcherId)
+        {
+            Color tint = new(0.62f, 0.98f, 0.72f, 1.0f);
+            int arrows = Math.Max(3, evt.ProjectileCount + 2);
+            float stepDeg = 14.0f;
+            float startDeg = -(arrows - 1) * stepDeg * 0.5f;
+            Vector3 muzzle = origin + fwd * 0.45f + new Vector3(0.0f, 0.62f, 0.0f);
+            SpawnHitSparkFlipbook(muzzle, tint, pixelSize: 0.013f);
+            for (int i = 0; i < arrows; i++)
+            {
+                Vector3 dir = fwd.Rotated(Vector3.Up, Mathf.DegToRad(startDeg + i * stepDeg)).Normalized();
+                SpawnRemoteVisualProjectile(cls, muzzle + dir * (0.12f + i * 0.12f), dir, 13.4f, tint);
+            }
+        }
+        else if (cls.Id == CharacterClassCatalog.FireElementalistId)
+        {
+            Vector3 blastCenter = origin + fwd * 2.25f;
+            Color fireAccent = new(1.0f, 0.54f, 0.18f, 1.0f);
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "env", "portal_rune_circle", blastCenter + new Vector3(0.0f, 0.06f, 0.0f), pixelSize: 0.021f, tint: new Color(1.0f, 0.54f, 0.18f, 0.86f), billboard: false, rotationDegrees: new Vector3(-90.0f, 0.0f, 0.0f), fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "combat", "firestorm_tornado", blastCenter + new Vector3(0.0f, 0.96f, 0.0f), pixelSize: 0.0145f, tint: new Color(1.0f, 0.92f, 0.78f, 0.96f), billboard: true, fadeOut: true);
+            SpawnCrimsonVortexFlipbook(blastCenter, rad * 0.90f, 0);
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 0.95f, 0.0f), fireAccent, 2.4f, 4.2f, 0.65f);
+        }
+        else if (cls.Id == CharacterClassCatalog.PriestId)
+        {
+            Vector3 blastCenter = origin + fwd * 2.25f;
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "env", "portal_rune_circle", blastCenter + new Vector3(0.0f, 0.06f, 0.0f), pixelSize: 0.022f, tint: new Color(0.74f, 0.92f, 1.0f, 0.90f), billboard: false, rotationDegrees: new Vector3(-90.0f, 0.0f, 0.0f), fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(GetVfxContainer(), "combat", "holy_judgment_pillar", blastCenter + new Vector3(0.0f, 1.32f, 0.0f), pixelSize: 0.0128f, tint: new Color(0.96f, 0.98f, 1.0f, 0.98f), billboard: true, fadeOut: true);
+        }
+        else
+        {
+            bool isCrimson = ((SkillBehaviorFlags)evt.BehaviorFlags & SkillBehaviorFlags.CrimsonVortex) != 0;
+            if (isCrimson) SpawnCrimsonVortexFlipbook(origin + fwd * 0.22f, rad, 0);
+            else SpawnSlashArcFlipbook(origin + fwd * 0.22f, rad, cls.AccentColor, 0, heightY: 0.50f);
+        }
+    }
+
+    private void SpawnRemoteVisualProjectile(CharacterClassData cls, Vector3 startPos, Vector3 dir, float speed, Color accent)
+    {
+        bool useCrispArrow = cls.Id == CharacterClassCatalog.ArcherId && _texArcherArrow != null;
+        if (!useCrispArrow && _texBasicProj == null) return;
+
+        var root = new Node3D();
+        Sprite3D spr = useCrispArrow
+            ? new Sprite3D
+            {
+                Texture = _texArcherArrow,
+                Hframes = 1, Vframes = 1, Frame = 0,
+                PixelSize = 0.0195f,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                Shaded = false, DoubleSided = true,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                Modulate = new Color(1.04f, 1.08f, 1.04f, 1.0f),
+                RotationDegrees = new Vector3(-24.0f, 0.0f, 0.0f),
+            }
+            : new Sprite3D
+            {
+                Texture = _texBasicProj,
+                Hframes = 4, Vframes = 3,
+                FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
+                PixelSize = 0.022f,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                Shaded = false, DoubleSided = true,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                Modulate = new Color(1.18f, 1.14f, 1.08f, 1.0f),
+                RotationDegrees = new Vector3(-26.0f, 0.0f, 0.0f),
+            };
+        root.AddChild(spr);
+        GetVfxContainer().AddChild(root);
+        root.GlobalPosition = startPos;
+        root.Rotation = new Vector3(0.0f, Mathf.Atan2(-dir.Z, dir.X), 0.0f);
+
+        _projectiles.Add(new ActiveProjectile
+        {
+            Root = root,
+            Sprite = spr,
+            Velocity = dir * speed,
+            LifeRemaining = 0.68f,
+            Damage = 0,
+            HitRadius = 0.2f,
+            Piercing = true,
+            AccentColor = accent,
+            FixedRow = useCrispArrow ? -1 : cls.BasicProjectileRow,
+            IsVisualOnly = true,
+        });
     }
 
     private void TriggerImpactJuice(float hitstopSeconds, float shakeIntensity)

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using Fronteris.Lookdev;
 using Fronteris.Vfx;
@@ -46,6 +47,7 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
     public float CurrentBreakGauge { get; private set; }
     public bool IsDefeated { get; private set; }
     public bool IsEngaged { get; private set; }
+    public bool IsNetworkClientControlled { get; set; }
     public bool IsBroken => _cc.IsStaggered;
     public bool IsStaggerIconVisible => _staggerIcon != null && _staggerIcon.Visible;
     public bool IsTelegraphActive => _telegraphMeshes.Count > 0;
@@ -84,6 +86,20 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
     private float _hitShakeTimer;
     private int _hitShakeStep;
     private float _breathTimer;
+
+    // Host/Guest multiplayer sync state
+    private int _activeTelegraphType = -1;
+    private Vector3 _activeTelegraphTargetPos;
+    private int _hitSeq;
+    private int _defeatSeq;
+    private int _lastHitDamage;
+    private string _lastHitAccentHex = "FFE066";
+    private Vector3 _lastHitFromPos;
+    private Vector3 _netTargetPos;
+    private bool _hasNetTargetPos;
+    private int _lastAppliedHitSeq;
+    private int _lastAppliedTelegraphType = -1;
+    private bool _facingRight;
 
     public Vector3 GetTargetWorldPosition() => GlobalPosition;
     public ulong GetTargetInstanceId() => GetInstanceId();
@@ -148,11 +164,18 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
     {
         _manager = manager;
         _progress = progress;
+        IsNetworkClientControlled = manager.IsGuestSession;
     }
 
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
+
+        if (IsNetworkClientControlled)
+        {
+            ProcessNetworkClientVisuals(dt);
+            return;
+        }
 
         if (IsDefeated)
         {
@@ -249,7 +272,8 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
                 Vector3 back = new Vector3(_homePos.X - GlobalPosition.X, 0.0f, _homePos.Z - GlobalPosition.Z).Normalized();
                 vel.X = back.X * MoveSpeed * 0.8f;
                 vel.Z = back.Z * MoveSpeed * 0.8f;
-                _visual?.SetFacingRight(back.X > 0.0f);
+                _facingRight = back.X > 0.0f;
+                _visual?.SetFacingRight(_facingRight);
             }
             Velocity = vel;
             MoveAndSlide();
@@ -258,7 +282,8 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
 
         if (Mathf.Abs(toPlayer.X) > 0.12f && _state != BossActionState.ExecutingPattern)
         {
-            _visual?.SetFacingRight(toPlayer.X > 0.0f);
+            _facingRight = toPlayer.X > 0.0f;
+            _visual?.SetFacingRight(_facingRight);
         }
 
         switch (_state)
@@ -343,6 +368,8 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
         ClearTelegraphs();
         _pillarTargets.Clear();
         _state = BossActionState.Telegraph;
+        _activeTelegraphType = patternId;
+        _activeTelegraphTargetPos = playerWorldPos;
 
         Vector3 dir = new Vector3(playerWorldPos.X - GlobalPosition.X, 0.0f, playerWorldPos.Z - GlobalPosition.Z);
         _chargeDir = dir.LengthSquared() > 0.01f ? dir.Normalized() : Vector3.Left;
@@ -383,6 +410,11 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
                     SpawnCircleTelegraph(pt, 1.55f, new Color(0.36f, 0.92f, 1.0f, 0.82f));
                 }
             }
+        }
+
+        if (!IsNetworkClientControlled && _manager?.NetworkManager?.IsNetworkHost == true)
+        {
+            _manager.NetworkManager.BroadcastHostBossSnapshot(BuildNetworkSnapshot(_manager.GetCurrentRegionId()), reliable: true);
         }
     }
 
@@ -429,7 +461,7 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
 
     public void TakeHit(int damage, Vector3 hitFromWorldPos, Color accentColor, bool isStagger = false)
     {
-        if (IsDefeated) return;
+        if (IsDefeated || IsNetworkClientControlled) return;
         IsEngaged = true;
 
         int finalDamage = IsBroken ? Mathf.RoundToInt(damage * 1.5f) : damage;
@@ -460,9 +492,18 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
         Color popColor = IsBroken ? new Color(1.0f, 0.88f, 0.34f, 1.0f) : accentColor;
         SpawnPopup($"{finalDamage}", popColor, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
 
+        _hitSeq++;
+        _lastHitDamage = finalDamage;
+        _lastHitAccentHex = popColor.ToHtml(false);
+        _lastHitFromPos = hitFromWorldPos;
+
         if (CurrentHp <= 0)
         {
             OnDefeated();
+        }
+        else if (_manager?.NetworkManager?.IsNetworkHost == true)
+        {
+            _manager.NetworkManager.BroadcastHostBossSnapshot(BuildNetworkSnapshot(_manager.GetCurrentRegionId()), reliable: true);
         }
     }
 
@@ -533,12 +574,199 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
             string bonusTxt = !string.IsNullOrWhiteSpace(BonusMaterialId) && BonusMaterialAmount > 0
                 ? $"  ·  +{BonusMaterialAmount} {WorldProgressState.GetResourceDisplayName(BonusMaterialId)}"
                 : "";
-            // Phase 1 Visual Fix #3: High clear Y offset (+3.65m, well above the rising damage number peak!) so zero overlap!
-            SpawnPopup($"+1 {matName}{bonusTxt}", new Color(1.0f, 0.92f, 0.44f, 1.0f), new Vector3(0.0f, 3.65f, 0.0f), 0.14f);
+            // Phase 1 UI Fix #1: Clear sweet-spot Y offset (+2.95m) — cleanly above final damage hit & below top-right toast!
+            SpawnPopup($"+1 {matName}{bonusTxt}", new Color(1.0f, 0.92f, 0.44f, 1.0f), new Vector3(0.0f, 2.95f, 0.0f), 0.14f);
 
             string firstTag = firstClear ? "최초 토벌! " : "토벌 완료! ";
             _manager?.ShowToast($"{firstTag}{DisplayName} — 부산물 획득: {matName} +1{bonusTxt}", 4.2f);
             _manager?.AutoSaveHostWorld("boss_defeat");
+
+            _defeatSeq++;
+            if (_manager?.NetworkManager?.IsNetworkHost == true)
+            {
+                string regId = _manager.GetCurrentRegionId();
+                _manager.NetworkManager.BroadcastHostBossSnapshot(BuildNetworkSnapshot(regId), reliable: true);
+                _manager.NetworkManager.BroadcastHostByproductShare(new ByproductShareEvent
+                {
+                    RegionId = regId,
+                    EnemyDisplayName = DisplayName,
+                    IsBoss = true,
+                    BossId = BossId,
+                    PrimaryResourceId = RareMaterialId,
+                    PrimaryAmount = 1,
+                    SecondaryResourceId = BonusMaterialId,
+                    SecondaryAmount = BonusMaterialAmount,
+                    IsFirstClear = firstClear,
+                    PopupPos = new Vec3Dto(GlobalPosition.X, GlobalPosition.Y, GlobalPosition.Z),
+                });
+            }
+        }
+    }
+
+    public BossSyncSnapshot BuildNetworkSnapshot(string regionId)
+    {
+        return new BossSyncSnapshot
+        {
+            BossId = BossId,
+            RegionId = regionId,
+            Position = new Vec3Dto(GlobalPosition.X, GlobalPosition.Y, GlobalPosition.Z),
+            FacingRight = _facingRight,
+            Hp = CurrentHp,
+            MaxHp = MaxHp,
+            BreakGauge = CurrentBreakGauge,
+            MaxBreakGauge = MaxBreakGauge,
+            IsBroken = IsBroken,
+            BreakRemaining = BreakRemainingSeconds,
+            IsEngaged = IsEngaged,
+            IsDefeated = IsDefeated,
+            ActiveTelegraphType = _activeTelegraphType,
+            TelegraphTargetPos = new Vec3Dto(_activeTelegraphTargetPos.X, _activeTelegraphTargetPos.Y, _activeTelegraphTargetPos.Z),
+            HitSeq = _hitSeq,
+            LastHitDamage = _lastHitDamage,
+            LastHitAccentHex = _lastHitAccentHex,
+            LastHitFromPos = new Vec3Dto(_lastHitFromPos.X, _lastHitFromPos.Y, _lastHitFromPos.Z),
+            DefeatSeq = _defeatSeq,
+        };
+    }
+
+    public void ApplyNetworkSnapshot(BossSyncSnapshot snap)
+    {
+        IsNetworkClientControlled = true;
+        CurrentHp = Mathf.Clamp(snap.Hp, 0, Math.Max(1, snap.MaxHp));
+        CurrentBreakGauge = snap.BreakGauge;
+        IsEngaged = snap.IsEngaged;
+
+        Vector3 targetPos = new(snap.Position.X, snap.Position.Y, snap.Position.Z);
+        _netTargetPos = targetPos;
+        if (!_hasNetTargetPos || GlobalPosition.DistanceTo(targetPos) > 4.0f)
+        {
+            GlobalPosition = targetPos;
+            _hasNetTargetPos = true;
+        }
+        _facingRight = snap.FacingRight;
+        _visual?.SetFacingRight(snap.FacingRight);
+
+        // Defeat / Respawn sync
+        if (snap.IsDefeated && !IsDefeated)
+        {
+            IsDefeated = true;
+            IsEngaged = false;
+            ClearTelegraphs();
+            _cc.Clear();
+            ClearBreakVisual();
+            RemoveFromGroup(SkillTargetDummy.TargetGroup);
+            if (_collider != null) _collider.Disabled = true;
+            if (_visual != null) _visual.Visible = false;
+            PixelfxLibrary.SpawnOneShot(this, "combat", "holy_sunburst", GlobalPosition + new Vector3(0.0f, 1.3f, 0.0f), pixelSize: 0.032f, billboard: true);
+        }
+        else if (!snap.IsDefeated && IsDefeated)
+        {
+            RespawnForRematch();
+            IsNetworkClientControlled = true;
+        }
+
+        // Synced damage number popup on new HitSeq (ZERO "[경직]" text!)
+        if (snap.HitSeq > _lastAppliedHitSeq && snap.LastHitDamage > 0)
+        {
+            _lastAppliedHitSeq = snap.HitSeq;
+            Vector3 fromPos = new(snap.LastHitFromPos.X, snap.LastHitFromPos.Y, snap.LastHitFromPos.Z);
+            Color popCol = Color.FromHtml(string.IsNullOrWhiteSpace(snap.LastHitAccentHex) ? "FFE066" : snap.LastHitAccentHex);
+            Vector3 freePos = SkillTargetDummy.FindCollisionFreePopupPosition(GlobalPosition + new Vector3(0.0f, 0.65f, 0.0f), fromPos, GetViewport()?.GetCamera3D());
+            SpawnPopup($"{snap.LastHitDamage}", popCol, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
+            _hitShakeTimer = 0.12f;
+            _visual?.TriggerHitFlash(Colors.White, 0.07f);
+        }
+
+        // Synced 2.5s Visual Break Stagger CC (tilt, jitter, amber tint, spinning overhead star icon!)
+        if (snap.IsBroken && !_cc.IsActive && !IsDefeated)
+        {
+            Vector3 fromPos = new(snap.LastHitFromPos.X, snap.LastHitFromPos.Y, snap.LastHitFromPos.Z);
+            TriggerBreakStagger(fromPos);
+        }
+        else if (!snap.IsBroken && _cc.IsActive)
+        {
+            _cc.Clear();
+            ClearBreakVisual();
+        }
+
+        // Synced ground telegraph visuals
+        if (!IsDefeated && !snap.IsBroken && snap.ActiveTelegraphType >= 0)
+        {
+            if (_lastAppliedTelegraphType != snap.ActiveTelegraphType || _telegraphMeshes.Count == 0)
+            {
+                _lastAppliedTelegraphType = snap.ActiveTelegraphType;
+                StartPatternTelegraph(snap.ActiveTelegraphType, new Vector3(snap.TelegraphTargetPos.X, snap.TelegraphTargetPos.Y, snap.TelegraphTargetPos.Z));
+            }
+        }
+        else if (_telegraphMeshes.Count > 0)
+        {
+            _lastAppliedTelegraphType = -1;
+            ClearTelegraphs();
+        }
+    }
+
+    public void SpawnSyncedByproductPopup(string lootText)
+    {
+        SpawnPopup(lootText, new Color(1.0f, 0.92f, 0.44f, 1.0f), new Vector3(0.0f, 2.95f, 0.0f), 0.14f);
+    }
+
+    private void ProcessNetworkClientVisuals(float dt)
+    {
+        if (_hasNetTargetPos && !IsDefeated)
+        {
+            float dist = GlobalPosition.DistanceTo(_netTargetPos);
+            if (dist > 4.0f) GlobalPosition = _netTargetPos;
+            else if (dist > 0.005f) GlobalPosition = GlobalPosition.Lerp(_netTargetPos, 1.0f - Mathf.Exp(-14.0f * dt));
+        }
+
+        if (IsDefeated) return;
+
+        if (_cc.IsActive)
+        {
+            bool ccEnded = _cc.Update(dt);
+            if (!ccEnded && _cc.IsActive)
+            {
+                StaggerVisualSample vis = _cc.EvaluateStaggerVisual();
+                if (_visual != null)
+                {
+                    _visual.Position = new Vector3(vis.OffsetX * 1.45f, 0.0f, 0.0f);
+                    _visual.Rotation = new Vector3(0.0f, 0.0f, vis.TiltRadians * 1.10f);
+                    _visual.Scale = new Vector3(vis.ScaleX, vis.ScaleY, 1.0f);
+                    _visual.SetCrowdControlTint(vis.TintDesaturate, StaggerTintColor, vis.TintAmount);
+                }
+                if (_staggerIcon != null)
+                {
+                    _staggerIcon.Visible = true;
+                    _staggerIconTimer += dt;
+                    if (_staggerIconTimer >= 0.09f)
+                    {
+                        _staggerIconTimer -= 0.09f;
+                        _staggerIconFrame = (_staggerIconFrame + 1) % 6;
+                        _staggerIcon.Frame = _staggerIconFrame;
+                    }
+                }
+            }
+            else
+            {
+                ClearBreakVisual();
+            }
+            return;
+        }
+
+        if (_telegraphMeshes.Count > 0) PulseTelegraphs(dt);
+
+        if (_hitShakeTimer > 0.0f && _visual != null)
+        {
+            _hitShakeTimer = Mathf.Max(0.0f, _hitShakeTimer - dt);
+            _hitShakeStep++;
+            _visual.Position = new Vector3((_hitShakeStep % 2 == 0 ? 1.0f : -1.0f) * 0.07f, 0.0f, 0.0f);
+            if (_hitShakeTimer <= 0.0f) _visual.Position = Vector3.Zero;
+        }
+        else if (_visual != null)
+        {
+            _breathTimer += dt;
+            float step = Mathf.Floor(_breathTimer * 4.0f) / 4.0f;
+            _visual.Scale = new Vector3(1.0f, Mathf.Sin(step * 3.0f) > 0.0f ? 1.02f : 1.0f, 1.0f);
         }
     }
 
@@ -636,6 +864,7 @@ public partial class WorldBossUnit : CharacterBody3D, IDamageableTarget, IWorldS
 
     private void ClearTelegraphs()
     {
+        _activeTelegraphType = -1;
         foreach (MeshInstance3D m in _telegraphMeshes)
         {
             if (IsInstanceValid(m)) m.QueueFree();

@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Fronteris.Lookdev;
 using Godot;
 
@@ -31,6 +32,7 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
 
     public int CurrentHp { get; private set; }
     public bool IsDefeated { get; private set; }
+    public bool IsNetworkClientControlled { get; set; }
     public int TotalHitsReceived { get; private set; }
     public WorldSpriteVisual? Visual => _visual;
     public bool IsStaggered => _cc.IsStaggered;
@@ -59,6 +61,17 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     private float _shakeRemaining;
     private float _shakeStepTimer;
     private int _shakeStep;
+
+    // Host/Guest multiplayer sync state
+    private int _hitSeq;
+    private int _lastHitDamage;
+    private string _lastHitAccentHex = "FFFFFF";
+    private Vector3 _lastHitFromPos;
+    private bool _lastHitWasStagger;
+    private Vector3 _netTargetPos;
+    private bool _hasNetTargetPos;
+    private int _lastAppliedHitSeq;
+    private bool _facingRight;
 
     public Vector3 GetTargetWorldPosition() => GlobalPosition;
     public ulong GetTargetInstanceId() => GetInstanceId();
@@ -144,11 +157,18 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     {
         _manager = manager;
         _progress = progress;
+        IsNetworkClientControlled = manager.IsGuestSession;
     }
 
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
+
+        if (IsNetworkClientControlled)
+        {
+            ProcessNetworkClientVisuals(dt);
+            return;
+        }
 
         if (IsDefeated)
         {
@@ -297,13 +317,14 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
         _visual?.SetMoving(true);
         if (Mathf.Abs(dir.X) > 0.05f)
         {
-            _visual?.SetFacingRight(dir.X > 0.0f);
+            _facingRight = dir.X > 0.0f;
+            _visual?.SetFacingRight(_facingRight);
         }
     }
 
     public void TakeHit(int damage, Vector3 hitFromWorldPos, Color accentColor, bool isStagger = false)
     {
-        if (IsDefeated) return;
+        if (IsDefeated || IsNetworkClientControlled) return;
 
         TotalHitsReceived++;
         CurrentHp = Mathf.Max(0, CurrentHp - damage);
@@ -352,9 +373,19 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
         float awayDir = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) : 1.0f;
         SpawnPopup($"{damage}", accentColor, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
 
+        _hitSeq++;
+        _lastHitDamage = damage;
+        _lastHitAccentHex = accentColor.ToHtml(false);
+        _lastHitFromPos = hitFromWorldPos;
+        _lastHitWasStagger = isStagger;
+
         if (CurrentHp <= 0)
         {
             OnDefeated(awayDir);
+        }
+        else if (_manager?.NetworkManager?.IsNetworkHost == true)
+        {
+            _manager.NetworkManager.BroadcastHostMonsterSnapshot(BuildNetworkSnapshot(_manager.GetCurrentRegionId()), reliable: true);
         }
     }
 
@@ -388,6 +419,151 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
             SpawnPopup(lootTxt, new Color(0.76f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.45f, 2.78f, 0.0f), 0.14f);
 
             _manager?.ShowToast($"{DisplayName} 처치 — 부산물 획득: {lootTxt}", 2.4f);
+
+            if (_manager?.NetworkManager?.IsNetworkHost == true)
+            {
+                string regId = _manager.GetCurrentRegionId();
+                _manager.NetworkManager.BroadcastHostMonsterSnapshot(BuildNetworkSnapshot(regId), reliable: true);
+                _manager.NetworkManager.BroadcastHostByproductShare(new ByproductShareEvent
+                {
+                    RegionId = regId,
+                    EnemyDisplayName = DisplayName,
+                    IsBoss = false,
+                    PrimaryResourceId = DropResourceId,
+                    PrimaryAmount = DropAmount,
+                    SecondaryResourceId = SecondaryDropResourceId,
+                    SecondaryAmount = SecondaryDropAmount,
+                    PopupPos = new Vec3Dto(GlobalPosition.X, GlobalPosition.Y, GlobalPosition.Z),
+                });
+            }
+        }
+    }
+
+    public MonsterSyncSnapshot BuildNetworkSnapshot(string regionId)
+    {
+        return new MonsterSyncSnapshot
+        {
+            MonsterKey = Name.ToString(),
+            MonsterId = MonsterId,
+            RegionId = regionId,
+            Position = new Vec3Dto(GlobalPosition.X, GlobalPosition.Y, GlobalPosition.Z),
+            FacingRight = _facingRight,
+            Hp = CurrentHp,
+            MaxHp = MaxHp,
+            IsStaggered = IsStaggered,
+            StaggerRemaining = _cc.RemainingSeconds,
+            IsDefeated = IsDefeated,
+            HitSeq = _hitSeq,
+            LastHitDamage = _lastHitDamage,
+            LastHitAccentHex = _lastHitAccentHex,
+            LastHitFromPos = new Vec3Dto(_lastHitFromPos.X, _lastHitFromPos.Y, _lastHitFromPos.Z),
+            LastHitWasStagger = _lastHitWasStagger,
+        };
+    }
+
+    public void ApplyNetworkSnapshot(MonsterSyncSnapshot snap)
+    {
+        IsNetworkClientControlled = true;
+        CurrentHp = Mathf.Clamp(snap.Hp, 0, Math.Max(1, snap.MaxHp));
+        Vector3 targetPos = new(snap.Position.X, snap.Position.Y, snap.Position.Z);
+        _netTargetPos = targetPos;
+        if (!_hasNetTargetPos || GlobalPosition.DistanceTo(targetPos) > 4.0f)
+        {
+            GlobalPosition = targetPos;
+            _hasNetTargetPos = true;
+        }
+        _facingRight = snap.FacingRight;
+        _visual?.SetFacingRight(snap.FacingRight);
+
+        if (snap.IsDefeated && !IsDefeated)
+        {
+            IsDefeated = true;
+            _cc.Clear();
+            ClearCrowdControlVisual();
+            RemoveFromGroup(SkillTargetDummy.TargetGroup);
+            if (_collider != null) _collider.Disabled = true;
+            if (_visual != null) _visual.Visible = false;
+            if (_hpLabel != null) _hpLabel.Visible = false;
+        }
+        else if (!snap.IsDefeated && IsDefeated)
+        {
+            Respawn();
+            IsNetworkClientControlled = true;
+        }
+
+        if (snap.HitSeq > _lastAppliedHitSeq && snap.LastHitDamage > 0)
+        {
+            _lastAppliedHitSeq = snap.HitSeq;
+            Vector3 fromPos = new(snap.LastHitFromPos.X, snap.LastHitFromPos.Y, snap.LastHitFromPos.Z);
+            Color popCol = Color.FromHtml(string.IsNullOrWhiteSpace(snap.LastHitAccentHex) ? "FFFFFF" : snap.LastHitAccentHex);
+            Vector3 freePos = SkillTargetDummy.FindCollisionFreePopupPosition(GlobalPosition, fromPos, GetViewport()?.GetCamera3D());
+            SpawnPopup($"{snap.LastHitDamage}", popCol, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
+            _shakeRemaining = 0.14f;
+            _visual?.TriggerHitFlash(Colors.White, 0.07f);
+        }
+
+        if (snap.IsStaggered && !_cc.IsActive && !IsDefeated)
+        {
+            Vector3 away = new(GlobalPosition.X - snap.LastHitFromPos.X, 0.0f, GlobalPosition.Z - snap.LastHitFromPos.Z);
+            _cc.Apply(CrowdControlType.Stagger, MathF.Max(0.25f, snap.StaggerRemaining), away.LengthSquared() > 0.001f ? away.X : 1.0f);
+            if (_staggerIcon != null) _staggerIcon.Visible = true;
+            _visual?.SetCrowdControlState(CrowdControlType.Stagger);
+        }
+        else if (!snap.IsStaggered && _cc.IsActive)
+        {
+            _cc.Clear();
+            ClearCrowdControlVisual();
+        }
+
+        UpdateHpLabel();
+    }
+
+    private void ProcessNetworkClientVisuals(float dt)
+    {
+        if (_hasNetTargetPos && !IsDefeated)
+        {
+            float dist = GlobalPosition.DistanceTo(_netTargetPos);
+            if (dist > 4.0f) GlobalPosition = _netTargetPos;
+            else if (dist > 0.005f) GlobalPosition = GlobalPosition.Lerp(_netTargetPos, 1.0f - Mathf.Exp(-14.0f * dt));
+        }
+        if (IsDefeated) return;
+
+        if (_cc.IsActive)
+        {
+            bool ended = _cc.Update(dt);
+            if (!ended && _cc.IsActive)
+            {
+                StaggerVisualSample vis = _cc.EvaluateStaggerVisual();
+                if (_visual != null)
+                {
+                    _visual.Position = new Vector3(vis.OffsetX, 0.0f, 0.0f);
+                    _visual.Rotation = new Vector3(0.0f, 0.0f, vis.TiltRadians);
+                    _visual.Scale = new Vector3(vis.ScaleX, vis.ScaleY, 1.0f);
+                    _visual.SetCrowdControlTint(vis.TintDesaturate, StaggerTintColor, vis.TintAmount);
+                }
+                if (_staggerIcon != null)
+                {
+                    _staggerIcon.Visible = true;
+                    _staggerIconTimer += dt;
+                    if (_staggerIconTimer >= 0.10f)
+                    {
+                        _staggerIconTimer -= 0.10f;
+                        _staggerIconFrame = (_staggerIconFrame + 1) % 6;
+                        _staggerIcon.Frame = _staggerIconFrame;
+                    }
+                }
+            }
+            else
+            {
+                ClearCrowdControlVisual();
+            }
+        }
+        else if (_shakeRemaining > 0.0f && _visual != null)
+        {
+            _shakeRemaining = Mathf.Max(0.0f, _shakeRemaining - dt);
+            _shakeStep++;
+            _visual.Position = new Vector3((_shakeStep % 2 == 0 ? 1.0f : -1.0f) * 0.06f, 0.0f, 0.0f);
+            if (_shakeRemaining <= 0.0f) _visual.Position = Vector3.Zero;
         }
     }
 

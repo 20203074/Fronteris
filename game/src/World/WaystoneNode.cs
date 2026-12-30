@@ -96,6 +96,13 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
         bool unlocked = manager.Progress.IsWaystoneUnlocked(WaystoneId);
         if (!unlocked)
         {
+            // Guest requests authoritative Personal/Party unlock from Host!
+            if (manager.IsGuestSession)
+            {
+                manager.NetworkManager?.RequestInstallWaystoneFromGuest(WaystoneId, RegionId, DisplayName);
+                return;
+            }
+
             WaystoneUnlockScope scope = manager.Progress.SessionDefaultWaystoneScope;
             string pioneer = manager.Progress.HostPlayerName;
             if (manager.Progress.TryInstallWaystone(WaystoneId, RegionId, DisplayName, scope, pioneer))
@@ -104,6 +111,12 @@ public partial class WaystoneNode : Node3D, IWorldInteractable, IWorldStateResto
                 manager.ClearUnchartedFogSmooth(1.2f);
                 manager.AutoSaveHostWorld("waystone_install");
                 manager.ShowToast($"최초의 전이석 설치 완료 ({WorldProgressState.GetWaystoneScopeLabel(scope)}) — 중앙 대도시 귀환 개방!", 3.6f);
+
+                WaystoneRecord? rec = manager.Progress.GetRegionWaystone(RegionId);
+                if (rec != null && manager.NetworkManager?.IsNetworkHost == true)
+                {
+                    manager.NetworkManager.BroadcastHostWaystoneUnlocked(rec, PartyRoomAuthority.HostPeerId);
+                }
             }
             return;
         }
