@@ -47,6 +47,7 @@ public partial class Hd2dSkillCaster : Node3D
     private Texture2D? _texAegisBarrier;
     private Texture2D? _texHitSpark;
     private Texture2D? _texBasicProj;
+    private Texture2D? _texArcherArrow;
     private Shader? _solidTintShader;
     private Font? _popupFont;
 
@@ -74,6 +75,7 @@ public partial class Hd2dSkillCaster : Node3D
         public float ShakeIntensity { get; init; }
         public Color AccentColor { get; init; }
         public int FixedRow { get; init; }
+        public int HealPerHit { get; init; }
         public HashSet<ulong> HitTargetIds { get; } = new();
     }
 
@@ -100,6 +102,7 @@ public partial class Hd2dSkillCaster : Node3D
         _texAegisBarrier = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_aegis_barrier.png");
         _texHitSpark = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_hit_spark.png");
         _texBasicProj = ResourceLoader.Load<Texture2D>("res://assets/vfx/pixel/vfx_basic_proj.png");
+        _texArcherArrow = ResourceLoader.Load<Texture2D>("res://assets/vfx/vfx_archer_arrow.png");
         _solidTintShader = ResourceLoader.Load<Shader>("res://assets/shaders/sprite_solid_tint.gdshader");
 
         _popupFont = new SystemFont
@@ -366,33 +369,57 @@ public partial class Hd2dSkillCaster : Node3D
 
     private void SpawnBasicRangedProjectile(CharacterClassData cls, Vector3 forward, int damage, float hitstopSec)
     {
-        if (Player == null || _texBasicProj == null) return;
+        if (Player == null) return;
+        bool useCrispArrow = cls.Id == CharacterClassCatalog.ArcherId && _texArcherArrow != null;
+        if (!useCrispArrow && _texBasicProj == null) return;
 
         Vector3 muzzlePos = Player.GetWeaponMuzzleWorldPosition();
         float yaw = Mathf.Atan2(-forward.Z, forward.X);
 
         var root = new Node3D();
-        var spr = new Sprite3D
+        Sprite3D spr;
+        if (useCrispArrow)
         {
-            Texture = _texBasicProj,
-            Hframes = 4,
-            Vframes = 3,
-            FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
-            PixelSize = 0.022f,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-            Shaded = false,
-            DoubleSided = true,
-            AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
-            Modulate = new Color(1.32f, 1.32f, 1.32f, 1.0f),
-            RotationDegrees = new Vector3(-30.0f, 0.0f, 0.0f),
-        };
+            // Sleek non-blooming 48x12 pixel-art arrow (silver-jade tip, thin dark-outlined wood shaft, fletching, subtle wind tail)
+            spr = new Sprite3D
+            {
+                Texture = _texArcherArrow,
+                Hframes = 1,
+                Vframes = 1,
+                Frame = 0,
+                PixelSize = 0.0195f,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                Shaded = false,
+                DoubleSided = true,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                Modulate = new Color(1.04f, 1.06f, 1.04f, 1.0f),
+                RotationDegrees = new Vector3(-24.0f, 0.0f, 0.0f),
+            };
+        }
+        else
+        {
+            spr = new Sprite3D
+            {
+                Texture = _texBasicProj,
+                Hframes = 4,
+                Vframes = 3,
+                FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
+                PixelSize = 0.022f,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                Shaded = false,
+                DoubleSided = true,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                Modulate = new Color(1.32f, 1.32f, 1.32f, 1.0f),
+                RotationDegrees = new Vector3(-30.0f, 0.0f, 0.0f),
+            };
+        }
         root.AddChild(spr);
 
         var light = new OmniLight3D
         {
             LightColor = cls.AccentColor,
-            LightEnergy = 1.9f,
-            OmniRange = 2.8f,
+            LightEnergy = useCrispArrow ? 0.45f : 1.9f,
+            OmniRange = useCrispArrow ? 1.5f : 2.8f,
             ShadowEnabled = false,
         };
         root.AddChild(light);
@@ -401,7 +428,7 @@ public partial class Hd2dSkillCaster : Node3D
         root.GlobalPosition = muzzlePos;
         root.Rotation = new Vector3(0.0f, yaw, 0.0f);
 
-        SpawnHitSparkFlipbook(muzzlePos, cls.AccentColor, pixelSize: 0.014f);
+        SpawnHitSparkFlipbook(muzzlePos, cls.AccentColor, pixelSize: useCrispArrow ? 0.011f : 0.014f);
 
         float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : 10.2f;
         _projectiles.Add(new ActiveProjectile
@@ -416,7 +443,7 @@ public partial class Hd2dSkillCaster : Node3D
             HitstopSeconds = hitstopSec,
             ShakeIntensity = 0.055f,
             AccentColor = cls.AccentColor,
-            FixedRow = cls.BasicProjectileRow,
+            FixedRow = useCrispArrow ? -1 : cls.BasicProjectileRow,
         });
     }
 
@@ -525,6 +552,14 @@ public partial class Hd2dSkillCaster : Node3D
 
         bool isCrimson = (spec.BehaviorFlags & SkillBehaviorFlags.CrimsonVortex) != 0;
         int dmgPerHit = Mathf.RoundToInt(BaseAttackPower * spec.DamageMultiplier);
+
+        // Archer dedicated ranged Q: synchronized 3-arrow fan volley on each skill_q hitFrame ([2, 4, 6])
+        if (Player.CurrentClass.Id == CharacterClassCatalog.ArcherId)
+        {
+            FireArcherVolleyArrows(spec, hitIdx, dmgPerHit, isCrimson);
+            return;
+        }
+
         Color accentCol = isCrimson
             ? new Color(1.0f, 0.44f, 0.18f, 1.0f)
             : (Player.CurrentClass.Id == CharacterClassCatalog.FlameRogueId
@@ -547,6 +582,106 @@ public partial class Hd2dSkillCaster : Node3D
         if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
         {
             SpawnPlayerHealPopup(spec.HealPerHit * hitCount);
+        }
+    }
+
+    private void FireArcherVolleyArrows(CompiledSkillSpec spec, int hitIdx, int dmgPerHit, bool isCrimson)
+    {
+        if (Player == null) return;
+        bool useCrispArrow = _texArcherArrow != null;
+        if (!useCrispArrow && _texBasicProj == null) return;
+
+        CharacterClassData cls = Player.CurrentClass;
+        Vector3 forward = GetFlatForward();
+        Vector3 muzzlePos = Player.GetWeaponMuzzleWorldPosition();
+        Color tint = isCrimson
+            ? new Color(1.0f, 0.44f, 0.22f, 1.0f)
+            : new Color(0.62f, 0.98f, 0.72f, 1.0f);
+
+        SpawnHitSparkFlipbook(muzzlePos, tint, pixelSize: 0.013f);
+
+        int arrowCount = Math.Max(3, spec.ProjectileCount + 2);
+        float fanStepDeg = hitIdx == 1 ? 11.5f : 15.0f;
+        float startDeg = -(arrowCount - 1) * fanStepDeg * 0.5f;
+        float speed = 13.6f;
+
+        for (int i = 0; i < arrowCount; i++)
+        {
+            float angleRad = Mathf.DegToRad(startDeg + i * fanStepDeg);
+            Vector3 dir = forward.Rotated(Vector3.Up, angleRad).Normalized();
+            float yaw = Mathf.Atan2(-dir.Z, dir.X);
+
+            var root = new Node3D();
+            Sprite3D spr = useCrispArrow
+                ? new Sprite3D
+                {
+                    Texture = _texArcherArrow,
+                    Hframes = 1,
+                    Vframes = 1,
+                    Frame = 0,
+                    PixelSize = 0.0195f,
+                    TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                    Shaded = false,
+                    DoubleSided = true,
+                    AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                    Modulate = isCrimson
+                        ? new Color(1.12f, 0.72f, 0.56f, 1.0f)
+                        : new Color(1.04f, 1.08f, 1.04f, 1.0f),
+                    RotationDegrees = new Vector3(-24.0f, 0.0f, 0.0f),
+                }
+                : new Sprite3D
+                {
+                    Texture = _texBasicProj,
+                    Hframes = 4,
+                    Vframes = 3,
+                    FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
+                    PixelSize = 0.018f,
+                    TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                    Shaded = false,
+                    DoubleSided = true,
+                    AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
+                    Modulate = isCrimson
+                        ? new Color(1.18f, 0.76f, 0.58f, 1.0f)
+                        : new Color(1.04f, 1.12f, 1.06f, 1.0f),
+                    RotationDegrees = new Vector3(-26.0f, 0.0f, 0.0f),
+                };
+            root.AddChild(spr);
+
+            // Subtle non-blooming light on center arrow only so 3 fanned arrows never fuse into a green rod!
+            if (i == arrowCount / 2)
+            {
+                var light = new OmniLight3D
+                {
+                    LightColor = tint,
+                    LightEnergy = 0.52f,
+                    OmniRange = 1.65f,
+                    ShadowEnabled = false,
+                };
+                root.AddChild(light);
+            }
+
+            GetVfxContainer().AddChild(root);
+            // Tiny longitudinal stagger (0.00 / 0.16 / 0.32m) so 3 fanned arrows visually read as sleek separate shafts
+            // and trigger cleanly staggered popup slots on single-target multi-hits!
+            float leadOffset = 0.12f + i * 0.14f;
+            root.GlobalPosition = muzzlePos + dir * leadOffset;
+            root.Rotation = new Vector3(0.0f, yaw, 0.0f);
+
+            _projectiles.Add(new ActiveProjectile
+            {
+                Root = root,
+                Sprite = spr,
+                Velocity = dir * speed,
+                LifeRemaining = 0.72f,
+                Damage = dmgPerHit,
+                HitRadius = 0.36f,
+                Piercing = true,
+                HitstopSeconds = hitIdx == 0 && i == arrowCount / 2 ? 0.032f : 0.0f,
+                ShakeIntensity = hitIdx == 0 && i == arrowCount / 2 ? 0.05f : 0.025f,
+                AccentColor = tint,
+                FixedRow = useCrispArrow ? -1 : cls.BasicProjectileRow,
+                HealPerHit = isCrimson ? spec.HealPerHit : 0,
+            });
         }
     }
 
@@ -624,16 +759,17 @@ public partial class Hd2dSkillCaster : Node3D
         if (Player == null) return;
 
         Vector3 dir = Player.FacingDirection;
-        // pixelfx dash burst right behind feet on dash takeoff
+        // Compact, semi-transparent pixelfx foot puff (0.415x = 58.5% shrunk, alpha 0.50 -> smooth fade) matching 128x128 texel density!
         PixelfxLibrary.SpawnOneShot(
             GetVfxContainer(),
             "combat",
             "dash_burst",
-            Player.GlobalPosition + new Vector3(0.0f, 0.38f, 0.0f) - dir.Normalized() * 0.25f,
-            pixelSize: 0.0135f,
-            tint: new Color(0.96f, 0.96f, 1.0f, 0.95f),
-            billboard: true);
-        Player.StartDashOverride(dir, spec.MoveDistance, 0.22f);
+            Player.GlobalPosition + new Vector3(0.0f, 0.16f, 0.0f) - dir.Normalized() * 0.20f,
+            pixelSize: 0.0056f,
+            tint: new Color(0.95f, 0.96f, 1.0f, 0.50f),
+            billboard: true,
+            fadeOut: true);
+        Player.StartDashOverride(dir, spec.MoveDistance, 0.28f);
         SpawnSteppedSilhouetteAfterimages(Player.CurrentClass.AccentColor);
     }
 
@@ -733,18 +869,21 @@ public partial class Hd2dSkillCaster : Node3D
             }
 
             proj.Root.GlobalPosition += proj.Velocity * dt;
-            proj.FrameTimer += dt;
-            if (proj.FrameTimer >= frameStep)
+            if (proj.Sprite.Hframes > 1)
             {
-                proj.FrameTimer -= frameStep;
-                if (proj.FixedRow >= 0)
+                proj.FrameTimer += dt;
+                if (proj.FrameTimer >= frameStep)
                 {
-                    int nextCol = (proj.Sprite.FrameCoords.X + 1) % proj.Sprite.Hframes;
-                    proj.Sprite.FrameCoords = new Vector2I(nextCol, proj.FixedRow);
-                }
-                else
-                {
-                    proj.Sprite.Frame = (proj.Sprite.Frame + 1) % proj.Sprite.Hframes;
+                    proj.FrameTimer -= frameStep;
+                    if (proj.FixedRow >= 0)
+                    {
+                        int nextCol = (proj.Sprite.FrameCoords.X + 1) % proj.Sprite.Hframes;
+                        proj.Sprite.FrameCoords = new Vector2I(nextCol, proj.FixedRow);
+                    }
+                    else
+                    {
+                        proj.Sprite.Frame = (proj.Sprite.Frame + 1) % proj.Sprite.Hframes;
+                    }
                 }
             }
 
@@ -765,6 +904,10 @@ public partial class Hd2dSkillCaster : Node3D
                     proj.HitTargetIds.Add(id);
                     target.TakeHit(proj.Damage, pPos, proj.AccentColor, isStagger: false);
                     SpawnHitSparkFlipbook(targetPos + new Vector3(0.0f, 0.72f, 0.0f), proj.AccentColor);
+                    if (proj.HealPerHit > 0)
+                    {
+                        SpawnPlayerHealPopup(proj.HealPerHit);
+                    }
                     hitAnyThisFrame = true;
                     if (!proj.Piercing)
                     {

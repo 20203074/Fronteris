@@ -228,7 +228,152 @@ def build_anims_for_archetype(archetype: str) -> dict[str, list[dict[int, tuple[
             ],
         }
 
-    # Universal ranged/caster/bow archetype templates (longbow_archer, grimoire_mage, staff_priest)
+    if archetype == "longbow_archer":
+        # Strict upright height lock across all 30 frames (eyes y~66, neck y~80, ankles y=115 -> span 49px)
+        # - walk: 1.8~2.2x wider contact stride (f1/f4 ankle span ~40px) + clear passing knee lift (f2/f5) + bow arm cleanly separated forward-left
+        # - attack_1: upright T-form archery aim & shoot (extended straight bow arm left, cheek-level draw, release recoil, ZERO crouching!)
+        # - skill_q: upright 3-volley rapid fire (hitFrames=[2,4,6], standing tall / slight proud lean, ZERO crouching!)
+        return {
+            "idle": [
+                shift_pose(bp, 0, 0.0),
+                shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (33, 85), 7: (56, 85)}),
+                shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (32, 85), 7: (56, 85)}),
+                shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (32, 85), 7: (56, 85)}),
+                shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (33, 85), 7: (56, 85)}),
+                shift_pose(bp, 0, 0.0),
+            ],
+            "walk": [
+                # f0: Stepping forward into contact 1, bow cleanly extended forward-down-left away from cloak
+                shift_pose(bp, -1, 0.0, {
+                    2: (51, 83), 3: (39, 87), 4: (26, 90),
+                    5: (70, 83), 6: (73, 88), 7: (76, 91),
+                    9: (50, 106), 10: (46, 115), 12: (72, 105), 13: (76, 114),
+                }),
+                # f1 (Contact 1 — Wide 40px stride!): Front-left planted far forward, back-right extended far back
+                shift_pose(bp, 0, 0.5, {
+                    2: (51, 83), 3: (38, 87), 4: (25, 90),
+                    5: (70, 83), 6: (75, 88), 7: (82, 91),
+                    9: (47, 106), 10: (41, 115), 12: (76, 105), 13: (82, 114),
+                }),
+                # f2 (Passing 1 — Clear trailing knee lift!): Stance leg upright, back knee lifted visibly
+                shift_pose(bp, 0, -0.5, {
+                    2: (51, 83), 3: (39, 86), 4: (26, 89),
+                    5: (70, 83), 6: (71, 88), 7: (66, 91),
+                    9: (58, 106), 10: (57, 115), 12: (68, 100), 13: (75, 108),
+                }),
+                # f3: Stepping into opposite contact 2, bow still cleanly extended forward-down-left (no cloak clump!)
+                shift_pose(bp, 0, 0.0, {
+                    2: (51, 83), 3: (38, 87), 4: (25, 90),
+                    5: (70, 83), 6: (72, 88), 7: (75, 91),
+                    9: (70, 105), 10: (74, 114), 12: (52, 106), 13: (48, 115),
+                }),
+                # f4 (Contact 2 — Wide 39px opposite stride!): Front-right planted far forward, back-left pushed far back
+                shift_pose(bp, 0, 0.5, {
+                    2: (51, 83), 3: (38, 87), 4: (25, 90),
+                    5: (70, 83), 6: (74, 88), 7: (81, 91),
+                    9: (75, 105), 10: (81, 114), 12: (48, 106), 13: (42, 115),
+                }),
+                # f5 (Passing 2 — Opposite knee lift!): Right leg planted upright, left knee lifted visibly
+                shift_pose(bp, 0, -0.5, {
+                    2: (51, 83), 3: (39, 86), 4: (26, 89),
+                    5: (70, 83), 6: (70, 88), 7: (64, 91),
+                    9: (53, 100), 10: (47, 108), 12: (60, 106), 13: (60, 115),
+                }),
+            ],
+            "attack_1": [
+                # f0: Upright ready (matching idle height) raising vertical recurve bow forward
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 83), 3: (42, 85), 4: (31, 85),
+                    5: (70, 83), 6: (66, 87), 7: (58, 86),
+                    9: (55, 107), 10: (53, 115), 12: (70, 107), 13: (72, 115),
+                }),
+                # f1: Upright horizontal bow extension + nock arrow on string (leaves clean left margin for vertical bow!)
+                shift_pose(bp, 0, 0.0, {
+                    2: (51, 83), 3: (39, 83), 4: (27, 83),
+                    5: (70, 83), 6: (75, 83), 7: (62, 82),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f2 (HIT — Upright Full T-Draw Peak!): Straight horizontal bow arm at x=26, right hand drawn to cheek!
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (38, 83), 4: (26, 83),
+                    5: (70, 83), 6: (79, 82), 7: (67, 81),
+                    9: (54, 107), 10: (51, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f3: Bowstring release recoil (bow arm locked straight horizontal at x=26, right hand snaps back!)
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (38, 82), 4: (26, 82),
+                    5: (70, 83), 6: (79, 82), 7: (85, 81),
+                    9: (53, 107), 10: (50, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f4: Smooth upright follow-through lowering bow slightly
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 83), 3: (41, 85), 4: (30, 86),
+                    5: (70, 83), 6: (72, 87), 7: (64, 87),
+                    9: (54, 107), 10: (53, 115), 12: (70, 107), 13: (72, 115),
+                }),
+                # f5: Clean upright return matching idle
+                shift_pose(bp, 0, 0.0),
+            ],
+            "dash": [
+                # Preserved v1 dash guides (dash 4f sprites are kept untouched in archer_polish)
+                shift_pose(bp, -3, 0.5, {0: (50, 71), 1: (56, 81), 3: (44, 88), 4: (36, 90), 6: (79, 89), 7: (88, 91), 9: (49, 106), 10: (44, 115), 12: (73, 106), 13: (81, 113)}),
+                shift_pose(bp, -4, 0.0, {0: (48, 70), 1: (55, 80), 3: (42, 87), 4: (34, 89), 6: (81, 88), 7: (90, 90), 9: (51, 105), 10: (47, 115), 12: (75, 105), 13: (84, 112)}),
+                shift_pose(bp, -3, 0.5, {0: (50, 71), 1: (56, 81), 3: (44, 88), 4: (36, 90), 6: (79, 89), 7: (88, 91), 9: (48, 106), 10: (43, 115), 12: (72, 106), 13: (80, 113)}),
+                shift_pose(bp, -1, 0.0, {0: (54, 70), 1: (59, 80), 3: (43, 87), 4: (34, 87), 6: (70, 88), 7: (66, 88), 9: (53, 106), 10: (50, 115), 12: (70, 106), 13: (75, 115)}),
+            ],
+            "skill_q": [
+                # f0: Upright raise bow forward to begin aiming (ZERO crouch!)
+                shift_pose(bp, 0, 0.0, {
+                    2: (51, 83), 3: (40, 84), 4: (29, 84),
+                    5: (70, 83), 6: (70, 85), 7: (60, 84),
+                    9: (54, 107), 10: (52, 115), 12: (70, 107), 13: (73, 115),
+                }),
+                # f1: 1st Full Horizontal Draw (strong taut draw, upright stance, clean room for vertical bow)
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (38, 83), 4: (26, 83),
+                    5: (70, 83), 6: (79, 82), 7: (67, 81),
+                    9: (54, 107), 10: (51, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f2 (HIT 1 — 1st Volley Release Recoil!): Bow arm locked at x=26, right draw hand flung back!
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (38, 83), 4: (26, 83),
+                    5: (70, 83), 6: (80, 82), 7: (86, 81),
+                    9: (53, 107), 10: (50, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f3: 2nd Rapid Re-Draw (slight upward diagonal aim, standing upright!)
+                shift_pose(bp, 0, -0.5, {
+                    2: (50, 82), 3: (38, 80), 4: (27, 79),
+                    5: (70, 83), 6: (78, 82), 7: (66, 81),
+                    9: (54, 107), 10: (51, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f4 (HIT 2 — 2nd Volley Release Recoil!): Upward-left locked bow arm + crisp draw-hand recoil back
+                shift_pose(bp, 0, -0.5, {
+                    2: (50, 82), 3: (38, 80), 4: (26, 79),
+                    5: (70, 83), 6: (80, 82), 7: (86, 80),
+                    9: (53, 107), 10: (50, 115), 12: (71, 107), 13: (74, 115),
+                }),
+                # f5: 3rd Maximum Power Draw (slight lean back upright, maximum bow tension!)
+                shift_pose(bp, 1, 0.0, {
+                    2: (51, 83), 3: (38, 83), 4: (26, 83),
+                    5: (71, 83), 6: (81, 81), 7: (68, 81),
+                    9: (53, 107), 10: (50, 115), 12: (72, 107), 13: (75, 115),
+                }),
+                # f6 (HIT 3 — 3rd Finishing Volley Release Recoil!): Extended horizontal bow + full backhand release
+                shift_pose(bp, 0, 0.0, {
+                    2: (50, 83), 3: (37, 82), 4: (25, 82),
+                    5: (70, 83), 6: (81, 82), 7: (87, 80),
+                    9: (52, 107), 10: (49, 115), 12: (72, 107), 13: (75, 115),
+                }),
+                # f7: Upright follow-through connecting smoothly back to idle!
+                shift_pose(bp, 0, 0.0, {
+                    2: (52, 83), 3: (41, 85), 4: (31, 86),
+                    5: (70, 83), 6: (68, 87), 7: (60, 86),
+                    9: (55, 107), 10: (53, 115), 12: (70, 107), 13: (72, 115),
+                }),
+            ],
+        }
+
+    # Universal ranged/caster archetype templates (grimoire_mage, staff_priest)
     return {
         "idle": [
             shift_pose(bp, 0, 0.0),
@@ -344,8 +489,10 @@ def main(argv: list[str] | None = None) -> int:
         os.makedirs(op_dir, exist_ok=True)
         heights = []
         preview_imgs[anim_name] = []
+        # For archer action poses, keep skeleton span slightly more compact (-1.5px) so SDXL renders exact H_idle=82px!
+        eff_span = (target_span - 1.5) if (archetype == "longbow_archer" and anim_name in ("attack_1", "skill_q")) else target_span
         for idx, raw_pose in enumerate(frames):
-            norm_pose = normalize_pose_height(raw_pose, target_span=target_span, anchor_foot_y=115.0, max_dev_ratio=0.025)
+            norm_pose = normalize_pose_height(raw_pose, target_span=eff_span, anchor_foot_y=115.0, max_dev_ratio=0.015)
             op_im = draw_openpose_1024(norm_pose)
             op_im.save(os.path.join(op_dir, f"{anim_name}_{idx:02d}.png"))
             preview_imgs[anim_name].append(op_im)

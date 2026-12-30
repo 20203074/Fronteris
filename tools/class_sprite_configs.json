@@ -124,7 +124,7 @@
       },
       "chroma_key_color": "#FF00FF",
       "chroma_key_name": "magenta",
-      "chroma_prompt_tag": "(magenta background:1.35)",
+      "chroma_prompt_tag": "(solid bright magenta background:1.45)",
       "base_bbox": [16, 31, 113, 117],
       "base_height_px": 87,
       "target_pose_span": 49.0,
@@ -133,13 +133,13 @@
       "stabilize": {
         "head_lock_anims": ["idle", "walk"],
         "stabilize_idle_shield": false,
-        "neck_ratio_min": 0.46,
-        "neck_ratio_max": 0.62,
-        "neck_ratio_prefer": 0.54
+        "neck_ratio_min": 0.42,
+        "neck_ratio_max": 0.50,
+        "neck_ratio_prefer": 0.46
       },
-      "positive_anchor": "1girl, solo, chibi, 2-head-tall, pixel art, sprite, elf girl, pointy ears, tanned bronze skin, bright purple eyes, voluminous pale lavender white high ponytail, dark forest green hooded ranger cloak with gold trim, large white flower hair ornament on hood, brown leather boots with gold cuffs, leather arrow quiver with white feathered arrows on hip, facing left, full body, simple background, (magenta background:1.35), flat color, crisp dark outlines, game asset",
-      "weapon_tags": "holding ornate wood and gold recurve longbow with nocked arrow",
-      "negative_extra": "green background, pink clothing, magenta clothing, sword, shield, staff",
+      "positive_anchor": "1girl, solo, chibi, 2-head-tall, small full body sprite centered with wide margin, standing straight upright, compact chibi proportion matching reference, pixel art, sprite, elf girl, pointy ears, tanned bronze skin, bright purple eyes, voluminous pale lavender white high ponytail, dark forest green hooded ranger cloak with gold trim, large white flower hair ornament on hood, brown leather boots with gold cuffs, leather arrow quiver with white feathered arrows on hip, facing left, full body, simple background, (solid bright magenta background:1.45), flat color, crisp dark outlines, game asset",
+      "weapon_tags": "(holding vertical upright curved wooden recurve bow with gold tips extended forward in left hand:1.40), (clear silhouette separation between vertical bow and green hooded cloak:1.25), (taut vertical bowstring and horizontal nocked arrow:1.25), archery",
+      "negative_extra": "crouching, squatting, hunched back, shrinking, chibi squash, bent knees deep, bow hidden behind body, horizontal bow, sideways bow, scythe, thick staff, ground shadow, puddle, green background, blue background, purple background, lavender background, pink background, pink clothing, magenta clothing, sword, shield, staff, spear, polearm, lance, wand, rod, stick, broom, crossbow, floating arrows, detached objects, disconnected wisps, zoomed in, close-up, large head, oversized body",
       "anims_meta": {
         "idle": {
           "frames": 6,
@@ -149,10 +149,10 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.72,
-          "ipadapter_end_at": 0.80,
+          "ipadapter_weight": 0.74,
+          "ipadapter_end_at": 0.82,
           "openpose_strength": 0.78,
-          "prompt_suffix": "standing ranger combat stance, breathing idle, holding ornate recurve bow with nocked arrow ready"
+          "prompt_suffix": "standing upright ranger combat stance, breathing idle, holding curved ornate recurve longbow aimed left with nocked arrow ready"
         },
         "walk": {
           "frames": 6,
@@ -162,10 +162,18 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
+          "ipadapter_weight": 0.74,
+          "ipadapter_end_at": 0.82,
           "openpose_strength": 0.86,
-          "prompt_suffix": "agile forest ranger walking stride forward to the left, holding bow ready, flowing lavender ponytail and green cloak"
+          "prompt_suffix": "standing straight upright agile forest ranger walking stride forward to the left, wide stepping legs in brown boots, left arm holding vertical curved wooden recurve bow extended clearly forward away from dark green cloak, flowing pale lavender ponytail",
+          "frame_overrides": {
+            "0": ["facing left", "standing straight upright ranger walking step forward to the left, clear leg separation, vertical curved wooden recurve bow held forward-left cleanly separated from green cloak"],
+            "1": ["facing left", "standing straight upright ranger wide walking stride contact pose, front leg stepped far forward and back leg extended far behind, vertical curved wooden recurve bow held forward-left clearly separated from green cloak"],
+            "2": ["facing left", "standing straight upright ranger walking passing pose, one boot planted upright and rear knee lifted clearly mid-stride, vertical curved wooden recurve bow held forward-left separated from green cloak"],
+            "3": ["facing left", "standing straight upright ranger walking transition step forward to the left, opposite legs stepping clearly, vertical curved wooden recurve bow held forward-left cleanly separated from green cloak"],
+            "4": ["facing left", "standing straight upright ranger wide opposite walking stride contact pose, opposite boot stepped far forward and back boot far behind, left hand holding vertical upright curved wooden recurve bow cleanly separated in front of dark green cloak"],
+            "5": ["facing left", "standing straight upright ranger opposite passing stride pose, rear knee lifted clearly mid-step, vertical curved wooden recurve bow held forward-left separated from green cloak"]
+          }
         },
         "attack_1": {
           "frames": 6,
@@ -175,23 +183,34 @@
           "hitFrames": [2],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "dynamic bow shooting pose, drawing bowstring taut and firing arrow forward to the left, action pose"
+          "ipadapter_weight": 0.76,
+          "ipadapter_end_at": 0.84,
+          "openpose_strength": 0.85,
+          "prompt_suffix": "standing straight upright side-facing archer aiming stance, holding vertical upright curved wooden recurve bow extended forward in left hand, bowstring pulled back to cheek, clear silhouette separation between vertical bow and green hooded cloak",
+          "frame_overrides": {
+            "0": ["facing left", "standing straight upright archer ready stance, raising vertical upright curved wooden recurve bow forward to the left, clear separation between bow and green cloak"],
+            "1": ["facing left", "standing straight upright side-facing archer aiming stance, left arm extended straight horizontal holding vertical upright curved wooden recurve bow forward, right hand nocking arrow on bowstring"],
+            "2": ["facing left", "standing straight upright side-facing archer full draw aiming stance, smooth dark green hood covering head, left arm extended straight horizontal holding vertical upright curved wooden recurve bow forward, bowstring pulled back taut to cheek with horizontal arrow clearly visible, clear silhouette separation between vertical bow and green hooded cloak"],
+            "3": ["facing left", "standing straight upright archer arrow release recoil stance, left arm still extended straight horizontal holding vertical upright curved wooden recurve bow forward, right draw hand snapped back behind shoulder after releasing arrow"],
+            "4": ["facing left", "standing straight upright archer follow-through recovery, smoothly lowering vertical curved wooden recurve bow slightly"],
+            "5": ["facing left", "standing straight upright poised ranger archery stance matching reference, holding vertical curved wooden recurve bow forward-left"]
+          }
         },
         "dash": {
           "frames": 4,
-          "fps": 14.0,
+          "fps": 11.0,
           "loop": false,
           "allowMove": false,
           "hitFrames": [],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
+          "ipadapter_weight": 0.72,
           "ipadapter_end_at": 0.80,
           "openpose_strength": 0.86,
-          "prompt_suffix": "swift ranger dash forward to the left, low agile sprint, streaming cloak and ponytail, bow held low"
+          "prompt_suffix": "swift low ranger sprint dash forward to the left, leaning forward, streaming lavender ponytail and dark forest green cloak, holding curved ornate recurve bow upright forward",
+          "frame_overrides": {
+            "3": ["facing left", "low ranger sprint braking recovery forward to the left, dark forest green hood up, holding single curved wooden recurve bow with gold tips upright forward, streaming lavender ponytail"]
+          }
         },
         "skill_q": {
           "frames": 8,
@@ -201,10 +220,20 @@
           "hitFrames": [2, 4, 6],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.66,
-          "ipadapter_end_at": 0.78,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "dynamic rapid spinning archery volley pose, acrobatic multi-shot bow stance, flowing green cloak and ponytail, action pose"
+          "ipadapter_weight": 0.76,
+          "ipadapter_end_at": 0.84,
+          "openpose_strength": 0.85,
+          "prompt_suffix": "standing straight upright side-facing archer rapid multi-shot volley stance, holding vertical upright curved wooden recurve bow extended forward in left hand, bowstring pulled back to cheek, clear silhouette separation between vertical bow and green hooded cloak",
+          "frame_overrides": {
+            "0": ["facing left", "standing straight upright archer raising vertical upright curved wooden recurve bow forward to initiate rapid volley aim, clear bow separation from green cloak"],
+            "1": ["facing left", "standing straight upright side-facing archer first strong full draw, left arm locked straight horizontal holding vertical upright curved wooden recurve bow forward, bowstring pulled back taut to cheek aiming horizontally left"],
+            "2": ["facing left", "standing straight upright side-facing archer first volley arrow release recoil, left arm locked straight horizontal holding vertical upright curved wooden recurve bow forward, right draw hand snapped back behind shoulder, billowing green cloak and lavender ponytail"],
+            "3": ["facing left", "standing straight upright archer rapid second arrow draw aimed slightly upward-left, left arm extended holding vertical upright curved wooden recurve bow forward, bowstring pulled back to cheek"],
+            "4": ["facing left", "standing straight upright archer second volley arrow release recoil aimed slightly upward-left, left arm locked holding vertical upright curved wooden recurve bow forward, right hand snapped back behind shoulder"],
+            "5": ["facing left", "standing straight upright archer leaning slightly back in third maximum full draw, left arm extended forward holding vertical upright curved wooden recurve bow bent taut, bowstring pulled deep to cheek, billowing green cloak"],
+            "6": ["facing left", "standing straight upright archer third finishing volley arrow release recoil, left arm locked straight horizontal holding vertical upright curved wooden recurve bow forward, right draw hand swept back, flowing lavender ponytail and green cloak"],
+            "7": ["facing left", "standing straight upright archer smooth follow-through stance matching reference, holding vertical curved wooden recurve bow steady forward-left"]
+          }
         }
       }
     },
@@ -329,9 +358,9 @@
       "stabilize": {
         "head_lock_anims": ["idle", "walk"],
         "stabilize_idle_shield": false,
-        "neck_ratio_min": 0.46,
-        "neck_ratio_max": 0.62,
-        "neck_ratio_prefer": 0.54
+        "neck_ratio_min": 0.42,
+        "neck_ratio_max": 0.50,
+        "neck_ratio_prefer": 0.46
       },
       "positive_anchor": "1boy, solo, chibi, 2-head-tall, pixel art, sprite, fluffy silver white short hair, single curved ahoge, calm violet eyes, gold laurel leaf hair ornament with royal blue ribbon, white and royal navy blue ceremonial priest robe cloak with gold trim and blue diamond chest brooch, white gold boots, small white dove bird hovering above outstretched hand, facing left, full body, simple background, (green background:1.35), flat color, crisp dark outlines, game asset",
       "weapon_tags": "holding tall ornate golden cleric staff with glowing blue diamond gem and blue tassels",

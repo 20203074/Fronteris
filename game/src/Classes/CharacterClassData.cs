@@ -50,6 +50,13 @@ public sealed class CharacterClassData
     /// <summary>Row index inside vfx_basic_proj.png (0 = Arrow, 1 = Holy Bolt, 2 = Fireball).</summary>
     public int BasicProjectileRow { get; init; }
 
+    /// <summary>Class-specific display labels for bottom HUD slots (pure display layer; never mutates Skills core).</summary>
+    public string HudBasicName { get; init; } = "기본 무기 타격";
+    public string HudSkillQName { get; init; } = "회전베기";
+    public string HudSkillQTagOverride { get; init; } = string.Empty;
+    public string HudSkillEName { get; init; } = "질풍 돌진";
+    public string HudSkillRName { get; init; } = "성광 가드";
+
     public int SheetCols { get; init; } = 4;
     public int SheetRows { get; init; } = 4;
     public int RigCanvasSize { get; init; } = 128;

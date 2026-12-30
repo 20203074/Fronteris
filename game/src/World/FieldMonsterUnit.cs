@@ -246,11 +246,11 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
         _visual?.TriggerHitFlash(Colors.White, 0.09f);
         _visual?.PlayHurtAnim();
         UpdateHpLabel();
-        // Spawn damage/stagger popup above the hit monster's head and pushed away from attacker + random jitter (never overlaps Paladin!)
+        // Live screen-space collision-free popup placement so multi-hit volleys across adjacent monsters NEVER overlap!
+        Vector3 freePos = SkillTargetDummy.FindCollisionFreePopupPosition(GlobalPosition, hitFromWorldPos, GetViewport()?.GetCamera3D());
         float awayDir = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) : 1.0f;
-        float randJitter = (float)GD.RandRange(-0.14, 0.14);
         string dmgText = isStagger ? $"{damage}!\n[경직]" : $"{damage}";
-        SpawnPopup(dmgText, accentColor, new Vector3(awayDir * 0.34f + randJitter, 1.62f, -0.10f), 0.0f);
+        SpawnPopup(dmgText, accentColor, freePos - GlobalPosition, 0.0f, registerCollisionFree: true);
 
         if (CurrentHp <= 0)
         {
@@ -308,26 +308,30 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
         _hpLabel.Text = $"{DisplayName}\n{bar} {CurrentHp}/{MaxHp}";
     }
 
-    private void SpawnPopup(string text, Color color, Vector3 offset, float delaySec)
+    private void SpawnPopup(string text, Color color, Vector3 offset, float delaySec, bool registerCollisionFree = false)
     {
         int epoch = _manager?.MapTransitionEpoch ?? 0;
         var popup = new Label3D
         {
             Text = text,
             Font = _popupFont,
-            FontSize = 34,
-            OutlineSize = 9,
+            FontSize = 31,
+            OutlineSize = 10,
             Modulate = color,
-            OutlineModulate = new Color(0.05f, 0.03f, 0.06f, 0.95f),
+            OutlineModulate = new Color(0.04f, 0.03f, 0.06f, 0.98f),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
-            PixelSize = 0.0080f,
+            PixelSize = 0.0072f,
             TopLevel = true,
             Visible = delaySec <= 0.001f,
         };
         AddChild(popup);
         Vector3 startPos = GlobalPosition + offset;
         popup.GlobalPosition = startPos;
+        if (registerCollisionFree)
+        {
+            SkillTargetDummy.RegisterLivePopup(popup);
+        }
 
         Tween tw = CreateTween();
         if (delaySec > 0.001f)

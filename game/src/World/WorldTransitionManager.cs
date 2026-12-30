@@ -481,6 +481,7 @@ public partial class WorldTransitionManager : Node3D
             CharacterClassData c = CharacterClassCatalog.GetByIndex(i);
             b.Modulate = i == ActiveClassIndex ? c.AccentColor.Lightened(0.28f) : new Color(0.76f, 0.78f, 0.86f, 0.82f);
         }
+        UpdateHudTexts();
     }
 
     public void ApplyLightingPreset(Hd2dLookdevController.LightingPreset preset)
@@ -774,10 +775,14 @@ public partial class WorldTransitionManager : Node3D
 
         if (_skillBarLabel != null)
         {
-            string qName = CurrentLoadout?.ActiveQ?.DisplayName ?? "회전베기";
-            string eName = CurrentLoadout?.ActiveE?.DisplayName ?? "질풍 돌진";
-            string rName = CurrentLoadout?.ActiveR?.DisplayName ?? "성광 가드";
-            _skillBarLabel.Text = $"[J] 기본공격   [Q] {qName}   [E] {eName}   [R] {rName}   |   [F] 상호작용   [K] 스킬   [M] 지도";
+            CharacterClassData activeCls = CharacterClassCatalog.GetByIndex(ActiveClassIndex);
+            CompiledSkillSpec? specQ = CurrentLoadout?.ActiveQ;
+            bool evolvedQ = specQ != null && (specQ.BehaviorFlags & (SkillBehaviorFlags.CrimsonVortex | SkillBehaviorFlags.CrescentProjectile)) != 0;
+            string jName = activeCls.HudBasicName;
+            string qName = evolvedQ ? specQ!.DisplayName : activeCls.HudSkillQName;
+            string eName = activeCls.HudSkillEName;
+            string rName = activeCls.HudSkillRName;
+            _skillBarLabel.Text = $"[J] {jName}   [Q] {qName}   [E] {eName}   [R] {rName}   |   [F] 상호작용   [K] 스킬   [M] 지도";
         }
     }
 

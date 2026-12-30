@@ -21,6 +21,12 @@ const CLASS_INDEX_MAP := {
 	"flame_rogue": 4,
 }
 
+const RANGED_CLASSES := {
+	"priest": true,
+	"archer": true,
+	"fire_elementalist": true,
+}
+
 var target_class_id: String = "flame_rogue"
 var target_class_idx: int = 4
 var out_root: String = ""
@@ -165,7 +171,9 @@ func _run() -> void:
 	# =========================================================================
 	# S2: J Basic Attack + exact OnAnimHitFrame VFX & dummy damage sync
 	# =========================================================================
-	player.global_position = Vector3(dpos.x - 1.15, 0.0, dpos.z + 0.06)
+	var is_ranged: bool = RANGED_CLASSES.has(target_class_id)
+	var combat_stand_dx: float = 2.35 if is_ranged else 1.15
+	player.global_position = Vector3(dpos.x - combat_stand_dx, 0.0, dpos.z + 0.06)
 	_press_key(KEY_D, true); await _wait_frames(2); _press_key(KEY_D, false)
 	cam_rig.call("SnapToTarget")
 	caster.call("ResetCooldowns")
@@ -182,10 +190,10 @@ func _run() -> void:
 		if cur_h > h_before and tag.begins_with("attack_1@"):
 			caught_j_hit = true
 			metrics["attack_1_hit_tag"] = tag
-			await _wait_frames(1)
+			await _wait_frames(2 if is_ranged else 1)
 			await _snap_still("S2_attack1_hitframe.png")
 			break
-	await _wait_frames(14)
+	await _wait_frames(18)
 	var dummy_hits_after_j: int = int(right_dummy.get("TotalHitsReceived"))
 	metrics["attack_1_started"] = started_j
 	metrics["attack_1_hit_synced"] = caught_j_hit
@@ -219,12 +227,14 @@ func _run() -> void:
 	# =========================================================================
 	# S4: Q Dedicated skill_q 8f motion + multi-hit hitFrames VFX sync
 	# =========================================================================
-	player.global_position = Vector3(dpos.x - 1.12, 0.0, dpos.z + 0.08)
+	var q_stand_dx: float = 2.40 if is_ranged else 1.12
+	player.global_position = Vector3(dpos.x - q_stand_dx, 0.0, dpos.z + 0.08)
 	_press_key(KEY_D, true); await _wait_frames(2); _press_key(KEY_D, false)
 	cam_rig.call("SnapToTarget")
 	caster.call("ResetCooldowns")
 	await _wait_frames(5)
 
+	var q_dummy_before: int = int(right_dummy.get("TotalHitsReceived"))
 	var q_before: int = int(caster.get("HitFrameEventsHandled"))
 	var started_q: bool = bool(caster.call("TryCast", 1)) # SkillSlot.ActiveQ
 	var q_tags: Array = []
@@ -239,17 +249,19 @@ func _run() -> void:
 			print("[S4] skill_q hitFrame fired: ", tag)
 			if not snapped_s4 and q_tags.size() == 2:
 				snapped_s4 = true
-				await _wait_frames(1)
+				await _wait_frames(2 if is_ranged else 1)
 				await _snap_still("S4_skill_q_action.png")
+	await _wait_frames(18)
 	var q_after: int = int(caster.get("HitFrameEventsHandled"))
+	var q_dummy_after: int = int(right_dummy.get("TotalHitsReceived"))
 	metrics["skill_q_started"] = started_q
 	metrics["skill_q_hit_count"] = q_after - q_before
 	metrics["skill_q_hit_tags"] = q_tags
-	if not (started_q and snapped_s4 and (q_after - q_before) >= 3):
-		push_error("[S4] skill_q 3-hit verification failed! tags=" + str(q_tags))
+	metrics["skill_q_dummy_hit_delta"] = q_dummy_after - q_dummy_before
+	if not (started_q and snapped_s4 and (q_after - q_before) >= 3 and q_dummy_after > q_dummy_before):
+		push_error("[S4] skill_q 3-hit verification failed! tags=" + str(q_tags) + " dummy_delta=" + str(q_dummy_after - q_dummy_before))
 		quit(13)
 		return
-	await _wait_frames(14)
 
 	# =========================================================================
 	# S5: [5] Night + [L] Lantern Normal-Map Left/Right Flip + Regression of all 5 classes!
@@ -269,41 +281,45 @@ func _run() -> void:
 	await _wait_frames(8)
 	var s5_right := await _grab_viewport()
 
-	# Verify Paladin (FullSheetAnims) and remaining 3 classes (PartRig) regression!
+	# Dynamic 5-class regression: any class with anims/anims.json MUST be FullSheetAnims+Normal; others MUST be PartRig+Shader!
 	var reg_modes: Dictionary = {}
-	var pal_img: Image = null
+	var reg_panels: Array[Image] = [s5_left, s5_right]
 	for cid_key in ["paladin", "priest", "archer", "fire_elementalist", "flame_rogue"]:
 		var ci: int = int(CLASS_INDEX_MAP[cid_key])
+		var has_anims_manifest: bool = FileAccess.file_exists("res://assets/sprites/classes/" + cid_key + "/anims/anims.json")
 		scene.call("SelectCharacterClass", ci, false)
 		await _wait_frames(3)
 		var m_str: String = str(player.get("RenderModeName"))
 		var n_on: bool = bool(player.get("HasActiveNormalMap"))
 		var sh_on: bool = spr.material_override is ShaderMaterial
-		reg_modes[cid_key] = {"mode": m_str, "normal": n_on, "shader": sh_on}
-		if cid_key == "paladin":
+		reg_modes[cid_key] = {"mode": m_str, "normal": n_on, "shader": sh_on, "expected_full": has_anims_manifest}
+		if has_anims_manifest:
 			if m_str != "FullSheetAnims" or not n_on:
-				push_error("[S5] Paladin regression failed: " + m_str)
+				push_error("[S5] FullSheetAnims regression failed on " + cid_key + ": " + m_str + " norm=" + str(n_on))
 				quit(14)
 				return
-			pal_img = await _grab_viewport()
-		elif cid_key != target_class_id:
+			if cid_key != target_class_id and reg_panels.size() < 4:
+				reg_panels.append(await _grab_viewport())
+		else:
 			if m_str != "PartRig" or not sh_on:
 				push_error("[S5] PartRig regression failed on " + cid_key + ": " + m_str)
 				quit(15)
 				return
 	metrics["regression_all_5_classes"] = reg_modes
 
-	# Build S5 3-panel composite: Night Left-Facing | Night Right-Facing | Paladin Regression
-	var tw := 640
-	var th := 360
-	var s5_comp := Image.create(tw * 3 + 12, th, false, s5_left.get_format())
+	# Build S5 multi-panel composite: Night Left | Night Right | Completed FullSheetAnims regressions (e.g. Paladin, FlameRogue)
+	var n_panels: int = reg_panels.size()
+	var tw: int = 560 if n_panels == 4 else 640
+	var th: int = 315 if n_panels == 4 else 360
+	var gap := 6
+	var s5_comp := Image.create(tw * n_panels + gap * (n_panels - 1), th, false, s5_left.get_format())
 	s5_comp.fill(Color(0.03, 0.04, 0.09, 1.0))
-	for idx in range(3):
-		var src_im: Image = [s5_left, s5_right, pal_img][idx].duplicate()
+	for idx in range(n_panels):
+		var src_im: Image = reg_panels[idx].duplicate()
 		src_im.resize(tw, th, Image.INTERPOLATE_LANCZOS)
-		s5_comp.blit_rect(src_im, Rect2i(0, 0, tw, th), Vector2i(idx * (tw + 6), 0))
+		s5_comp.blit_rect(src_im, Rect2i(0, 0, tw, th), Vector2i(idx * (tw + gap), 0))
 	s5_comp.save_png(stills_dir + "/S5_night_normal_flip_and_regression.png")
-	print("[STILL] ", stills_dir + "/S5_night_normal_flip_and_regression.png (1932x360)")
+	print("[STILL] ", stills_dir + "/S5_night_normal_flip_and_regression.png (", s5_comp.get_width(), "x", s5_comp.get_height(), ")")
 
 	# Restore target class & Golden Hour for the ~12s 30fps Showcase Recording!
 	_send_unhandled_key(scene, KEY_5) # Back to Golden Hour
@@ -335,8 +351,11 @@ func _run() -> void:
 	_press_key(KEY_D, true); await _record_frames(26); _press_key(KEY_D, false)
 
 	var dist_x := dpos.x - player.global_position.x
-	if dist_x > 1.38 or dist_x < 0.78:
-		player.global_position = Vector3(dpos.x - 1.10, player.global_position.y, dpos.z + 0.06)
+	var min_dx: float = 1.95 if is_ranged else 0.78
+	var max_dx: float = 2.75 if is_ranged else 1.38
+	var snap_dx: float = 2.35 if is_ranged else 1.10
+	if dist_x > max_dx or dist_x < min_dx:
+		player.global_position = Vector3(dpos.x - snap_dx, player.global_position.y, dpos.z + 0.06)
 
 	# 3. J Basic Attack x2 (2.2s)
 	caster.call("ResetCooldowns")

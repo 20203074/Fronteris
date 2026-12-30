@@ -678,7 +678,10 @@ public partial class Hd2dPlayerController : CharacterBody3D
         FacingDirection = flatDir;
 
         float safeDuration = Mathf.Max(0.06f, duration);
-        _dashVelocity = flatDir * (distance / safeDuration);
+        // Smooth deceleration tail in final 0.08s keeps dash -> landing -> idle feeling crisp instead of abruptly chopping off!
+        float decelTail = Mathf.Min(0.08f, safeDuration * 0.30f);
+        float avgSpeedFactor = (safeDuration - decelTail) / safeDuration + (decelTail / safeDuration) * 0.62f;
+        _dashVelocity = flatDir * (distance / (safeDuration * Mathf.Max(0.35f, avgSpeedFactor)));
         _dashTimeRemaining = safeDuration;
 
         if (Mathf.Abs(flatDir.X) > 0.05f)
@@ -743,8 +746,11 @@ public partial class Hd2dPlayerController : CharacterBody3D
         if (_dashTimeRemaining > 0.0f)
         {
             _dashTimeRemaining = Mathf.Max(0.0f, _dashTimeRemaining - dt);
-            velocity.X = _dashVelocity.X;
-            velocity.Z = _dashVelocity.Z;
+            float ease = _dashTimeRemaining < 0.08f
+                ? Mathf.Lerp(0.24f, 1.0f, _dashTimeRemaining / 0.08f)
+                : 1.0f;
+            velocity.X = _dashVelocity.X * ease;
+            velocity.Z = _dashVelocity.Z * ease;
         }
         else
         {

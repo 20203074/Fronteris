@@ -123,7 +123,8 @@ public static class PixelfxLibrary
         Color? tint = null,
         bool billboard = true,
         Vector3? rotationDegrees = null,
-        bool flipH = false)
+        bool flipH = false,
+        bool fadeOut = false)
     {
         if (!TryGet(group, key, out LoadedPixelfxClip? clip) || clip == null)
         {
@@ -131,7 +132,7 @@ public static class PixelfxLibrary
         }
 
         var player = new PixelfxOneShotNode();
-        player.Initialize(clip, worldPos, pixelSize, tint ?? Colors.White, billboard, rotationDegrees ?? Vector3.Zero, flipH);
+        player.Initialize(clip, worldPos, pixelSize, tint ?? Colors.White, billboard, rotationDegrees ?? Vector3.Zero, flipH, fadeOut);
         parent.AddChild(player);
     }
 
@@ -164,10 +165,12 @@ public partial class PixelfxOneShotNode : Node3D
     private Color _tint = Colors.White;
     private bool _billboard = true;
     private bool _flipH;
+    private bool _fadeOut;
+    private StandardMaterial3D? _runtimeMat;
     private float _frameTimer;
     private int _frame;
 
-    public void Initialize(LoadedPixelfxClip clip, Vector3 worldPos, float pixelSize, Color tint, bool billboard, Vector3 rotDeg, bool flipH)
+    public void Initialize(LoadedPixelfxClip clip, Vector3 worldPos, float pixelSize, Color tint, bool billboard, Vector3 rotDeg, bool flipH, bool fadeOut = false)
     {
         _clip = clip;
         _targetWorldPos = worldPos;
@@ -176,6 +179,7 @@ public partial class PixelfxOneShotNode : Node3D
         _billboard = billboard;
         _rotDeg = rotDeg;
         _flipH = flipH;
+        _fadeOut = fadeOut;
         TopLevel = true;
     }
 
@@ -185,6 +189,7 @@ public partial class PixelfxOneShotNode : Node3D
         GlobalPosition = _targetWorldPos;
         _sprite = new Sprite3D { FlipH = _flipH, RotationDegrees = _rotDeg };
         PixelfxLibrary.ConfigureSprite3D(_sprite, _clip, _pixelSize, _tint, _billboard);
+        _runtimeMat = _sprite.MaterialOverride as StandardMaterial3D;
         AddChild(_sprite);
     }
 
@@ -204,6 +209,13 @@ public partial class PixelfxOneShotNode : Node3D
                 return;
             }
             _sprite.Frame = _frame;
+            if (_fadeOut && _runtimeMat != null)
+            {
+                float progress = _frame / (float)Mathf.Max(1, _clip.Meta.FrameCount - 1);
+                Color c = _tint;
+                c.A = _tint.A * Mathf.Clamp(1.0f - progress * 0.85f, 0.08f, 1.0f);
+                _runtimeMat.AlbedoColor = c;
+            }
         }
     }
 }

@@ -39,6 +39,11 @@ public static class CharacterClassCatalog
             MuzzlePixelOffset = new Vector2I(-34, -30),
             IsRangedBasicAttack = false,
             BasicProjectileRow = 0,
+            HudBasicName = "성검 베기",
+            HudSkillQName = "회전베기",
+            HudSkillQTagOverride = "공격 · 근접 · 광역",
+            HudSkillEName = "질풍 돌진",
+            HudSkillRName = "성광 가드",
         },
         new CharacterClassData
         {
@@ -64,6 +69,11 @@ public static class CharacterClassCatalog
             MuzzlePixelOffset = new Vector2I(-40, -64),
             IsRangedBasicAttack = true,
             BasicProjectileRow = 1,
+            HudBasicName = "성광 탄환",
+            HudSkillQName = "성광 심판",
+            HudSkillQTagOverride = "원거리 · 성광 · 광역",
+            HudSkillEName = "빛의 걸음",
+            HudSkillRName = "성광 가드",
         },
         new CharacterClassData
         {
@@ -89,6 +99,11 @@ public static class CharacterClassCatalog
             MuzzlePixelOffset = new Vector2I(-48, -36),
             IsRangedBasicAttack = true,
             BasicProjectileRow = 0,
+            HudBasicName = "속사 화살",
+            HudSkillQName = "질풍 일제사격",
+            HudSkillQTagOverride = "원거리 · 관통 · 3연발",
+            HudSkillEName = "바람 도약",
+            HudSkillRName = "수호 결계",
         },
         new CharacterClassData
         {
@@ -114,6 +129,11 @@ public static class CharacterClassCatalog
             MuzzlePixelOffset = new Vector2I(-36, -44),
             IsRangedBasicAttack = true,
             BasicProjectileRow = 2,
+            HudBasicName = "화염구 투척",
+            HudSkillQName = "화염 폭풍",
+            HudSkillQTagOverride = "원거리 · 화염 · 광역",
+            HudSkillEName = "불꽃 도약",
+            HudSkillRName = "화염 방벽",
         },
         new CharacterClassData
         {
@@ -139,6 +159,11 @@ public static class CharacterClassCatalog
             MuzzlePixelOffset = new Vector2I(-40, -34),
             IsRangedBasicAttack = false,
             BasicProjectileRow = 0,
+            HudBasicName = "벚꽃 발도참",
+            HudSkillQName = "화염 회전참",
+            HudSkillQTagOverride = "공격 · 근접 · 연참",
+            HudSkillEName = "그림자 질주",
+            HudSkillRName = "여우불 장막",
         },
     };
 

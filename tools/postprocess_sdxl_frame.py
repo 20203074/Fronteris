@@ -104,8 +104,9 @@ def is_bg_pixel(r: float, g: float, b: float, a: int, kind: str, key_rgb: np.nda
         if (g - r) >= 48.0 and (g >= b - 35.0) and g >= 120.0 and dist <= tol * 1.45:
             return True
     elif kind == "magenta":
+        # Protect soft pale-lavender hair (min(r,b)-g <= 35, G high) while catching vivid magenta bg
         mag_excess = min(r, b) - g
-        if mag_excess >= max(24.0, 72.0 - tol * 0.4) and r >= 68.0 and b >= 68.0:
+        if mag_excess >= max(56.0, 96.0 - tol * 0.4) and r >= 120.0 and b >= 120.0 and g <= 115.0:
             return True
     elif kind == "blue":
         blue_excess = b - max(r, g)
@@ -160,7 +161,7 @@ def outer_bfs_chromakey(arr: np.ndarray, kind: str, key_rgb: np.ndarray, tol: fl
                         if kind == "green":
                             accepted = (g - max(r, b)) >= 12.0 or ((g - r) >= 35.0 and g >= b - 35.0)
                         elif kind == "magenta":
-                            accepted = (min(r, b) - g) >= 12.0
+                            accepted = (min(r, b) - g) >= 48.0 and g <= 115.0 and r >= 115.0 and b >= 115.0
                         elif kind == "blue":
                             accepted = (b - max(r, g)) >= 12.0
                         elif kind == "custom":
@@ -194,7 +195,8 @@ def remove_interior_chroma_pockets(arr: np.ndarray, kind: str, key_rgb: np.ndarr
     if kind == "green":
         mask = alpha & (dist <= pocket_dist * 1.25) & (g > r + 42.0) & (g > b - 38.0) & (g >= 130.0) & (max_c > 90.0)
     elif kind == "magenta":
-        mask = alpha & (dist <= pocket_dist) & (np.minimum(r, b) > g + 45.0) & (r >= 140.0) & (b >= 140.0) & (max_c > 90.0)
+        # Strict distance & saturation guard so interior bright purple eyes (dist>=105) are never touched
+        mask = alpha & (dist <= pocket_dist * 1.25) & (np.minimum(r, b) > g + 95.0) & (r >= 160.0) & (b >= 160.0) & (g <= 105.0) & (max_c > 110.0)
     else:  # blue
         mask = alpha & (dist <= pocket_dist) & (b > r + 45.0) & (b > g + 35.0) & (b >= 140.0) & (max_c > 90.0)
 
@@ -222,7 +224,7 @@ def clean_fringe_and_despill(arr: np.ndarray, kind: str, erode_fringe: int, desp
                 r, g, b = int(out[y, x, 0]), int(out[y, x, 1]), int(out[y, x, 2])
                 if kind == "green" and (((g - max(r, b) >= 18) or (g - r >= 38 and g >= b - 35)) and g >= 60):
                     to_remove[y, x] = True
-                elif kind == "magenta" and (min(r, b) - g >= 18 and r >= 60 and b >= 60):
+                elif kind == "magenta" and (min(r, b) - g >= 52 and r >= 110 and b >= 110 and g <= 135):
                     to_remove[y, x] = True
                 elif kind == "blue" and (b - max(r, g) >= 18 and b >= 60):
                     to_remove[y, x] = True
@@ -250,10 +252,11 @@ def clean_fringe_and_despill(arr: np.ndarray, kind: str, erode_fringe: int, desp
                         out[y, x, 1] = min(g, r + 18)
                         out[y, x, 2] = min(b, r + 18)
                 elif kind == "magenta":
-                    if touches_bg and min(r, b) > g + 20:
-                        out[y, x, 0] = min(r, g + 16)
-                        out[y, x, 2] = min(b, g + 16)
-                    elif min(r, b) > g + 48:
+                    # Only despill true hot-magenta outer halo; leave pale lavender hair (excess<=35) & purple eyes untouched!
+                    if touches_bg and min(r, b) > g + 46 and r >= 105 and b >= 105 and g <= 155:
+                        out[y, x, 0] = min(r, g + 30)
+                        out[y, x, 2] = min(b, g + 30)
+                    elif (not touches_bg) and min(r, b) > g + 145 and g <= 70:
                         out[y, x, 1] = min(255, g + 12)
                 elif kind == "blue":
                     limit = max(r, g) + (2 if touches_bg else 14)
@@ -367,7 +370,7 @@ def remove_foot_puddle_and_shadow(arr: np.ndarray, kind: str) -> tuple[np.ndarra
             elif kind == "green" and (b >= r + 24 and g >= r + 14 and max_c >= 80):
                 # Classic paladin-V2 cyan/teal ground-puddle tint!
                 is_chroma_puddle = True
-            elif kind == "magenta" and (min(r, b) >= g + 20 and max_c >= 85):
+            elif kind == "magenta" and (min(r, b) >= g + 48 and r >= 105 and b >= 105 and g <= 135):
                 is_chroma_puddle = True
             elif kind == "blue" and (b >= max(r, g) + 20 and max_c >= 85):
                 is_chroma_puddle = True

@@ -117,6 +117,7 @@ public partial class Hd2dLookdevController : Node3D
         SkillOverlay?.SetActiveCharacterClass(cls.DisplayName, cls.Subtitle, cls.AccentColor);
         UpdateClassButtonHighlights();
         UpdateHudText();
+        UpdateSkillBarHud();
     }
 
     public void CycleCharacterClass()
@@ -482,7 +483,7 @@ public partial class Hd2dLookdevController : Node3D
             float basicCd = SkillCaster?.BasicAttackCooldownRemaining ?? 0.0f;
             string style = ActiveClass.IsRangedBasicAttack ? "원거리" : "근접";
             string cdStr = basicCd > 0.03f ? $"쿨 {basicCd:F2}s" : "준비";
-            SlotBasicLabel.Text = $"[J / 클릭] 기본 무기 타격\n{ActiveClass.DisplayName} ({style}) | {cdStr}";
+            SlotBasicLabel.Text = $"[J / 클릭] {ActiveClass.HudBasicName}\n{ActiveClass.DisplayName} ({style}) | {cdStr}";
             SlotBasicLabel.Modulate = basicCd > 0.03f
                 ? new Color(0.74f, 0.76f, 0.84f, 0.90f)
                 : ActiveClass.AccentColor.Lightened(0.45f);
@@ -498,24 +499,49 @@ public partial class Hd2dLookdevController : Node3D
         }
     }
 
+    private string ResolveClassSlotDisplayName(SkillSlot slot, CompiledSkillSpec spec)
+    {
+        return slot switch
+        {
+            SkillSlot.ActiveQ => (spec.BehaviorFlags & (SkillBehaviorFlags.CrimsonVortex | SkillBehaviorFlags.CrescentProjectile)) != 0
+                ? spec.DisplayName
+                : ActiveClass.HudSkillQName,
+            SkillSlot.ActiveE => ActiveClass.HudSkillEName,
+            SkillSlot.ActiveR => ActiveClass.HudSkillRName,
+            _ => spec.DisplayName,
+        };
+    }
+
+    private string ResolveClassSlotTags(SkillSlot slot, CompiledSkillSpec spec)
+    {
+        if (slot == SkillSlot.ActiveQ
+            && (spec.BehaviorFlags & (SkillBehaviorFlags.CrimsonVortex | SkillBehaviorFlags.CrescentProjectile)) == 0
+            && !string.IsNullOrEmpty(ActiveClass.HudSkillQTagOverride))
+        {
+            return ActiveClass.HudSkillQTagOverride;
+        }
+        return SkillDisplayText.FormatTagSummary(spec.EffectiveTags);
+    }
+
     private void UpdateSingleSlotLabel(Label? label, SkillSlot slot, CompiledSkillSpec spec)
     {
         if (label == null) return;
 
         string keyName = SkillDisplayText.SlotName(slot);
+        string displayName = ResolveClassSlotDisplayName(slot, spec);
         if (!spec.IsUnlocked)
         {
-            label.Text = $"[{keyName}] {spec.DisplayName}\n(미습득 — K키로 투자)";
+            label.Text = $"[{keyName}] {displayName}\n(미습득 — K키로 투자)";
             label.Modulate = new Color(0.62f, 0.64f, 0.72f, 0.85f);
             return;
         }
 
         float remCd = SkillCaster?.GetRemainingCooldown(slot) ?? 0.0f;
         string status = remCd > 0.05f ? $"쿨타임 {remCd:F1}s" : $"준비 ({spec.Cooldown:F1}s)";
-        string tags = SkillDisplayText.FormatTagSummary(spec.EffectiveTags);
+        string tags = ResolveClassSlotTags(slot, spec);
         string projNote = spec.ProjectileCount > 1 ? $" · {spec.ProjectileCount}발" : string.Empty;
 
-        label.Text = $"[{keyName}] {spec.DisplayName} Lv.{spec.Level}{projNote}\n{tags} | {status}";
+        label.Text = $"[{keyName}] {displayName} Lv.{spec.Level}{projNote}\n{tags} | {status}";
         label.Modulate = remCd > 0.05f
             ? new Color(0.70f, 0.72f, 0.80f, 0.90f)
             : new Color(1.0f, 0.96f, 0.86f, 1.0f);

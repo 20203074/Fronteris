@@ -25,6 +25,11 @@ public partial class SkillTargetDummy : StaticBody3D, IDamageableTarget
     private float _flashTime;
     private Font? _popupFont;
 
+    // Live collision-free popup registry so simultaneous/multi-wave piercing hits across adjacent targets
+    // can NEVER collide into "10000" blobs!
+    private static readonly System.Collections.Generic.List<Label3D> ActivePopups = new();
+    private static int _globalPopupCounter;
+
     public override void _Ready()
     {
         AddToGroup(TargetGroup);
@@ -115,37 +120,111 @@ public partial class SkillTargetDummy : StaticBody3D, IDamageableTarget
         SpawnDamagePopup(damage, hitFromWorldPos, accentColor, isStagger);
     }
 
+    internal static Vector3 FindCollisionFreePopupPosition(Vector3 targetWorldPos, Vector3 hitFromWorldPos, Camera3D? camera = null)
+    {
+        ActivePopups.RemoveAll(p => !GodotObject.IsInstanceValid(p));
+
+        Vector3 away = new Vector3(targetWorldPos.X - hitFromWorldPos.X, 0.0f, targetWorldPos.Z - hitFromWorldPos.Z);
+        float awayX = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) * 0.22f : 0.18f;
+        int seed = _globalPopupCounter++;
+
+        // Wide 4-column x 5-row candidate grid; evaluates ACTUAL 2D screen-space separation via Camera3D.UnprojectPosition
+        // so targets at different Z depths (projected at -38 deg pitch) NEVER overlap on screen!
+        float[] cols = { -0.86f, -0.28f, 0.30f, 0.88f };
+        float[] rows = { 0.0f, 0.42f, 0.84f, 1.26f, 1.68f };
+
+        Vector3 bestPos = targetWorldPos + new Vector3(awayX, 1.46f, -0.14f);
+        float bestMinClearance = -1.0f;
+
+        for (int r = 0; r < rows.Length; r++)
+        {
+            for (int cIdx = 0; cIdx < cols.Length; cIdx++)
+            {
+                int c = (cIdx + seed) % cols.Length;
+                float x = awayX + cols[c] + ((r % 2 == 1) ? 0.16f : 0.0f);
+                float y = 1.44f + rows[r];
+                Vector3 cand = new Vector3(targetWorldPos.X + x, targetWorldPos.Y + y, targetWorldPos.Z - 0.14f);
+                Vector2 candScreen = camera != null ? camera.UnprojectPosition(cand) : Vector2.Zero;
+
+                float minClearance = float.MaxValue;
+                foreach (Label3D live in ActivePopups)
+                {
+                    Vector3 lp = live.GlobalPosition;
+                    float normDist;
+                    if (camera != null)
+                    {
+                        Vector2 liveScreen = camera.UnprojectPosition(lp);
+                        // Require >= 76px horizontal OR >= 42px vertical clearance in 1280x720 screen space!
+                        float dxPx = (candScreen.X - liveScreen.X) / 76.0f;
+                        float dyPx = (candScreen.Y - liveScreen.Y) / 42.0f;
+                        normDist = Mathf.Sqrt(dxPx * dxPx + dyPx * dyPx);
+                    }
+                    else
+                    {
+                        float dx = (cand.X - lp.X) / 0.56f;
+                        float dy = ((cand.Y - lp.Y) * 0.78f - (cand.Z - lp.Z) * 0.62f) / 0.36f;
+                        normDist = Mathf.Sqrt(dx * dx + dy * dy);
+                    }
+                    if (normDist < minClearance)
+                    {
+                        minClearance = normDist;
+                    }
+                }
+
+                if (minClearance >= 1.10f)
+                {
+                    return cand;
+                }
+                if (minClearance > bestMinClearance)
+                {
+                    bestMinClearance = minClearance;
+                    bestPos = cand;
+                }
+            }
+        }
+        return bestPos;
+    }
+
+    internal static void RegisterLivePopup(Label3D popup)
+    {
+        ActivePopups.RemoveAll(p => !GodotObject.IsInstanceValid(p));
+        ActivePopups.Add(popup);
+    }
+
     private void SpawnDamagePopup(int damage, Vector3 hitFromWorldPos, Color color, bool isStagger)
     {
+        Camera3D? cam = GetViewport()?.GetCamera3D();
+        Vector3 startPos = FindCollisionFreePopupPosition(GlobalPosition, hitFromWorldPos, cam);
+
         var popup = new Label3D
         {
             Text = isStagger ? $"{damage}!\n[경직]" : $"{damage}",
             Font = _popupFont,
-            FontSize = 38,
+            FontSize = 31,
             OutlineSize = 10,
             Modulate = color,
-            OutlineModulate = new Color(0.05f, 0.03f, 0.06f, 0.95f),
+            OutlineModulate = new Color(0.04f, 0.03f, 0.06f, 0.98f),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             NoDepthTest = true,
-            PixelSize = 0.0082f,
+            PixelSize = 0.0070f,
             TopLevel = true,
         };
 
         AddChild(popup);
-        // Push popup above the hit dummy's head and cleanly away from the attacker so it never overlaps the Paladin!
-        Vector3 away = new Vector3(GlobalPosition.X - hitFromWorldPos.X, 0.0f, GlobalPosition.Z - hitFromWorldPos.Z);
-        float awayX = away.LengthSquared() > 0.01f ? Mathf.Sign(away.X) * 0.36f : 0.32f;
-        float jitterX = ((TotalHitsReceived % 2 == 0) ? 0.18f : -0.14f) + (float)GD.RandRange(-0.08, 0.08);
-        Vector3 startPos = GlobalPosition + new Vector3(awayX + jitterX, 1.68f, -0.10f);
         popup.GlobalPosition = startPos;
+        RegisterLivePopup(popup);
 
+        // Uniform constant-rate upward drift (+0.84m over 0.66s) keeps vertical spacing invariant as popups rise!
         Tween tw = CreateTween();
         tw.SetParallel(true);
-        tw.TweenProperty(popup, "global_position", startPos + new Vector3(awayX * 0.35f, 0.78f, 0.0f), 0.72f)
-            .SetTrans(Tween.TransitionType.Cubic)
-            .SetEase(Tween.EaseType.Out);
-        tw.TweenProperty(popup, "modulate:a", 0.0f, 0.42f)
-            .SetDelay(0.30f);
-        tw.Chain().TweenCallback(Callable.From(() => popup.QueueFree()));
+        tw.TweenProperty(popup, "global_position", startPos + new Vector3(0.0f, 0.84f, 0.0f), 0.66f)
+            .SetTrans(Tween.TransitionType.Linear);
+        tw.TweenProperty(popup, "modulate:a", 0.0f, 0.30f)
+            .SetDelay(0.36f);
+        tw.Chain().TweenCallback(Callable.From(() =>
+        {
+            ActivePopups.Remove(popup);
+            if (IsInstanceValid(popup)) popup.QueueFree();
+        }));
     }
 }
