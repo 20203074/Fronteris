@@ -1,0 +1,39 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/hd2d_frontier_ground.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cobble_albedo.png" id="2_ca"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cobble_normal.png" id="3_cn"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cobble_roughness.png" id="4_cr"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/dirt_albedo.png" id="5_da"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/dirt_normal.png" id="6_dn"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/dirt_roughness.png" id="7_dr"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/grass_albedo.png" id="8_ga"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/grass_normal.png" id="9_gn"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/grass_roughness.png" id="10_gr"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cliff_rock_albedo.png" id="11_ra"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cliff_rock_normal.png" id="12_rn"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/cliff_rock_roughness.png" id="13_rr"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/water_bed_albedo.png" id="14_ba"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/water_bed_normal.png" id="15_bn"]
+[ext_resource type="Texture2D" path="res://assets/textures/diorama/water_bed_roughness.png" id="16_br"]
+
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/region_mode = 1
+shader_parameter/cobble_albedo = ExtResource("2_ca")
+shader_parameter/cobble_normal = ExtResource("3_cn")
+shader_parameter/cobble_rough = ExtResource("4_cr")
+shader_parameter/dirt_albedo = ExtResource("5_da")
+shader_parameter/dirt_normal = ExtResource("6_dn")
+shader_parameter/dirt_rough = ExtResource("7_dr")
+shader_parameter/grass_albedo = ExtResource("8_ga")
+shader_parameter/grass_normal = ExtResource("9_gn")
+shader_parameter/grass_rough = ExtResource("10_gr")
+shader_parameter/rock_albedo = ExtResource("11_ra")
+shader_parameter/rock_normal = ExtResource("12_rn")
+shader_parameter/rock_rough = ExtResource("13_rr")
+shader_parameter/bed_albedo = ExtResource("14_ba")
+shader_parameter/bed_normal = ExtResource("15_bn")
+shader_parameter/bed_rough = ExtResource("16_br")
+shader_parameter/tile_per_meter = 0.80
+shader_parameter/normal_depth = 0.82

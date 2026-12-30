@@ -10,6 +10,6 @@ metallic = 0.000
 roughness = 0.650
 roughness_texture = ExtResource("3_rgh")
 normal_enabled = true
-normal_scale = 1.100
+normal_scale = 1.050
 normal_texture = ExtResource("2_nrm")
 texture_filter = 0

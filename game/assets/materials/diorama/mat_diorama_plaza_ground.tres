@@ -29,4 +29,4 @@ shader_parameter/bed_albedo = ExtResource("11_ba")
 shader_parameter/bed_normal = ExtResource("12_bn")
 shader_parameter/bed_rough = ExtResource("13_br")
 shader_parameter/tile_per_meter = 0.85
-shader_parameter/normal_depth = 1.15
+shader_parameter/normal_depth = 0.82

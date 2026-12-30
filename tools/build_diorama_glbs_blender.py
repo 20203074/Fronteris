@@ -40,6 +40,9 @@ MAT_COLORS = {
     "mat_diorama_roof_slate": (0.25, 0.29, 0.34, 1.0),
     "mat_diorama_foliage_deep": (0.17, 0.24, 0.13, 1.0),
     "mat_diorama_foliage_warm": (0.38, 0.28, 0.14, 1.0),
+    "mat_diorama_leaf_card_deep": (0.20, 0.32, 0.15, 1.0),
+    "mat_diorama_leaf_card_warm": (0.50, 0.36, 0.16, 1.0),
+    "mat_diorama_leaf_card_gold": (0.78, 0.68, 0.28, 1.0),
     "mat_diorama_bark": (0.22, 0.17, 0.12, 1.0),
     "mat_diorama_iron": (0.15, 0.15, 0.17, 1.0),
     "mat_diorama_window_glow": (0.95, 0.72, 0.34, 1.0),
@@ -352,11 +355,69 @@ class SculptBuilder:
             self.add_box((x + sgn * 0.06, y, z), (0.09, 0.05, height - 0.08), "mat_diorama_timber")
             self.add_box((x + sgn * 0.06, y, z), (0.09, width - 0.08, 0.05), "mat_diorama_timber")
 
+    def add_leaf_card(
+        self,
+        center: tuple[float, float, float],
+        width: float,
+        height: float,
+        mat: str,
+        rot_deg: tuple[float, float, float],
+    ) -> list:
+        """Outward-facing pixel-art leaf-cluster card with 0..1 UVs (alpha-scissor foliage shell)."""
+        mi = self._mi(mat)
+        hw, hh = width * 0.5, height * 0.5
+        rot_m = Euler([math.radians(a) for a in rot_deg], "XYZ").to_matrix().to_4x4()
+        tr_m = Matrix.Translation(Vector(center)) @ rot_m
+        local_pts = [Vector((-hw, 0.0, -hh)), Vector((hw, 0.0, -hh)), Vector((hw, 0.0, hh)), Vector((-hw, 0.0, hh))]
+        vs = [self.bm.verts.new(tr_m @ p) for p in local_pts]
+        f = self.bm.faces.new(vs)
+        f.material_index = mi
+        if not hasattr(self, "_card_faces"):
+            self._card_faces = []
+        self._card_faces.append(f)
+        return [f]
+
+    def add_leaf_card_shell(
+        self,
+        center: tuple[float, float, float],
+        radii: tuple[float, float, float],
+        mat: str,
+        count: int,
+        card_size: tuple[float, float],
+        seed: int,
+    ) -> None:
+        """Wrap outward-facing tilted pixel-art leaf-cluster cards around a 3D canopy lobe silhouette."""
+        rng = random.Random(seed)
+        cx, cy, cz = center
+        rx, ry, rz = radii
+        for i in range(count):
+            ang = (i / float(count)) * math.tau + rng.uniform(-0.28, 0.28)
+            elev = rng.uniform(-0.25, 0.65)
+            nx = math.cos(ang) * math.cos(elev)
+            ny = math.sin(ang) * math.cos(elev)
+            nz = math.sin(elev)
+            px = cx + nx * rx * 1.04
+            py = cy + ny * ry * 1.04
+            pz = cz + nz * rz * 0.98
+            yaw = math.degrees(ang) + 90.0 + rng.uniform(-22.0, 22.0)
+            pitch = rng.uniform(-26.0, 22.0)
+            roll = rng.uniform(-18.0, 18.0)
+            w = card_size[0] * rng.uniform(0.92, 1.24)
+            h = card_size[1] * rng.uniform(0.92, 1.24)
+            self.add_leaf_card((px, py, pz), w, h, mat, (pitch, roll, yaw))
+
     def finalize_and_export(self, filename: str, uv_scale: float = 0.85, flat_shade: bool = False) -> Path:
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         uv_layer = self.bm.loops.layers.uv.verify()
+        card_set = set(getattr(self, "_card_faces", []))
+        card_uvs = [(0.0, 1.0), (1.0, 1.0), (1.0, 0.0), (0.0, 0.0)]
         for f in self.bm.faces:
             f.smooth = not flat_shade
+            if f in card_set and len(f.loops) == 4:
+                f.smooth = False
+                for loop, cuv in zip(f.loops, card_uvs):
+                    loop[uv_layer].uv = cuv
+                continue
             n = f.normal
             ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
             # Clean world-scale triplanar box UV projection so pixel-art tiles stay 1:1 undistorted!
@@ -1033,48 +1094,59 @@ def build_sculpted_tree(filename: str, foliage_primary: str, foliage_accent: str
     for pos, rot in boughs:
         sb.add_cyl(pos, 0.13, 0.07, 1.05 * height_scale, 6, "mat_diorama_bark", rot_deg=rot)
 
-    # 20 sculpted overlapping faceted leaf-mass clusters arranged in 3 painterly diorama tiers!
-    # Lower skirt tier (8 clusters)
+    # 20 sculpted overlapping leaf-mass core lobes + 80 layered pixel leaf-cluster cards!
+    card_primary = "mat_diorama_leaf_card_deep" if foliage_primary == "mat_diorama_foliage_deep" else "mat_diorama_leaf_card_warm"
+    card_accent = "mat_diorama_leaf_card_warm" if foliage_accent == "mat_diorama_foliage_warm" else "mat_diorama_leaf_card_deep"
+
+    # Lower skirt tier (8 clusters + 32 outward pixel leaf cards!)
     for i in range(8):
         ang = i * math.tau / 8.0 + rng.uniform(-0.18, 0.18)
         rad = rng.uniform(0.88, 1.18)
         cx, cy = math.cos(ang) * rad, math.sin(ang) * rad
         cz = (2.35 + rng.uniform(-0.18, 0.24)) * height_scale
-        sx = rng.uniform(0.68, 0.90)
-        sy = rng.uniform(0.66, 0.86)
-        sz = rng.uniform(0.46, 0.62)
+        sx = rng.uniform(0.62, 0.82)
+        sy = rng.uniform(0.60, 0.78)
+        sz = rng.uniform(0.42, 0.56)
         mat = foliage_primary if i % 3 != 0 else foliage_accent
-        sb.add_sculpted_lobe((cx, cy, cz), (sx, sy, sz), mat, subdiv=2, noise_amp=0.22, seed=seed + i * 13, flatten_bottom=0.55)
+        cmat = card_primary if i % 3 != 0 else card_accent
+        sb.add_sculpted_lobe((cx, cy, cz), (sx * 0.82, sy * 0.82, sz * 0.82), mat, subdiv=2, noise_amp=0.16, seed=seed + i * 13, flatten_bottom=0.55)
+        sb.add_leaf_card_shell((cx, cy, cz), (sx, sy, sz), cmat, count=6, card_size=(1.12, 1.02), seed=seed + 500 + i * 29)
 
-    # Mid crown tier (7 clusters)
+    # Mid crown tier (7 clusters + 42 pixel leaf cards!)
     for i in range(7):
         ang = i * math.tau / 7.0 + 0.35 + rng.uniform(-0.15, 0.15)
         rad = rng.uniform(0.48, 0.82)
         cx, cy = math.cos(ang) * rad, math.sin(ang) * rad
         cz = (3.08 + rng.uniform(-0.15, 0.22)) * height_scale
-        sx = rng.uniform(0.66, 0.88)
-        sy = rng.uniform(0.64, 0.84)
-        sz = rng.uniform(0.50, 0.66)
+        sx = rng.uniform(0.60, 0.80)
+        sy = rng.uniform(0.58, 0.76)
+        sz = rng.uniform(0.46, 0.60)
         mat = foliage_primary if i % 2 == 0 else foliage_accent
-        sb.add_sculpted_lobe((cx, cy, cz), (sx, sy, sz), mat, subdiv=2, noise_amp=0.22, seed=seed + 100 + i * 17, flatten_bottom=0.45)
+        cmat = card_primary if i % 2 == 0 else card_accent
+        sb.add_sculpted_lobe((cx, cy, cz), (sx * 0.82, sy * 0.82, sz * 0.82), mat, subdiv=2, noise_amp=0.16, seed=seed + 100 + i * 17, flatten_bottom=0.45)
+        sb.add_leaf_card_shell((cx, cy, cz), (sx, sy, sz), cmat, count=6, card_size=(1.08, 0.98), seed=seed + 700 + i * 31)
 
-    # Upper sunlit dome tier (5 clusters)
+    # Upper sunlit dome tier (5 clusters + 30 pixel leaf cards!)
     top_offsets = [(0.0, 0.0, 3.82), (-0.38, -0.22, 3.58), (0.42, -0.15, 3.62), (0.05, 0.38, 3.60), (-0.18, 0.18, 3.92)]
     for i, (tx, ty, tz) in enumerate(top_offsets):
         mat = foliage_accent if i in (0, 2, 4) else foliage_primary
-        sb.add_sculpted_lobe((tx, ty, tz * height_scale), (0.64, 0.60, 0.48), mat, subdiv=2, noise_amp=0.20, seed=seed + 250 + i * 19, flatten_bottom=0.40)
+        cmat = card_accent if i in (0, 2, 4) else card_primary
+        sb.add_sculpted_lobe((tx, ty, tz * height_scale), (0.48, 0.46, 0.38), mat, subdiv=2, noise_amp=0.14, seed=seed + 250 + i * 19, flatten_bottom=0.40)
+        sb.add_leaf_card_shell((tx, ty, tz * height_scale), (0.60, 0.56, 0.46), cmat, count=6, card_size=(1.05, 0.96), seed=seed + 900 + i * 37)
 
-    sb.finalize_and_export(filename, uv_scale=1.15, flat_shade=True)
+    sb.finalize_and_export(filename, uv_scale=1.15, flat_shade=False)
 
 
 def build_bush_cluster_sculpted() -> None:
     reset_scene()
     sb = SculptBuilder("bush_cluster_sculpted")
-    sb.add_sculpted_lobe((0.0, 0.0, 0.36), (0.64, 0.58, 0.44), "mat_diorama_foliage_deep", subdiv=2, noise_amp=0.22, seed=301, flatten_bottom=0.55)
-    sb.add_sculpted_lobe((-0.44, -0.18, 0.28), (0.46, 0.42, 0.34), "mat_diorama_foliage_deep", subdiv=2, noise_amp=0.22, seed=313, flatten_bottom=0.55)
-    sb.add_sculpted_lobe((0.42, -0.14, 0.30), (0.44, 0.40, 0.34), "mat_diorama_flowers", subdiv=2, noise_amp=0.20, seed=331, flatten_bottom=0.55)
-    sb.add_sculpted_lobe((0.06, 0.26, 0.48), (0.42, 0.38, 0.32), "mat_diorama_foliage_warm", subdiv=1, noise_amp=0.18, seed=347, flatten_bottom=0.45)
-    sb.finalize_and_export("bush_cluster_sculpted.glb", uv_scale=2.05, flat_shade=True)
+    sb.add_sculpted_lobe((0.0, 0.0, 0.36), (0.56, 0.50, 0.38), "mat_diorama_foliage_deep", subdiv=2, noise_amp=0.18, seed=301, flatten_bottom=0.55)
+    sb.add_sculpted_lobe((-0.42, -0.16, 0.28), (0.40, 0.36, 0.30), "mat_diorama_foliage_deep", subdiv=2, noise_amp=0.18, seed=313, flatten_bottom=0.55)
+    sb.add_sculpted_lobe((0.40, -0.12, 0.30), (0.38, 0.34, 0.30), "mat_diorama_flowers", subdiv=2, noise_amp=0.18, seed=331, flatten_bottom=0.55)
+    sb.add_sculpted_lobe((0.06, 0.24, 0.46), (0.36, 0.32, 0.28), "mat_diorama_foliage_warm", subdiv=1, noise_amp=0.16, seed=347, flatten_bottom=0.45)
+    sb.add_leaf_card_shell((0.0, 0.0, 0.38), (0.62, 0.56, 0.42), "mat_diorama_leaf_card_deep", count=10, card_size=(0.56, 0.50), seed=367)
+    sb.add_leaf_card_shell((0.06, 0.16, 0.48), (0.44, 0.40, 0.32), "mat_diorama_leaf_card_warm", count=4, card_size=(0.48, 0.44), seed=389)
+    sb.finalize_and_export("bush_cluster_sculpted.glb", uv_scale=2.05, flat_shade=False)
 
 
 # =============================================================================

@@ -18,6 +18,8 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
     [Export] public string DropResourceId { get; set; } = WorldProgressState.ResourceSlimeGel;
     [Export] public string DropResourceLabel { get; set; } = "슬라임 젤";
     [Export] public int DropAmount { get; set; } = 1;
+    [Export] public int GoldReward { get; set; } = 28;
+    [Export] public int ExpReward { get; set; } = 55;
     [Export] public float RespawnDelaySeconds { get; set; } = 14.0f;
     [Export] public float PixelSizeOverride { get; set; } = 0.0128f;
     [Export] public Color PlaceholderColor { get; set; } = new Color(0.28f, 0.78f, 0.56f, 1.0f);
@@ -367,15 +369,25 @@ public partial class FieldMonsterUnit : CharacterBody3D, IDamageableTarget, IWor
         if (_visual != null) _visual.Visible = false;
         if (_hpLabel != null) _hpLabel.Visible = false;
 
-        if (_progress != null && DropAmount > 0)
+        if (_progress != null)
         {
-            _progress.AddResource(DropResourceId, DropAmount);
             string resName = string.IsNullOrWhiteSpace(DropResourceLabel)
                 ? WorldProgressState.GetResourceDisplayName(DropResourceId)
                 : DropResourceLabel;
-            // Staggered + opposite-shifted loot popup high above target so it stays clear of both damage & player!
-            SpawnPopup($"+{DropAmount} {resName}", new Color(0.72f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.56f, 1.98f, 0.0f), 0.16f);
-            _manager?.ShowToast($"{DisplayName} 처치 — {resName} +{DropAmount}");
+            if (DropAmount > 0) _progress.AddResource(DropResourceId, DropAmount);
+            if (GoldReward > 0) _progress.AddGold(GoldReward);
+            bool leveledUp = ExpReward > 0 && _progress.AddExp(ExpReward);
+
+            // Staggered + opposite-shifted loot & growth popup high above target so it stays clear of damage & player!
+            string lootTxt = DropAmount > 0
+                ? $"+{DropAmount} {resName}  +{GoldReward}G  +{ExpReward} EXP"
+                : $"+{GoldReward}G  +{ExpReward} EXP";
+            SpawnPopup(lootTxt, new Color(0.76f, 1.0f, 0.78f, 1.0f), new Vector3(awayDir * 0.56f, 2.02f, 0.0f), 0.16f);
+
+            string toast = leveledUp
+                ? $"{DisplayName} 처치! 레벨 업 Lv.{_progress.PlayerLevel} (+SP 1 — [K] 스킬 성장 가능)"
+                : $"{DisplayName} 처치 — {resName} +{DropAmount} · {GoldReward}G · EXP +{ExpReward}";
+            _manager?.ShowToast(toast, leveledUp ? 3.4f : 2.2f);
         }
     }
 

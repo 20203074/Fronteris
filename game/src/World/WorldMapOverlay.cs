@@ -6,24 +6,29 @@ using Godot;
 namespace Fronteris.World;
 
 /// <summary>
-/// [M] Player Exploration Atlas Overlay:
-/// Displays the semi-open 8-region (+ starting glade) world graph, visited vs unexplored states,
-/// per-region player footprints (built structures, lit campfires, landmarks, unlocked routes),
-/// and clickable personal bookmark pin toggling. Mutually exclusive with [K] SkillTreeOverlay.
+/// [M] Concentric 3-Ring Radial Fronteris World Map Overlay:
+/// - Deep forest cartographic canvas with top-left "N ↑" compass rose
+/// - Center golden-halo World Tree & Central Capital (Ring 0)
+/// - 4 Cardinal dashed transport spokes (CableCar N / Stagecoach E / Ferryboat S / RuneLift W)
+/// - Ring 1 dashed circle (Frontiers + active Blue Waystones) & Ring 2 dashed outer Uncharted World
+/// - Uncharted Fog darkening on locked Ring 2 zones -> illuminates bright cyan + WaystoneUnlockScope tag when installed
+/// - 1-click Waystone Fast-Travel to any unlocked playable Waystone
 /// </summary>
 public partial class WorldMapOverlay : Control
 {
     public event Action<bool>? OverlayVisibilityChanged;
+    public event Action<string>? WaystoneFastTravelRequested;
 
     public bool IsOpen => Visible;
 
     private WorldGraphData? _graph;
     private WorldProgressState? _progress;
-    private string _selectedRegionId = WorldGraphData.RegionPlains;
+    private string _selectedRegionId = WorldGraphData.RegionCapital;
     private Font? _uiFont;
     private Control? _graphCanvas;
     private Label? _detailTitle;
     private Label? _detailBody;
+    private Button? _fastTravelButton;
     private Button? _bookmarkButton;
     private readonly Dictionary<string, Button> _nodeButtons = new(StringComparer.OrdinalIgnoreCase);
 
@@ -68,6 +73,13 @@ public partial class WorldMapOverlay : Control
         }
     }
 
+    public void SelectRegion(string regionId)
+    {
+        if (string.IsNullOrWhiteSpace(regionId)) return;
+        _selectedRegionId = regionId;
+        RefreshView();
+    }
+
     public void SetOpen(bool open)
     {
         if (Visible == open) return;
@@ -85,66 +97,53 @@ public partial class WorldMapOverlay : Control
 
     private void BuildUiLayout()
     {
-        // Dim translucent dark-fantasy backdrop
-        var backdrop = new ColorRect
-        {
-            Color = new Color(0.03f, 0.04f, 0.08f, 0.80f),
-        };
+        var backdrop = new ColorRect { Color = new Color(0.02f, 0.04f, 0.04f, 0.82f) };
         backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(backdrop);
 
         var frame = new PanelContainer
         {
-            AnchorLeft = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorBottom = 0.5f,
-            OffsetLeft = -480.0f,
-            OffsetTop = -285.0f,
-            OffsetRight = 480.0f,
-            OffsetBottom = 285.0f,
+            AnchorLeft = 0.5f, AnchorTop = 0.5f, AnchorRight = 0.5f, AnchorBottom = 0.5f,
+            OffsetLeft = -560.0f, OffsetTop = -315.0f, OffsetRight = 560.0f, OffsetBottom = 315.0f,
         };
-        frame.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.07f, 0.08f, 0.14f, 0.96f), new Color(0.86f, 0.72f, 0.44f, 0.72f)));
+        frame.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.05f, 0.09f, 0.08f, 0.97f), new Color(0.84f, 0.72f, 0.44f, 0.78f)));
         AddChild(frame);
 
         var rootVbox = new VBoxContainer();
         rootVbox.AddThemeConstantOverride("separation", 10);
         frame.AddChild(rootVbox);
 
-        // Header bar
+        // Header
         var header = new HBoxContainer();
         rootVbox.AddChild(header);
 
         var title = new Label
         {
-            Text = "프론테리스 탐험 기록도  [M]",
+            Text = "프론테리스 동심원 탐험 지도  [M]",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         title.AddThemeFontOverride("font", _uiFont);
         title.AddThemeFontSizeOverride("font_size", 20);
-        title.AddThemeColorOverride("font_color", new Color(0.98f, 0.90f, 0.68f, 1.0f));
+        title.AddThemeColorOverride("font_color", new Color(0.98f, 0.90f, 0.66f, 1.0f));
         header.AddChild(title);
 
         var legend = new Label
         {
-            Text = "● 현재 위치   ◆ 개척 흔적   ★ 개인 북마크   [클릭: 핀 지정]",
+            Text = "◈ 활성 전이석   ● 현재 위치   ☁ 미개척 안개   ★ 개인 북마크",
         };
         legend.AddThemeFontOverride("font", _uiFont);
         legend.AddThemeFontSizeOverride("font_size", 12);
-        legend.AddThemeColorOverride("font_color", new Color(0.76f, 0.80f, 0.90f, 0.92f));
+        legend.AddThemeColorOverride("font_color", new Color(0.76f, 0.88f, 0.84f, 0.92f));
         header.AddChild(legend);
 
-        var closeBtn = new Button { Text = " 닫기 [Esc] " };
+        var closeBtn = new Button { Text = " 닫기 [Esc] ", FocusMode = FocusModeEnum.None };
         closeBtn.AddThemeFontOverride("font", _uiFont);
         closeBtn.AddThemeFontSizeOverride("font_size", 13);
         closeBtn.Pressed += () => SetOpen(false);
         header.AddChild(closeBtn);
 
-        // Main split: left graph canvas + right footprint detail panel
-        var body = new HBoxContainer
-        {
-            SizeFlagsVertical = SizeFlags.ExpandFill,
-        };
+        // Body split: concentric radial canvas + detail & fast-travel sidebar
+        var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 14);
         rootVbox.AddChild(body);
 
@@ -152,9 +151,9 @@ public partial class WorldMapOverlay : Control
         {
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = 1.65f,
+            SizeFlagsStretchRatio = 1.72f,
         };
-        canvasPanel.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.05f, 0.06f, 0.11f, 0.95f), new Color(0.42f, 0.46f, 0.62f, 0.45f)));
+        canvasPanel.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.05f, 0.11f, 0.09f, 0.98f), new Color(0.46f, 0.58f, 0.48f, 0.52f)));
         body.AddChild(canvasPanel);
 
         _graphCanvas = new AtlasGraphCanvas(this)
@@ -166,20 +165,20 @@ public partial class WorldMapOverlay : Control
 
         var sidePanel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(285.0f, 0.0f),
+            CustomMinimumSize = new Vector2(305.0f, 0.0f),
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
-        sidePanel.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.09f, 0.10f, 0.16f, 0.95f), new Color(0.84f, 0.70f, 0.42f, 0.45f)));
+        sidePanel.AddThemeStyleboxOverride("panel", CreatePanelStyle(new Color(0.07f, 0.10f, 0.12f, 0.96f), new Color(0.84f, 0.72f, 0.44f, 0.52f)));
         body.AddChild(sidePanel);
 
         var sideVbox = new VBoxContainer();
         sideVbox.AddThemeConstantOverride("separation", 10);
         sidePanel.AddChild(sideVbox);
 
-        _detailTitle = new Label { Text = "지역 선택" };
+        _detailTitle = new Label { Text = "중앙 대도시" };
         _detailTitle.AddThemeFontOverride("font", _uiFont);
         _detailTitle.AddThemeFontSizeOverride("font_size", 18);
-        _detailTitle.AddThemeColorOverride("font_color", new Color(0.98f, 0.90f, 0.66f, 1.0f));
+        _detailTitle.AddThemeColorOverride("font_color", new Color(0.98f, 0.90f, 0.64f, 1.0f));
         sideVbox.AddChild(_detailTitle);
 
         _detailBody = new Label
@@ -190,10 +189,25 @@ public partial class WorldMapOverlay : Control
         };
         _detailBody.AddThemeFontOverride("font", _uiFont);
         _detailBody.AddThemeFontSizeOverride("font_size", 13);
-        _detailBody.AddThemeColorOverride("font_color", new Color(0.88f, 0.90f, 0.96f, 0.95f));
+        _detailBody.AddThemeColorOverride("font_color", new Color(0.88f, 0.92f, 0.94f, 0.96f));
         sideVbox.AddChild(_detailBody);
 
-        _bookmarkButton = new Button { Text = "★ 이 지역에 개인 북마크 핀 고정" };
+        _fastTravelButton = new Button
+        {
+            Text = "◈ 파란 전이석 즉시 이동",
+            CustomMinimumSize = new Vector2(0.0f, 38.0f),
+            FocusMode = FocusModeEnum.None,
+        };
+        _fastTravelButton.AddThemeFontOverride("font", _uiFont);
+        _fastTravelButton.AddThemeFontSizeOverride("font_size", 14);
+        _fastTravelButton.Pressed += OnFastTravelPressed;
+        sideVbox.AddChild(_fastTravelButton);
+
+        _bookmarkButton = new Button
+        {
+            Text = "★ 이 지역에 개인 북마크 핀 고정",
+            FocusMode = FocusModeEnum.None,
+        };
         _bookmarkButton.AddThemeFontOverride("font", _uiFont);
         _bookmarkButton.AddThemeFontSizeOverride("font_size", 13);
         _bookmarkButton.Pressed += OnToggleBookmarkPressed;
@@ -212,13 +226,14 @@ public partial class WorldMapOverlay : Control
         foreach (WorldRegionDef reg in _graph.OrderedRegions)
         {
             string rid = reg.Id;
+            bool isCenter = reg.RingIndex == 0 && _graph.IsConcentricLayout;
             var btn = new Button
             {
-                CustomMinimumSize = new Vector2(118.0f, 40.0f),
+                CustomMinimumSize = isCenter ? new Vector2(118.0f, 40.0f) : new Vector2(104.0f, 32.0f),
                 FocusMode = FocusModeEnum.None,
             };
             btn.AddThemeFontOverride("font", _uiFont);
-            btn.AddThemeFontSizeOverride("font_size", 12);
+            btn.AddThemeFontSizeOverride("font_size", isCenter ? 12 : 10);
             btn.Pressed += () =>
             {
                 _selectedRegionId = rid;
@@ -227,6 +242,17 @@ public partial class WorldMapOverlay : Control
             _graphCanvas.AddChild(btn);
             _nodeButtons[rid] = btn;
         }
+    }
+
+    private void OnFastTravelPressed()
+    {
+        if (_graph == null || _progress == null) return;
+        if (!_graph.TryGetRegion(_selectedRegionId, out WorldRegionDef? reg) || reg == null || !reg.IsPlayable) return;
+        if (!_progress.IsRegionWaystoneUnlocked(reg.Id)) return;
+        if (string.Equals(_progress.CurrentRegionId, reg.Id, StringComparison.OrdinalIgnoreCase)) return;
+
+        SetOpen(false);
+        WaystoneFastTravelRequested?.Invoke(reg.Id);
     }
 
     private void OnToggleBookmarkPressed()
@@ -249,27 +275,46 @@ public partial class WorldMapOverlay : Control
             bool isCurrent = string.Equals(_progress.CurrentRegionId, reg.Id, StringComparison.OrdinalIgnoreCase);
             bool visited = _progress.VisitedRegions.Contains(reg.Id);
             bool bookmarked = string.Equals(_progress.BookmarkedRegionId, reg.Id, StringComparison.OrdinalIgnoreCase);
-            RegionFootprintSummary fp = _progress.GetRegionFootprints(reg);
-            bool hasFootprint = fp.BuiltCount > 0 || fp.LitCampfires > 0 || fp.DiscoveredLandmarks > 0 || fp.UnlockedRoutes > 0;
+            bool inFog = _progress.IsRegionInUnchartedFog(reg.Id, _graph);
+            bool wsUnlocked = _progress.IsRegionWaystoneUnlocked(reg.Id);
 
-            string prefix = isCurrent ? "● " : (bookmarked ? "★ " : (hasFootprint ? "◆ " : (visited ? "○ " : "? ")));
-            string suffix = bookmarked && !isCurrent ? "" : (bookmarked ? " ★" : "");
-            btn.Text = $"{prefix}{reg.DisplayName}{suffix}";
+            string icon = isCurrent ? "● " : (inFog ? "☁ " : (wsUnlocked ? "◈ " : (visited ? "○ " : "? ")));
+            string star = bookmarked ? " ★" : "";
+            btn.Text = $"{icon}{reg.DisplayName}{star}";
 
-            Color borderCol = isCurrent
-                ? new Color(1.0f, 0.86f, 0.42f, 1.0f)
-                : (string.Equals(_selectedRegionId, reg.Id, StringComparison.OrdinalIgnoreCase)
-                    ? new Color(0.62f, 0.90f, 1.0f, 0.95f)
-                    : (visited ? Color.FromHtml(reg.AccentHex) : new Color(0.38f, 0.40f, 0.50f, 0.72f)));
-
-            Color bgCol = isCurrent
-                ? new Color(0.24f, 0.19f, 0.10f, 0.95f)
-                : (visited ? new Color(0.11f, 0.13f, 0.21f, 0.92f) : new Color(0.07f, 0.08f, 0.12f, 0.86f));
+            bool isSelected = string.Equals(_selectedRegionId, reg.Id, StringComparison.OrdinalIgnoreCase);
+            Color borderCol;
+            Color bgCol;
+            if (reg.RingIndex == 0 && _graph.IsConcentricLayout)
+            {
+                borderCol = new Color(1.0f, 0.86f, 0.42f, 1.0f);
+                bgCol = new Color(0.24f, 0.19f, 0.09f, 0.96f);
+            }
+            else if (isSelected)
+            {
+                borderCol = new Color(0.55f, 0.92f, 1.0f, 1.0f);
+                bgCol = inFog ? new Color(0.08f, 0.10f, 0.14f, 0.94f) : new Color(0.10f, 0.22f, 0.26f, 0.96f);
+            }
+            else if (inFog)
+            {
+                borderCol = new Color(0.32f, 0.36f, 0.44f, 0.72f);
+                bgCol = new Color(0.05f, 0.06f, 0.09f, 0.92f);
+            }
+            else if (wsUnlocked)
+            {
+                borderCol = new Color(0.38f, 0.82f, 1.0f, 0.92f);
+                bgCol = new Color(0.09f, 0.18f, 0.22f, 0.94f);
+            }
+            else
+            {
+                borderCol = Color.FromHtml(reg.AccentHex);
+                bgCol = new Color(0.09f, 0.14f, 0.12f, 0.92f);
+            }
 
             btn.AddThemeStyleboxOverride("normal", CreatePanelStyle(bgCol, borderCol));
             btn.AddThemeStyleboxOverride("hover", CreatePanelStyle(bgCol.Lightened(0.12f), borderCol));
             btn.AddThemeStyleboxOverride("pressed", CreatePanelStyle(bgCol.Lightened(0.18f), borderCol));
-            btn.Modulate = visited || reg.IsPlayable ? Colors.White : new Color(0.76f, 0.78f, 0.86f, 0.85f);
+            btn.Modulate = inFog && !isCurrent ? new Color(0.72f, 0.76f, 0.84f, 0.86f) : Colors.White;
         }
 
         UpdateSelectedDetail();
@@ -279,10 +324,7 @@ public partial class WorldMapOverlay : Control
     {
         if (_graphCanvas == null || _graph == null) return;
         Vector2 sz = _graphCanvas.Size;
-        if (sz.X < 100.0f || sz.Y < 100.0f)
-        {
-            sz = new Vector2(580.0f, 470.0f);
-        }
+        if (sz.X < 100.0f || sz.Y < 100.0f) sz = new Vector2(620.0f, 500.0f);
 
         foreach (WorldRegionDef reg in _graph.OrderedRegions)
         {
@@ -297,43 +339,71 @@ public partial class WorldMapOverlay : Control
         if (_graph == null || _progress == null || _detailTitle == null || _detailBody == null) return;
         if (!_graph.TryGetRegion(_selectedRegionId, out WorldRegionDef? reg) || reg == null) return;
 
-        bool visited = _progress.VisitedRegions.Contains(reg.Id);
         bool isCurrent = string.Equals(_progress.CurrentRegionId, reg.Id, StringComparison.OrdinalIgnoreCase);
+        bool inFog = _progress.IsRegionInUnchartedFog(reg.Id, _graph);
+        WaystoneRecord? ws = _progress.GetRegionWaystone(reg.Id);
+        bool wsUnlocked = ws != null && ws.IsUnlocked;
         bool bookmarked = string.Equals(_progress.BookmarkedRegionId, reg.Id, StringComparison.OrdinalIgnoreCase);
-        RegionFootprintSummary fp = _progress.GetRegionFootprints(reg);
 
-        _detailTitle.Text = $"{reg.DisplayName}" + (isCurrent ? "  [현재 위치]" : "");
+        _detailTitle.Text = reg.DisplayName + (isCurrent ? "  [현재 위치]" : "");
+
+        string ringLabel = reg.RingIndex switch
+        {
+            0 => "Ring 0 · 중앙 대도시 (안전 지대)",
+            1 => $"Ring 1 · 개척지 (위험도 Lv.{reg.DangerLevel})",
+            _ => $"Ring {reg.RingIndex}+ · 미개척 세계 (위험도 Lv.{reg.DangerLevel}+)",
+        };
 
         var lines = new List<string>
         {
             reg.Subtitle,
             "",
-            $"탐험 상태: {(visited ? "방문함" : (reg.IsPlayable ? "미방문" : "미개척 지역"))}",
-            $"개인 북마크: {(bookmarked ? "★ 고정됨" : "없음")}",
-            "",
-            "[플레이어 개척 흔적]",
+            $"• 구역 위상: {ringLabel}",
+            $"• 여행자 흔적: {reg.TravelerTracePercent}%",
+            $"• 연결 이동수단: {WorldGraphData.GetTransportLabel(reg.TransportFromCapital)}",
         };
 
-        if (fp.TotalBuildSlots > 0) lines.Add($"• 거점 시설 건설: {fp.BuiltCount} / {fp.TotalBuildSlots}");
-        if (fp.TotalCampfires > 0) lines.Add($"• 야영지 모닥불 점화: {fp.LitCampfires} / {fp.TotalCampfires}");
-        if (fp.TotalLandmarks > 0) lines.Add($"• 발견 명소: {fp.DiscoveredLandmarks} / {fp.TotalLandmarks}");
-        if (fp.TotalRoutes > 0) lines.Add($"• 개방된 경로·포탈: {fp.UnlockedRoutes} / {fp.TotalRoutes}");
-        if (fp.TotalBuildSlots == 0 && fp.TotalCampfires == 0 && fp.TotalLandmarks == 0 && fp.TotalRoutes == 0)
+        if (wsUnlocked && ws != null)
         {
-            lines.Add(reg.IsPlayable ? "• 자유 탐험 및 채집 가능 구역" : "• 인접 분기를 통해 개척 예정");
+            lines.Add($"• 파란 전이석: ◈ 개방됨 ({WorldProgressState.GetWaystoneScopeLabel(ws.Scope)})");
+            lines.Add($"  최초 개척자: {ws.PioneerName}");
+        }
+        else if (inFog)
+        {
+            lines.Add("• 파란 전이석: ☁ 미설치 (짙은 미개척 안개)");
+            lines.Add("  최심부 제단에 전이석 설치 시 안개 해제 · 즉시 귀환 개방");
+        }
+        else
+        {
+            lines.Add("• 파란 전이석: 개척 예정 구역");
         }
 
         lines.Add("");
-        lines.Add("[보유 자원 · 전리품 · 유물]");
-        lines.Add($"• 목재: {_progress.Wood}   석재: {_progress.Stone}");
-        if (_progress.SlimeGel > 0 || _progress.Hide > 0)
-        {
-            lines.Add($"• 슬라임 젤: {_progress.SlimeGel}   가죽: {_progress.Hide}");
-        }
-        lines.Add($"• 숲의 인장: {(_progress.HasRelic(WorldGraphData.RelicForestSeal) ? "보유 (산길·포탈 개방 가능)" : "미획득")}");
-        lines.Add($"• 방문 지역: {_progress.VisitedRegions.Count} / {_graph.OrderedRegions.Count}");
+        lines.Add($"[여행자 현황 · Lv.{_progress.PlayerLevel}]");
+        lines.Add($"• 골드 {_progress.Gold} G · 물약 {_progress.Potions}개 · ATK +{_progress.EquippedAttackBonus} / DEF +{_progress.EquippedDefenseBonus}");
+        lines.Add($"• 목재 {_progress.Wood} · 석재 {_progress.Stone} · 젤 {_progress.SlimeGel} · 가죽 {_progress.Hide}");
+        lines.Add($"• 장착: {_progress.EquippedWeaponName} / {_progress.EquippedArmorName}");
 
         _detailBody.Text = string.Join("\n", lines);
+
+        if (_fastTravelButton != null)
+        {
+            bool canFastTravel = reg.IsPlayable && wsUnlocked && !isCurrent;
+            _fastTravelButton.Disabled = !canFastTravel;
+            _fastTravelButton.Text = isCurrent
+                ? "● 현재 이 지역에 위치함"
+                : (canFastTravel ? $"◈ {reg.DisplayName} 전이석 즉시 이동" : (inFog ? "☁ 전이석 미설치 (이동 불가)" : "이동 준비 중"));
+            if (canFastTravel)
+            {
+                _fastTravelButton.AddThemeStyleboxOverride("normal", CreatePanelStyle(new Color(0.10f, 0.30f, 0.38f, 0.98f), new Color(0.45f, 0.94f, 1.0f, 1.0f)));
+                _fastTravelButton.AddThemeColorOverride("font_color", new Color(0.84f, 0.98f, 1.0f, 1.0f));
+            }
+            else
+            {
+                _fastTravelButton.RemoveThemeStyleboxOverride("normal");
+                _fastTravelButton.RemoveThemeColorOverride("font_color");
+            }
+        }
 
         if (_bookmarkButton != null)
         {
@@ -347,7 +417,97 @@ public partial class WorldMapOverlay : Control
         LayoutNodeButtons();
         Vector2 sz = canvas.Size;
 
-        var drawnPairs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!_graph.IsConcentricLayout)
+        {
+            DrawLegacyConnections(canvas, sz);
+            return;
+        }
+
+        Vector2 center = new Vector2(sz.X * 0.50f, sz.Y * 0.50f);
+        float minDim = Mathf.Min(sz.X, sz.Y);
+        float rRing1 = minDim * 0.215f;
+        float rRing2 = minDim * 0.365f;
+
+        // 1) Subtle radial darkness gradient for Outer Uncharted Ring 2+
+        canvas.DrawCircle(center, rRing2 + 44.0f, new Color(0.03f, 0.06f, 0.06f, 0.55f));
+        canvas.DrawCircle(center, rRing2, new Color(0.06f, 0.13f, 0.10f, 0.55f));
+        canvas.DrawCircle(center, rRing1, new Color(0.09f, 0.18f, 0.13f, 0.50f));
+        // Golden World Tree aura behind Ring 0 Center!
+        canvas.DrawCircle(center, 58.0f, new Color(0.95f, 0.78f, 0.34f, 0.15f));
+        canvas.DrawCircle(center, 38.0f, new Color(1.0f, 0.86f, 0.44f, 0.20f));
+
+        // 2) Concentric dashed circles for Ring 1 (개척지) & Ring 2 (미개척 세계)
+        DrawDashedCircle(canvas, center, rRing1, new Color(0.84f, 0.78f, 0.56f, 0.58f), 2.0f, 44);
+        DrawDashedCircle(canvas, center, rRing2, new Color(0.46f, 0.72f, 0.84f, 0.46f), 2.0f, 64);
+
+        // 3) Cardinal N/E/S/W dashed transport axes
+        Color spokeCol = new Color(0.88f, 0.80f, 0.54f, 0.65f);
+        DrawDashedLine(canvas, center, new Vector2(center.X, sz.Y * 0.145f), spokeCol, 2.2f);
+        DrawDashedLine(canvas, center, new Vector2(sz.X * 0.875f, center.Y), spokeCol, 2.2f);
+        DrawDashedLine(canvas, center, new Vector2(center.X, sz.Y * 0.86f), spokeCol, 2.2f);
+        DrawDashedLine(canvas, center, new Vector2(sz.X * 0.125f, center.Y), spokeCol, 2.2f);
+
+        // 4) Glowing cyan Waystone teleport arcs between unlocked Waystones and Center Capital!
+        foreach (WorldRegionDef reg in _graph.OrderedRegions)
+        {
+            if (reg.RingIndex == 0 || !_progress.IsRegionWaystoneUnlocked(reg.Id)) continue;
+            Vector2 pt = new Vector2(reg.MapNormX * sz.X, reg.MapNormY * sz.Y);
+            canvas.DrawLine(center, pt, new Color(0.32f, 0.84f, 1.0f, 0.52f), 2.8f, antialiased: true);
+            // Glowing cyan crystal marker right beside unlocked Waystone node
+            canvas.DrawCircle(pt + new Vector2(0.0f, -24.0f), 5.5f, new Color(0.36f, 0.90f, 1.0f, 0.95f));
+        }
+
+        // 5) Cartographic Labels: Top-left "N ↑" Compass, Ring names & Cardinal Transport labels!
+        if (_uiFont != null)
+        {
+            canvas.DrawString(_uiFont, new Vector2(20, 34), "N ↑", HorizontalAlignment.Left, -1, 18, new Color(0.96f, 0.86f, 0.56f));
+            canvas.DrawString(_uiFont, new Vector2(center.X + 76, center.Y - rRing1 + 26), "Ring 1 · 개척지", HorizontalAlignment.Left, -1, 10, new Color(0.84f, 0.90f, 0.72f, 0.86f));
+            canvas.DrawString(_uiFont, new Vector2(center.X + 116, center.Y - rRing2 + 24), "Ring 2+ · 미개척 세계", HorizontalAlignment.Left, -1, 10, new Color(0.64f, 0.84f, 0.94f, 0.86f));
+
+            // Transport annotations cleanly positioned away from node buttons
+            canvas.DrawString(_uiFont, new Vector2(center.X + 10, sz.Y * 0.385f), "절벽 케이블카", HorizontalAlignment.Left, -1, 10, new Color(0.92f, 0.86f, 0.66f, 0.90f));
+            canvas.DrawString(_uiFont, new Vector2(sz.X * 0.595f, center.Y - 12), "가로등 역마차", HorizontalAlignment.Left, -1, 10, new Color(0.92f, 0.86f, 0.66f, 0.90f));
+            canvas.DrawString(_uiFont, new Vector2(center.X + 10, sz.Y * 0.625f), "등불 나룻배", HorizontalAlignment.Left, -1, 10, new Color(0.76f, 0.88f, 0.94f, 0.86f));
+            canvas.DrawString(_uiFont, new Vector2(sz.X * 0.315f, center.Y - 12), "부유석 승강기", HorizontalAlignment.Left, -1, 10, new Color(0.78f, 0.90f, 0.80f, 0.86f));
+
+            // Scope badge on unlocked North Uncharted Waystone!
+            WaystoneRecord? northWs = _progress.GetRegionWaystone(WorldGraphData.RegionNorthUncharted);
+            if (northWs != null && northWs.IsUnlocked)
+            {
+                string tag = $"◈ {WorldProgressState.GetWaystoneScopeLabel(northWs.Scope)} 완료";
+                canvas.DrawString(_uiFont, new Vector2(center.X + 68, sz.Y * 0.155f), tag, HorizontalAlignment.Left, -1, 12, new Color(0.45f, 0.94f, 1.0f));
+            }
+        }
+    }
+
+    private static void DrawDashedCircle(Control c, Vector2 center, float radius, Color col, float width, int dashes)
+    {
+        for (int i = 0; i < dashes; i += 2)
+        {
+            float a0 = (i / (float)dashes) * Mathf.Tau;
+            float a1 = ((i + 1) / (float)dashes) * Mathf.Tau;
+            Vector2 p0 = center + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * radius;
+            Vector2 p1 = center + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * radius;
+            c.DrawLine(p0, p1, col, width, antialiased: true);
+        }
+    }
+
+    private static void DrawDashedLine(Control c, Vector2 a, Vector2 b, Color col, float width)
+    {
+        float len = a.DistanceTo(b);
+        int segs = Mathf.Max(6, (int)(len / 12.0f));
+        for (int i = 0; i < segs; i += 2)
+        {
+            float t0 = i / (float)segs;
+            float t1 = Mathf.Min(1.0f, (i + 1) / (float)segs);
+            c.DrawLine(a.Lerp(b, t0), a.Lerp(b, t1), col, width, antialiased: true);
+        }
+    }
+
+    private void DrawLegacyConnections(Control canvas, Vector2 sz)
+    {
+        if (_graph == null || _progress == null) return;
+        var drawn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (WorldRegionDef reg in _graph.OrderedRegions)
         {
             Vector2 pA = new Vector2(reg.MapNormX * sz.X, reg.MapNormY * sz.Y);
@@ -355,42 +515,9 @@ public partial class WorldMapOverlay : Control
             {
                 if (!_graph.TryGetRegion(edge.TargetRegionId, out WorldRegionDef? dst) || dst == null) continue;
                 string key = string.CompareOrdinal(reg.Id, dst.Id) < 0 ? $"{reg.Id}|{dst.Id}" : $"{dst.Id}|{reg.Id}";
-                if (!drawnPairs.Add(key)) continue;
-
+                if (!drawn.Add(key)) continue;
                 Vector2 pB = new Vector2(dst.MapNormX * sz.X, dst.MapNormY * sz.Y);
-                bool unlocked = _progress.IsRouteUnlocked(edge.RouteId, edge.RequiredRelicId);
-
-                Color lineColor;
-                float width;
-                if (edge.ExitKind == WorldExitKind.Portal)
-                {
-                    lineColor = unlocked ? new Color(0.76f, 0.56f, 1.0f, 0.92f) : new Color(0.46f, 0.36f, 0.62f, 0.52f);
-                    width = unlocked ? 3.2f : 2.0f;
-                }
-                else if (unlocked)
-                {
-                    lineColor = new Color(0.86f, 0.76f, 0.52f, 0.80f);
-                    width = 2.6f;
-                }
-                else
-                {
-                    lineColor = new Color(0.48f, 0.44f, 0.46f, 0.45f);
-                    width = 2.0f;
-                }
-
-                if (edge.ExitKind == WorldExitKind.Portal)
-                {
-                    // Clean orthogonal elbow shortcut for the ancient portal (plains -> ruins)
-                    Vector2 elbow = new Vector2(pA.X + (pB.X - pA.X) * 0.48f, pB.Y);
-                    canvas.DrawLine(new Vector2(pA.X, pA.Y + 20.0f), new Vector2(elbow.X, pA.Y + 20.0f), lineColor, width, antialiased: true);
-                    canvas.DrawLine(new Vector2(elbow.X, pA.Y + 20.0f), elbow, lineColor, width, antialiased: true);
-                    canvas.DrawLine(elbow, pB, lineColor, width, antialiased: true);
-                }
-                else
-                {
-                    // Crisp straight vertical/horizontal orthogonal grid connection
-                    canvas.DrawLine(pA, pB, lineColor, width, antialiased: true);
-                }
+                canvas.DrawLine(pA, pB, new Color(0.86f, 0.76f, 0.52f, 0.80f), 2.4f, antialiased: true);
             }
         }
     }
@@ -401,18 +528,9 @@ public partial class WorldMapOverlay : Control
         {
             BgColor = bg,
             BorderColor = border,
-            BorderWidthLeft = 1,
-            BorderWidthTop = 1,
-            BorderWidthRight = 1,
-            BorderWidthBottom = 1,
-            CornerRadiusTopLeft = 6,
-            CornerRadiusTopRight = 6,
-            CornerRadiusBottomRight = 6,
-            CornerRadiusBottomLeft = 6,
-            ContentMarginLeft = 12,
-            ContentMarginTop = 8,
-            ContentMarginRight = 12,
-            ContentMarginBottom = 8,
+            BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1,
+            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomRight = 6, CornerRadiusBottomLeft = 6,
+            ContentMarginLeft = 6, ContentMarginTop = 5, ContentMarginRight = 6, ContentMarginBottom = 5,
         };
     }
 

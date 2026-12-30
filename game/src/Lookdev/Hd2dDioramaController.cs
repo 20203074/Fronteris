@@ -391,30 +391,30 @@ public partial class Hd2dDioramaController : Node3D
                 _skyMat.GroundBottomColor = new Color(0.15f, 0.13f, 0.10f);
                 _skyMat.GroundHorizonColor = new Color(0.46f, 0.36f, 0.25f);
 
-                // Diagonal afternoon sun slicing from upper-left through Tavern roof & sculpted trees across plaza & bridge!
+                // Diagonal afternoon sun slicing cleanly through eaves & trees (Phase 1 Visual Fix #2: halved haze veil, crisp god-rays!)
                 _sunLight.RotationDegrees = new Vector3(-23.0f, -46.0f, 0.0f);
-                _sunLight.LightColor = new Color(1.0f, 0.82f, 0.54f);
-                _sunLight.LightEnergy = 2.55f;
-                _sunLight.LightVolumetricFogEnergy = 7.8f;
+                _sunLight.LightColor = new Color(1.0f, 0.84f, 0.58f);
+                _sunLight.LightEnergy = 2.60f;
+                _sunLight.LightVolumetricFogEnergy = 11.5f;
 
                 _env.BackgroundEnergyMultiplier = 0.96f;
-                _env.AmbientLightColor = new Color(0.56f, 0.58f, 0.72f);
-                _env.AmbientLightEnergy = 0.44f;
+                _env.AmbientLightColor = new Color(0.52f, 0.56f, 0.72f);
+                _env.AmbientLightEnergy = 0.42f;
                 _env.TonemapExposure = 1.04f;
                 _env.TonemapAgxWhite = 4.6f;
-                _env.TonemapAgxContrast = 1.24f;
-                _env.GlowIntensity = 0.40f;
-                _env.GlowBloom = 0.14f;
+                _env.TonemapAgxContrast = 1.26f;
+                _env.GlowIntensity = 0.38f;
+                _env.GlowBloom = 0.13f;
 
-                // Clean forward-scattered god-rays (ZERO murky ambient brown wash!)
+                // Crystal-clear atmosphere with forward-scattered golden diagonal sunbeams (ZERO muddy brown veil!)
                 _env.VolumetricFogEnabled = true;
-                _env.VolumetricFogDensity = 0.0092f;
-                _env.VolumetricFogAlbedo = new Color(1.0f, 0.88f, 0.66f);
-                _env.VolumetricFogEmission = new Color(0.12f, 0.08f, 0.04f);
-                _env.VolumetricFogEmissionEnergy = 0.015f;
-                _env.VolumetricFogAnisotropy = 0.87f;
-                _env.VolumetricFogLength = 45.0f;
-                _env.VolumetricFogAmbientInject = 0.05f;
+                _env.VolumetricFogDensity = 0.0042f;
+                _env.VolumetricFogAlbedo = new Color(1.0f, 0.90f, 0.70f);
+                _env.VolumetricFogEmission = new Color(0.10f, 0.07f, 0.03f);
+                _env.VolumetricFogEmissionEnergy = 0.005f;
+                _env.VolumetricFogAnisotropy = 0.89f;
+                _env.VolumetricFogLength = 46.0f;
+                _env.VolumetricFogAmbientInject = 0.02f;
 
                 SetLanternAndWindowEnergy(1.55f, 0.85f, 1.95f, 0.70f);
                 _playerSpriteMat?.SetShaderParameter("light_energy_scale", 0.92f);
@@ -542,7 +542,9 @@ public partial class Hd2dDioramaController : Node3D
             "mat_diorama_cobble", "mat_diorama_dirt", "mat_diorama_grass",
             "mat_diorama_stone_wall", "mat_diorama_cliff_rock", "mat_diorama_plaster",
             "mat_diorama_timber", "mat_diorama_roof_terracotta", "mat_diorama_roof_slate",
-            "mat_diorama_foliage_deep", "mat_diorama_foliage_warm", "mat_diorama_bark",
+            "mat_diorama_foliage_deep", "mat_diorama_foliage_warm",
+            "mat_diorama_leaf_card_deep", "mat_diorama_leaf_card_warm", "mat_diorama_leaf_card_gold",
+            "mat_diorama_bark",
             "mat_diorama_iron", "mat_diorama_window_glow", "mat_diorama_fabric_awning",
             "mat_diorama_flowers", "mat_diorama_water_bed", "mat_diorama_plaza_ground",
             "mat_diorama_water",

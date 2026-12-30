@@ -32,8 +32,8 @@
 | **전투 VFX (`pixelfx`)** | 기본 참격 / 회전베기(금·진홍) / 타격 스파크 / 대시 / 성광 가드 / 채집·건설 버스트 / 화염 폭풍·불기둥 / 성광 심판 기둥·태양광 | `game/assets/vfx/pixelfx/combat/{slash_basic_gold,spin_slash_gold,spin_slash_crimson,hit_spark,dash_burst,divine_shield,gather_burst,firestorm_tornado,flame_pillar,holy_judgment_pillar,holy_sunburst}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON의 `frameCount/fps/blendMode` 자동 적용 | Lossless, `mipmaps=false` |
 | **상태이상 아이콘** | 경직/기절 머리 위 회전 별 아이콘 | `game/assets/vfx/status/vfx_status_stagger.png` | `288×24` (`48×24` × 6f 가로 스트립) | 투명, 하드 바이너리 알파, `10fps` 루프 | Lossless, `mipmaps=false` |
 | **환경 VFX (`pixelfx`)** | 모닥불 불꽃 루프 / 연기 / 유적 포탈 리프트·마법진 / 낙엽 / 반딧불 | `game/assets/vfx/pixelfx/env/{campfire_loop,smoke_plume,portal_rift,portal_rune_circle,falling_leaves_loop,fireflies_loop}.png` (+ `.json`) | 가로 1줄 스트립 | 메타 JSON 자동 적용 | Lossless, `mipmaps=false` |
-| **디오라마 3D 모델** | 건물 3채·아치형 돌다리·옹벽/계단·3단 지형·절벽·입체 나무 2종·마을 프롭 10종 (21종 `.glb`) | `game/assets/models/diorama/*.glb` | 1:1 월드 미터 UV | 머티리얼 슬롯명(`mat_diorama_*`) 자동 외부 바인딩 | glTF 2.0 Binary |
-| **디오라마 픽셀 PBR** | 차분한 톤 자갈·흙·잔디·석벽·암벽·회벽·목골·기와 2종·수관 2종·나무껍질·주철·발광창·천막·꽃·하상 (52장) | `game/assets/textures/diorama/*_{albedo,normal,roughness,emission}.png` | `128×128` 심리스 | `game/assets/materials/diorama/mat_diorama_*.tres` 자동 참조 | Lossless, `Nearest`, `mipmaps=false` |
+| **디오라마 3D 모델** | 건물 3채·아치형 돌다리·옹벽/계단·3단 지형·절벽·픽셀 잎 입체 나무 2종·마을 프롭 10종 + **동심원 3링 월드 29종**(세계수·전이석·대장간·상점·4종 탑승 이동수단·풍차·부서진 이정표·폐허 캠프·3맵 지형) 총 50종 `.glb` | `game/assets/models/diorama/*.glb` | 1:1 월드 미터 UV | 머티리얼 슬롯명(`mat_diorama_*`, `mat_frontier_*`) 자동 외부 바인딩 | glTF 2.0 Binary |
+| **디오라마 픽셀 PBR** | 줄눈 대비 32% 완화 자갈·석벽 + 픽셀 잎 클러스터 카드 3종(`leaf_card_*`) + 세계수/전이석/대장간/천막/포션 등 88장 | `game/assets/textures/diorama/*_{albedo,normal,roughness,emission}.png` | `128×128` 심리스/알파컷 | `game/assets/materials/diorama/*.tres` (33종) 자동 참조 | Lossless, `Nearest`, `mipmaps=false` |
 | **9종 원본 로스터** | 성기사·사제·아처·불정령술사·여우불도적·쌍도끼전사·구미호·토끼무투가·그림자마녀 | `game/assets/sprites/roster_v2/<char_id>/{base,base_normal}.png` (+ `roster_manifest.json`) | `256×256` 투명 | 발바닥 `y=244`, `x=128`, 1px 외곽선 평탄 법선 보호 | Lossless, `Nearest`, `mipmaps=false` |
 
 ---
@@ -89,6 +89,7 @@ python d:/Fronteris/tools/normalize_roster_v2.py
 # 디오라마 차분한 픽셀 PBR 52장 & 외부 .tres 머티리얼 재생성
 python d:/Fronteris/tools/generate_diorama_pbr.py
 
-# Blender 5.3 헤드리스로 디오라마 3D 조형 .glb 21종 일괄 재생성
+# Blender 5.3 헤드리스로 디오라마 3D 조형 .glb 21종 + 동심원 3링 월드 29종 일괄 재생성
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python d:/Fronteris/tools/build_diorama_glbs_blender.py
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python d:/Fronteris/tools/build_concentric_world_glbs.py
 ```

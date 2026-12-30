@@ -20,27 +20,30 @@ sky_material = SubResource("SkyMat_world")
 [sub_resource type="Environment" id="Env_world"]
 background_mode = 2
 sky = SubResource("Sky_world")
-ambient_light_source = 3
-ambient_light_color = Color(0.26, 0.28, 0.44, 1)
-ambient_light_sky_contribution = 0.55
-ambient_light_energy = 0.74
+ambient_light_source = 2
+ambient_light_color = Color(0.52, 0.56, 0.72, 1)
+ambient_light_sky_contribution = 0.35
+ambient_light_energy = 0.44
 tonemap_mode = 4
 ssao_enabled = true
-ssao_radius = 0.85
-ssao_intensity = 1.9
+ssao_radius = 1.15
+ssao_intensity = 2.05
+ssil_enabled = true
+ssil_radius = 3.2
+ssil_intensity = 0.68
 glow_enabled = true
-glow_intensity = 0.50
-glow_strength = 0.86
-glow_bloom = 0.14
-glow_blend_mode = 1
-glow_hdr_threshold = 1.05
+glow_normalized = true
+glow_intensity = 0.40
+glow_bloom = 0.13
+glow_blend_mode = 0
+glow_hdr_threshold = 1.08
 volumetric_fog_enabled = true
-volumetric_fog_density = 0.011
-volumetric_fog_albedo = Color(0.76, 0.65, 0.72, 1)
-volumetric_fog_emission = Color(0.22, 0.16, 0.26, 1)
-volumetric_fog_emission_energy = 0.12
-volumetric_fog_anisotropy = 0.48
-volumetric_fog_length = 48.0
+volumetric_fog_density = 0.0040
+volumetric_fog_albedo = Color(1, 0.90, 0.70, 1)
+volumetric_fog_emission = Color(0.08, 0.06, 0.03, 1)
+volumetric_fog_emission_energy = 0.005
+volumetric_fog_anisotropy = 0.89
+volumetric_fog_length = 56.0
 
 [sub_resource type="CameraAttributesPractical" id="CamAttr_world"]
 dof_blur_far_enabled = true
@@ -121,18 +124,25 @@ size = Vector3(0.85, 0.25, 0.85)
 texture_albedo = ExtResource("6_shadow")
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Target", "Camera")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.25, 10.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10.6, 22.0)
 script = ExtResource("3_cam")
 Target = NodePath("../Player")
 Camera = NodePath("Camera3D")
-FollowOffset = Vector3(0, 6.4, 9.5)
-ZFollowRatio = 0.90
+FollowOffset = Vector3(0, 10.6, 22.0)
+PitchDegrees = -24.0
+FieldOfView = 24.0
+ZFollowRatio = 0.92
+YFollowRatio = 0.72
+NearFocusMargin = 10.5
+FarFocusMargin = 9.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-transform = Transform3D(1, 0, 0, 0, 0.829038, 0.559193, 0, -0.559193, 0.829038, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 0.913545, 0.406737, 0, -0.406737, 0.913545, 0, 0, 0)
 attributes = SubResource("CamAttr_world")
+cull_mask = 7
 current = true
-fov = 28.0
+fov = 24.0
+far = 160.0
 
 [node name="SkillOverlayLayer" type="CanvasLayer" parent="."]
 layer = 10

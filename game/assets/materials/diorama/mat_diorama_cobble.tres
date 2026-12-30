@@ -7,9 +7,9 @@
 [resource]
 albedo_texture = ExtResource("1_alb")
 metallic = 0.000
-roughness = 0.880
+roughness = 0.890
 roughness_texture = ExtResource("3_rgh")
 normal_enabled = true
-normal_scale = 1.150
+normal_scale = 0.800
 normal_texture = ExtResource("2_nrm")
 texture_filter = 0
