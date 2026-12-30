@@ -76,5 +76,6 @@ $RECYCLE.BIN/
 
 captures/
 art_src/wip/
+art_src/comfy_inputs/
 tools/__pycache__/
 tools/vendor/
