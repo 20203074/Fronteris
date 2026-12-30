@@ -1,0 +1,17 @@
+{
+  "key": "holy_sunburst",
+  "sourceId": "holy/sunburst",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "holy_sunburst.png",
+  "frameCount": 12,
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "fps": 18,
+  "loop": true,
+  "blendMode": "add",
+  "pivot": [
+    64,
+    64
+  ]
+}

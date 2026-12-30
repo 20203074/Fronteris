@@ -540,47 +540,169 @@ def build_anims_for_archetype(archetype: str) -> dict[str, list[dict[int, tuple[
             ],
         }
 
-    # Universal ranged/caster archetype template (staff_priest)
+    # Dedicated upright 3/4-front staff_priest pose set (eyes y~67, neck y~81, ankles y=115 -> span 48px):
+    # - ALL 30 frames keep strict 3/4 front-facing upper body & upright height lock (wrists y >= 69 -> OpenPose spread <= 3.5%)
+    # - walk: wide 39-40px contact strides (f1/f4) + crisp passing knee lifts (f2/f5) + tall golden staff cleanly separated forward-left from robe
+    # - attack_1 (6f, hitFrames=[2]): upright holy bolt cast thrusting golden staff forward-left cleanly
+    # - dash (4f): agile 3/4 front-visible cleric glide dash forward-left
+    # - skill_q (8f, hitFrames=[2,4,6]): graceful upright 3-wave Holy Judgment invocation raising golden staff & channeling sacred light
     return {
         "idle": [
             shift_pose(bp, 0, 0.0),
-            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13]}),
-            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13]}),
-            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13]}),
-            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13]}),
+            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (34, 86), 7: (86, 81)}),
+            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (33, 86), 7: (87, 80)}),
+            shift_pose(bp, 0, -1.0, {10: bp[10], 13: bp[13], 4: (33, 86), 7: (87, 80)}),
+            shift_pose(bp, 0, -0.5, {10: bp[10], 13: bp[13], 4: (34, 86), 7: (86, 81)}),
             shift_pose(bp, 0, 0.0),
         ],
         "walk": [
-            shift_pose(bp, -1, 0.0, {9: (49, 106), 10: (45, 115), 12: (72, 106), 13: (76, 114)}),
-            shift_pose(bp, 0, 0.5, {9: (53, 107), 10: (52, 115), 12: (67, 105), 13: (69, 112)}),
-            shift_pose(bp, 0, -1.0, {9: (59, 106), 10: (61, 115), 12: (62, 104), 13: (59, 111)}),
-            shift_pose(bp, 1, 0.0, {9: (67, 106), 10: (73, 114), 12: (54, 106), 13: (48, 115)}),
-            shift_pose(bp, 0, 0.5, {9: (62, 105), 10: (63, 112), 12: (59, 107), 13: (58, 115)}),
-            shift_pose(bp, 0, -1.0, {9: (54, 104), 10: (51, 111), 12: (67, 106), 13: (70, 115)}),
+            # f0: Stepping forward into contact 1, golden staff held cleanly forward-left away from robe, dove palm out right
+            shift_pose(bp, -1, 0.0, {
+                2: (50, 84), 3: (40, 88), 4: (31, 88),
+                5: (70, 84), 6: (79, 87), 7: (87, 82),
+                9: (48, 106), 10: (44, 115), 12: (72, 105), 13: (76, 114),
+            }),
+            # f1 (Contact 1 — Wide 40px stride!): Front-left white boot far forward, rear-right boot far back
+            shift_pose(bp, 0, 0.5, {
+                2: (50, 84), 3: (39, 89), 4: (30, 89),
+                5: (70, 84), 6: (80, 87), 7: (88, 82),
+                9: (46, 106), 10: (40, 115), 12: (74, 105), 13: (80, 114),
+            }),
+            # f2 (Passing 1 — Clear trailing knee lift!): Stance leg upright, rear knee clearly lifted mid-stride
+            shift_pose(bp, 0, -0.5, {
+                2: (51, 84), 3: (41, 88), 4: (32, 87),
+                5: (69, 84), 6: (78, 86), 7: (86, 81),
+                9: (57, 106), 10: (56, 115), 12: (67, 100), 13: (74, 108),
+            }),
+            # f3: Stepping into opposite contact 2, golden staff cleanly separated forward-left
+            shift_pose(bp, 0, 0.0, {
+                2: (50, 84), 3: (40, 88), 4: (31, 88),
+                5: (70, 84), 6: (79, 87), 7: (87, 82),
+                9: (70, 105), 10: (74, 114), 12: (50, 106), 13: (46, 115),
+            }),
+            # f4 (Contact 2 — Wide 39px opposite stride!): Opposite white boot far forward, back boot far back
+            shift_pose(bp, 0, 0.5, {
+                2: (50, 84), 3: (39, 89), 4: (30, 89),
+                5: (70, 84), 6: (80, 87), 7: (88, 82),
+                9: (74, 105), 10: (80, 114), 12: (47, 106), 13: (41, 115),
+            }),
+            # f5 (Passing 2 — Opposite knee lift!): Right boot upright, left knee lifted cleanly
+            shift_pose(bp, 0, -0.5, {
+                2: (51, 84), 3: (41, 88), 4: (32, 87),
+                5: (69, 84), 6: (78, 86), 7: (86, 81),
+                9: (52, 100), 10: (46, 108), 12: (59, 106), 13: (59, 115),
+            }),
         ],
         "attack_1": [
-            shift_pose(bp, 2, 0.5, {3: (45, 86), 4: (37, 84), 6: (78, 86), 7: (82, 82)}),
-            shift_pose(bp, 3, 0.5, {3: (42, 85), 4: (32, 84), 6: (76, 85), 7: (74, 83)}),
-            shift_pose(bp, -3, 0.5, {3: (38, 84), 4: (26, 83), 6: (64, 86), 7: (54, 84), 10: (46, 115), 13: (75, 115)}),
-            shift_pose(bp, -2, 0.5, {3: (40, 82), 4: (29, 78), 6: (70, 86), 7: (66, 84), 10: (48, 115), 13: (73, 115)}),
-            shift_pose(bp, -1, 0.0),
+            # f0: Upright 3/4 front holy cast prep — steadying golden staff left, lifting dove hand right
+            shift_pose(bp, 0, 0.0, {
+                2: (50, 84), 3: (41, 87), 4: (33, 85),
+                5: (69, 84), 6: (79, 83), 7: (88, 76),
+                9: (54, 107), 10: (52, 115), 12: (69, 107), 13: (71, 115),
+            }),
+            # f1: Upright 3/4 front windup — drawing staff slightly inward, raising right blessing palm
+            shift_pose(bp, 1, 0.0, {
+                2: (51, 84), 3: (43, 86), 4: (35, 83),
+                5: (70, 83), 6: (80, 78), 7: (90, 71),
+                9: (54, 107), 10: (52, 115), 12: (69, 107), 13: (72, 115),
+            }),
+            # f2 (HIT — Upright 3/4 Front Holy Bolt Release!): Tall golden staff extended forward-left + raised blessing palm!
+            shift_pose(bp, 0, 0.0, {
+                2: (49, 83), 3: (36, 83), 4: (23, 81),
+                5: (69, 83), 6: (78, 78), 7: (88, 71),
+                9: (52, 107), 10: (49, 115), 12: (69, 107), 13: (72, 115),
+            }),
+            # f3: Upright 3/4 front follow-through — golden staff extended slightly elevated forward-left
+            shift_pose(bp, 0, 0.0, {
+                2: (49, 83), 3: (37, 81), 4: (26, 78),
+                5: (69, 83), 6: (77, 81), 7: (86, 76),
+                9: (52, 107), 10: (50, 115), 12: (69, 107), 13: (71, 115),
+            }),
+            # f4: Smooth upright recovery settling back toward cleric idle stance
+            shift_pose(bp, 0, 0.0, {
+                2: (50, 84), 3: (41, 87), 4: (33, 86),
+                5: (69, 84), 6: (78, 86), 7: (86, 81),
+                9: (53, 107), 10: (52, 115), 12: (68, 107), 13: (71, 115),
+            }),
+            # f5: Clean upright return matching idle
             shift_pose(bp, 0, 0.0),
         ],
         "dash": [
-            shift_pose(bp, -3, 0.5, {0: (51, 71), 1: (56, 81), 6: (79, 90), 7: (88, 92), 10: (46, 115), 13: (79, 113)}),
-            shift_pose(bp, -4, 0.0, {0: (49, 70), 1: (55, 80), 6: (81, 89), 7: (90, 91), 10: (49, 115), 13: (82, 112)}),
-            shift_pose(bp, -3, 0.5, {0: (51, 71), 1: (56, 81), 6: (79, 90), 7: (88, 92), 10: (45, 115), 13: (78, 113)}),
-            shift_pose(bp, -1, 0.0),
+            # Agile 3/4 front-visible cleric glide dash to the left (face, brooch, staff & dove stay clear!)
+            shift_pose(bp, -2, 0.5, {
+                0: (52, 72), 1: (57, 82),
+                2: (49, 84), 3: (40, 88), 4: (31, 87),
+                5: (67, 84), 6: (78, 86), 7: (88, 83),
+                9: (49, 106), 10: (45, 115), 12: (71, 106), 13: (77, 113),
+            }),
+            shift_pose(bp, -3, 0.0, {
+                0: (50, 71), 1: (56, 81),
+                2: (48, 83), 3: (38, 87), 4: (29, 86),
+                5: (66, 83), 6: (79, 85), 7: (90, 82),
+                9: (50, 105), 10: (46, 115), 12: (73, 105), 13: (80, 112),
+            }),
+            shift_pose(bp, -2, 0.5, {
+                0: (52, 72), 1: (57, 82),
+                2: (49, 84), 3: (40, 88), 4: (31, 87),
+                5: (67, 84), 6: (78, 86), 7: (88, 83),
+                9: (48, 106), 10: (44, 115), 12: (71, 106), 13: (76, 113),
+            }),
+            shift_pose(bp, -1, 0.0, {
+                0: (54, 71), 1: (58, 81),
+                2: (50, 84), 3: (41, 88), 4: (33, 87),
+                5: (68, 84), 6: (78, 87), 7: (86, 83),
+                9: (52, 106), 10: (50, 115), 12: (69, 106), 13: (73, 115),
+            }),
         ],
         "skill_q": [
-            shift_pose(bp, 2, 1.0, {3: (46, 86), 4: (38, 84), 6: (78, 85), 7: (86, 80)}),
-            shift_pose(bp, -2, 0.5, {3: (40, 82), 4: (29, 78), 6: (72, 82), 7: (78, 74)}),
-            shift_pose(bp, -3, 0.5, {3: (36, 83), 4: (25, 81), 6: (64, 83), 7: (52, 80), 10: (44, 115), 13: (76, 115)}),
-            shift_pose(bp, 0, 0.0, {3: (46, 76), 4: (42, 68), 6: (76, 76), 7: (82, 68)}),
-            shift_pose(bp, 3, 0.5, {0: (68, 70), 14: (63, 66), 15: (72, 66), 3: (46, 84), 4: (38, 84), 6: (82, 83), 7: (94, 81), 10: (48, 115), 13: (80, 115)}),
-            shift_pose(bp, 0, -0.5, {3: (44, 78), 4: (36, 70), 6: (74, 78), 7: (84, 70)}),
-            shift_pose(bp, -3, 0.5, {3: (37, 84), 4: (25, 83), 6: (66, 85), 7: (56, 84), 10: (44, 115), 13: (76, 115)}),
-            shift_pose(bp, 0, 0.0),
+            # f0: Upright 3/4 front prayer start — raising tall golden staff forward-left, lifting dove palm right
+            shift_pose(bp, 0, 0.0, {
+                2: (50, 84), 3: (39, 84), 4: (29, 81),
+                5: (69, 84), 6: (79, 82), 7: (88, 75),
+                9: (53, 107), 10: (51, 115), 12: (69, 107), 13: (71, 115),
+            }),
+            # f1: Upright 3/4 front sacred light gathering — both hands raised cleanly to shoulder/cheek height (y>=70!)
+            shift_pose(bp, 0, -0.5, {
+                2: (50, 83), 3: (40, 78), 4: (31, 71),
+                5: (70, 83), 6: (80, 78), 7: (89, 71),
+                9: (53, 107), 10: (51, 115), 12: (69, 107), 13: (72, 115),
+            }),
+            # f2 (HIT 1 — Upright 3/4 Front Holy Judgment Wave 1!): Golden staff projected forward-left + high blessing hand!
+            shift_pose(bp, 0, 0.0, {
+                2: (49, 83), 3: (36, 81), 4: (23, 79),
+                5: (70, 83), 6: (80, 77), 7: (90, 70),
+                9: (51, 107), 10: (48, 115), 12: (70, 107), 13: (73, 115),
+            }),
+            # f3: Upright 3/4 front second sacred gather — both arms lifted wide at shoulder height
+            shift_pose(bp, 0, -0.5, {
+                2: (50, 83), 3: (39, 78), 4: (30, 71),
+                5: (70, 83), 6: (81, 78), 7: (90, 70),
+                9: (53, 107), 10: (51, 115), 12: (69, 107), 13: (72, 115),
+            }),
+            # f4 (HIT 2 — Upright 3/4 Front Holy Judgment Wave 2!): Elevated upward-left golden staff + radiant blessing hand!
+            shift_pose(bp, 0, -0.5, {
+                2: (49, 82), 3: (37, 78), 4: (25, 73),
+                5: (70, 82), 6: (80, 77), 7: (89, 70),
+                9: (51, 107), 10: (48, 115), 12: (70, 107), 13: (73, 115),
+            }),
+            # f5: Upright 3/4 front climax invocation — symmetrical raised arms, proud serene upright stance!
+            shift_pose(bp, 0, -0.5, {
+                2: (50, 83), 3: (41, 78), 4: (33, 70),
+                5: (70, 83), 6: (80, 78), 7: (89, 70),
+                9: (53, 107), 10: (51, 115), 12: (69, 107), 13: (72, 115),
+            }),
+            # f6 (HIT 3 — Upright 3/4 Front Finale Holy Judgment Release!): Maximum forward-left staff projection + wide sweeping palm!
+            shift_pose(bp, 0, 0.0, {
+                2: (49, 83), 3: (35, 81), 4: (22, 78),
+                5: (70, 83), 6: (81, 78), 7: (91, 72),
+                9: (50, 107), 10: (47, 115), 12: (71, 107), 13: (74, 115),
+            }),
+            # f7: Smooth serene upright recovery matching idle stance!
+            shift_pose(bp, 0, 0.0, {
+                2: (50, 84), 3: (41, 88), 4: (34, 87),
+                5: (69, 84), 6: (78, 87), 7: (86, 82),
+                9: (54, 107), 10: (53, 115), 12: (68, 107), 13: (70, 115),
+            }),
         ],
     }
 
@@ -660,7 +782,7 @@ def main(argv: list[str] | None = None) -> int:
         # so SDXL's natural action expansion lands dead-on H_idle (zero height pop)!
         eff_span = (
             (target_span - 1.5)
-            if (archetype in ("longbow_archer", "grimoire_mage") and anim_name in ("attack_1", "skill_q"))
+            if (archetype in ("longbow_archer", "grimoire_mage", "staff_priest") and anim_name in ("attack_1", "skill_q"))
             else target_span
         )
         for idx, raw_pose in enumerate(frames):

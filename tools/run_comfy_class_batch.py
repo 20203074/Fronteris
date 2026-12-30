@@ -169,7 +169,7 @@ def download_output_image(server_url: str, hist_entry: dict, save_path: str) -> 
     raise RuntimeError("No output image found in ComfyUI history entry.")
 
 
-def compute_design_match_metrics(base_png: str, cand_png: str) -> dict[str, object]:
+def compute_design_match_metrics(base_png: str, cand_png: str, class_id: str = "") -> dict[str, object]:
     """Compare candidate 128x128 sprite vs base.png: color distribution L1/cosine + main-body height diff."""
     from collections import deque
     import numpy as np
@@ -187,13 +187,29 @@ def compute_design_match_metrics(base_png: str, cand_png: str) -> dict[str, obje
         # 5 interpretable color-bucket shares
         r, g, b = rgb[:, 0], rgb[:, 1], rgb[:, 2]
         mx = np.maximum(np.maximum(r, g), b)
-        buckets = {
-            "black_dark": round(float((mx < 72).sum()) / n * 100.0, 1),
-            "dark_brown_burg": round(float(((mx >= 72) & (mx < 145) & (r > b + 8)).sum()) / n * 100.0, 1),
-            "bright_red": round(float(((r >= 145) & (r > g + 45) & (r > b + 45)).sum()) / n * 100.0, 1),
-            "orange_gold": round(float(((r >= 150) & (g >= 85) & (g < r) & (b < g - 20)).sum()) / n * 100.0, 1),
-            "skin_cream": round(float(((r >= 180) & (g >= 150) & (b >= 125)).sum()) / n * 100.0, 1),
-        }
+        mn = np.minimum(np.minimum(r, g), b)
+        sat = mx - mn
+        if class_id == "priest":
+            dark = mx < 65
+            wht = (~dark) & (mn >= 165) & (sat <= 45)
+            blu = (~dark) & (~wht) & (b > r + 15) & (b >= g - 10)
+            gld = (~dark) & (~wht) & (~blu) & (r > b + 25) & (g > b + 10) & (r >= 120)
+            oth = ~(dark | wht | blu | gld)
+            buckets = {
+                "dark_outline": round(float(dark.sum()) / n * 100.0, 1),
+                "white_silver": round(float(wht.sum()) / n * 100.0, 1),
+                "blue_navy": round(float(blu.sum()) / n * 100.0, 1),
+                "gold_warm": round(float(gld.sum()) / n * 100.0, 1),
+                "skin_other": round(float(oth.sum()) / n * 100.0, 1),
+            }
+        else:
+            buckets = {
+                "black_dark": round(float((mx < 72).sum()) / n * 100.0, 1),
+                "dark_brown_burg": round(float(((mx >= 72) & (mx < 145) & (r > b + 8)).sum()) / n * 100.0, 1),
+                "bright_red": round(float(((r >= 145) & (r > g + 45) & (r > b + 45)).sum()) / n * 100.0, 1),
+                "orange_gold": round(float(((r >= 150) & (g >= 85) & (g < r) & (b < g - 20)).sum()) / n * 100.0, 1),
+                "skin_cream": round(float(((r >= 180) & (g >= 150) & (b >= 125)).sum()) / n * 100.0, 1),
+            }
         # Main connected body height (ignores detached flame/wisp)
         h_img, w_img = a.shape
         vis = np.zeros_like(a)
@@ -282,14 +298,22 @@ def save_design_gate_4panel(base_png: str, gate_entries: list[tuple[str, str, di
                 bb = gate_entries[0][2]["base_buckets"]
                 bh = gate_entries[0][2]["base_body_h"]
                 dr.text((x0 + 4, ty), f"H={bh}px (Anchor)", fill=(240, 210, 130))
-                dr.text((x0 + 4, ty + 16), f"Blk:{bb['black_dark']}% Red:{bb['bright_red']}%", fill=(210, 218, 232))
-                dr.text((x0 + 4, ty + 32), f"Gld:{bb['orange_gold']}% Brn:{bb['dark_brown_burg']}%", fill=(210, 218, 232))
+                if "white_silver" in bb:
+                    dr.text((x0 + 4, ty + 16), f"Wht:{bb['white_silver']}% Blu:{bb['blue_navy']}%", fill=(210, 218, 232))
+                    dr.text((x0 + 4, ty + 32), f"Gld:{bb['gold_warm']}% Drk:{bb['dark_outline']}%", fill=(210, 218, 232))
+                else:
+                    dr.text((x0 + 4, ty + 16), f"Blk:{bb['black_dark']}% Red:{bb['bright_red']}%", fill=(210, 218, 232))
+                    dr.text((x0 + 4, ty + 32), f"Gld:{bb['orange_gold']}% Brn:{bb['dark_brown_burg']}%", fill=(210, 218, 232))
         else:
             cb = met["cand_buckets"]
             dr.text((x0 + 4, ty), f"Cos:{met['hist_cosine']:.3f} L1:{met['hist_l1']:.2f}", fill=(160, 242, 180))
             dr.text((x0 + 4, ty + 16), f"H={met['cand_body_h']}px ({met['body_h_diff_vs_base_pct']:+.1f}%)", fill=(230, 235, 245))
-            dr.text((x0 + 4, ty + 32), f"Blk:{cb['black_dark']}% Red:{cb['bright_red']}%", fill=(210, 218, 232))
-            dr.text((x0 + 4, ty + 48), f"Gld:{cb['orange_gold']}% dBkt:{met['bucket_mean_abs_diff_pp']:.1f}pp", fill=(210, 218, 232))
+            if "white_silver" in cb:
+                dr.text((x0 + 4, ty + 32), f"Wht:{cb['white_silver']}% Blu:{cb['blue_navy']}%", fill=(210, 218, 232))
+                dr.text((x0 + 4, ty + 48), f"Gld:{cb['gold_warm']}% dBkt:{met['bucket_mean_abs_diff_pp']:.1f}pp", fill=(210, 218, 232))
+            else:
+                dr.text((x0 + 4, ty + 32), f"Blk:{cb['black_dark']}% Red:{cb['bright_red']}%", fill=(210, 218, 232))
+                dr.text((x0 + 4, ty + 48), f"Gld:{cb['orange_gold']}% dBkt:{met['bucket_mean_abs_diff_pp']:.1f}pp", fill=(210, 218, 232))
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     canvas.save(out_path)
@@ -489,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
 
             if args.resume and is_valid_existing_clean_frame(clean_out):
                 m = measure_clean_frame(clean_out)
-                dm = compute_design_match_metrics(base_png, clean_out)
+                dm = compute_design_match_metrics(base_png, clean_out, cid)
                 print(f"[class_batch] [{cid}/{anim_name}_{idx:02d}] --resume SKIP (h={m['sprite_h']}px, cos={dm['hist_cosine']:.3f})", flush=True)
                 frame_metrics.append({
                     "anim": anim_name, "index": idx, "frame_id": f"{anim_name}_{idx:02d}",
@@ -542,7 +566,7 @@ def main(argv: list[str] | None = None) -> int:
                 check=True,
             )
             m = measure_clean_frame(clean_out)
-            dm = compute_design_match_metrics(base_png, clean_out)
+            dm = compute_design_match_metrics(base_png, clean_out, cid)
             print(
                 f"[class_batch] [{cid}/{anim_name}_{idx:02d}] DesignMatch vs base: "
                 f"cos={dm['hist_cosine']:.3f} l1={dm['hist_l1']:.2f} dBkt={dm['bucket_mean_abs_diff_pp']:.1f}pp "

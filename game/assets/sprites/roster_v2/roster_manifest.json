@@ -1,0 +1,141 @@
+{
+  "canvasSize": 256,
+  "baselineY": 244,
+  "characters": [
+    {
+      "id": "holy_knight",
+      "displayName": "성기사",
+      "subtitle": "칼과 방패",
+      "basePath": "res://assets/sprites/roster_v2/holy_knight/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/holy_knight/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        1.0,
+        0.85,
+        0.42
+      ],
+      "width": 144,
+      "height": 157
+    },
+    {
+      "id": "priest",
+      "displayName": "사제",
+      "subtitle": "지팡이와 흰 비둘기",
+      "basePath": "res://assets/sprites/roster_v2/priest/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/priest/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        0.62,
+        0.86,
+        1.0
+      ],
+      "width": 154,
+      "height": 153
+    },
+    {
+      "id": "archer",
+      "displayName": "아처",
+      "subtitle": "활과 화살통",
+      "basePath": "res://assets/sprites/roster_v2/archer/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/archer/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        0.5,
+        0.94,
+        0.58
+      ],
+      "width": 166,
+      "height": 158
+    },
+    {
+      "id": "fire_wizard",
+      "displayName": "불의 정령술사",
+      "subtitle": "마법서와 불꽃 정령",
+      "basePath": "res://assets/sprites/roster_v2/fire_wizard/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/fire_wizard/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        1.0,
+        0.52,
+        0.2
+      ],
+      "width": 139,
+      "height": 155
+    },
+    {
+      "id": "flame_rogue",
+      "displayName": "여우불 도적",
+      "subtitle": "벚꽃 카타나 · 여우불",
+      "basePath": "res://assets/sprites/roster_v2/flame_rogue/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/flame_rogue/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        1.0,
+        0.5,
+        0.72
+      ],
+      "width": 136,
+      "height": 178
+    },
+    {
+      "id": "axe_warrior",
+      "displayName": "쌍도끼 전사",
+      "subtitle": "쌍도끼 · 야수 모피",
+      "basePath": "res://assets/sprites/roster_v2/axe_warrior/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/axe_warrior/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        0.95,
+        0.36,
+        0.28
+      ],
+      "width": 187,
+      "height": 176
+    },
+    {
+      "id": "fox_enchanter",
+      "displayName": "구미호 부채 술사",
+      "subtitle": "벚꽃 부채 · 여우 영혼",
+      "basePath": "res://assets/sprites/roster_v2/fox_enchanter/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/fox_enchanter/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        1.0,
+        0.62,
+        0.8
+      ],
+      "width": 154,
+      "height": 164
+    },
+    {
+      "id": "lunar_striker",
+      "displayName": "토끼 귀 무투가",
+      "subtitle": "달빛 권갑 · 수인",
+      "basePath": "res://assets/sprites/roster_v2/lunar_striker/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/lunar_striker/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        1.0,
+        0.44,
+        0.4
+      ],
+      "width": 129,
+      "height": 175
+    },
+    {
+      "id": "shadow_witch",
+      "displayName": "그림자 마녀",
+      "subtitle": "자수정 지팡이 · 까마귀",
+      "basePath": "res://assets/sprites/roster_v2/shadow_witch/base.png",
+      "normalPath": "res://assets/sprites/roster_v2/shadow_witch/base_normal.png",
+      "defaultFacingRight": false,
+      "accentColor": [
+        0.76,
+        0.46,
+        1.0
+      ],
+      "width": 166,
+      "height": 172
+    }
+  ]
+}

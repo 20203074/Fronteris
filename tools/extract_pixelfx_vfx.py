@@ -164,6 +164,38 @@ RECIPES: list[dict[str, object]] = [
             "seed": 5,
         },
     },
+    {
+        "key": "holy_judgment_pillar",
+        "group": "combat",
+        "fx_id": "holy/holy-pillar",
+        "fps": 20,
+        "frame_slice": [18, 66],
+        "max_frames": 14,
+        "blend_mode": "add",
+        "clean_alpha_threshold": 42,
+        "min_add_luma": 44,
+        "opts": {
+            "palette": ["#426cb4", "#669ce8", "#9cd0ff", "#dff2ff", "#ffe286", "#fff2b6", "#fffce6", "#ffffff"],
+            "shafts": 7,
+            "seed": 3,
+        },
+    },
+    {
+        "key": "holy_sunburst",
+        "group": "combat",
+        "fx_id": "holy/sunburst",
+        "fps": 18,
+        "frame_slice": [0, 60],
+        "max_frames": 12,
+        "blend_mode": "add",
+        "clean_alpha_threshold": 96,
+        "min_add_luma": 62,
+        "opts": {
+            "palette": ["#4a76c2", "#72a8f2", "#b0dcff", "#ffe48a", "#fff4be", "#fffce8", "#ffffff"],
+            "rays": 8,
+            "seed": 3,
+        },
+    },
     # --- ENVIRONMENT VFX ---
     {
         "key": "campfire_loop",
@@ -261,7 +293,7 @@ RECIPES: list[dict[str, object]] = [
 ]
 
 
-def clean_fringe(arr: np.ndarray, alpha_thresh: int, blend_mode: str) -> np.ndarray:
+def clean_fringe(arr: np.ndarray, alpha_thresh: int, blend_mode: str, min_add_luma: int = 0) -> np.ndarray:
     """Eliminate muddy low-alpha dark fringe so effects look razor-clean over bright Golden Hour terrain."""
     out = arr.copy()
     a = out[..., 3]
@@ -272,8 +304,12 @@ def clean_fringe(arr: np.ndarray, alpha_thresh: int, blend_mode: str) -> np.ndar
         # Weight RGB by alpha so Godot additive BlendMode never adds dark colors at low alpha
         af = (out[..., 3:4].astype(np.float32) / 255.0)
         rgb = np.clip(out[..., :3].astype(np.float32) * af, 0, 255).astype(np.uint8)
+        if min_add_luma > 0:
+            dark_halo = np.max(rgb, axis=2) < min_add_luma
+            rgb[dark_halo] = 0
+            mask = mask | dark_halo
         out[..., :3] = rgb
-        out[..., 3] = np.where(a >= alpha_thresh, 255, 0).astype(np.uint8)
+        out[..., 3] = np.where(~mask, 255, 0).astype(np.uint8)
     else:
         # For alpha-blended opaque pixel art (campfire, smoke, dust, leaves), crisp hard/stepped alpha cutoff
         mask = a < alpha_thresh
@@ -334,11 +370,11 @@ def extract_one(recipe: dict[str, object], tmp_dir: Path, palette_override: list
         crop = np.array(sheet.crop((cx, cy, cx + fw, cy + fh)), dtype=np.uint8)
         frames.append(crop)
 
-    # Optional slice / frame cap for punchy in-game strips
+    # Optional slice & frame cap for punchy in-game strips
     if "frame_slice" in recipe:
         s0, s1 = recipe["frame_slice"]  # type: ignore[misc]
         frames = frames[int(s0):int(s1)]
-    elif "max_frames" in recipe and len(frames) > int(recipe["max_frames"]):
+    if "max_frames" in recipe and len(frames) > int(recipe["max_frames"]):
         cap = int(recipe["max_frames"])
         idx = np.linspace(0, len(frames) - 1, cap).round().astype(int).tolist()
         frames = [frames[i] for i in idx]
@@ -354,9 +390,10 @@ def extract_one(recipe: dict[str, object], tmp_dir: Path, palette_override: list
         fw, fh = tw, th
 
     # Clean alpha fringe per frame & pack into 1-row horizontal strip
+    min_add_luma = int(recipe.get("min_add_luma", 0))
     strip = np.zeros((fh, fw * len(frames), 4), dtype=np.uint8)
     for idx, fr in enumerate(frames):
-        cleaned = clean_fringe(fr, alpha_thresh, blend_mode)
+        cleaned = clean_fringe(fr, alpha_thresh, blend_mode, min_add_luma=min_add_luma)
         strip[:, idx * fw:(idx + 1) * fw, :] = cleaned
 
     out_dir = OUT_BASE / group

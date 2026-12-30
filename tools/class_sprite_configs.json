@@ -388,28 +388,37 @@
       "default_facing_right": false,
       "is_ranged_basic": true,
       "skill_summary": {
-        "J": "원거리 성광 구체 투사체 발사 (BasicProjectileRow=1, hit_spark)",
-        "E": "질풍 돌진 (하늘빛 실루엣 AtlasTexture 잔상 + dash_burst)",
-        "Q": "성광 파동 / 정화 영창 (skill_q 8f, hitFrames 3타 연동)"
+        "J": "원거리 성광 탄환 발사 (BasicProjectileRow=1, hit_spark)",
+        "E": "빛의 걸음 (하늘빛 실루엣 AtlasTexture 잔상 + 축소 dash_burst)",
+        "Q": "성광 심판 (skill_q 8f, hitFrames 3파 연동 성광 기둥 + 마법진 + 시각적 경직 CC)"
       },
       "chroma_key_color": "#00FF00",
       "chroma_key_name": "green",
-      "chroma_prompt_tag": "(green background:1.35)",
+      "chroma_prompt_tag": "(solid lime green background:1.45)",
       "base_bbox": [12, 31, 99, 117],
       "base_height_px": 87,
-      "target_pose_span": 48.0,
+      "target_pose_span": 50.5,
       "pose_archetype": "staff_priest",
-      "default_seed": 820128,
+      "default_seed": 720128,
+      "ipadapter_weight": 0.85,
+      "ipadapter_start_at": 0.0,
+      "ipadapter_end_at": 0.88,
+      "ipadapter_weight_type": "linear",
+      "ipadapter_embeds_scaling": "K+V w/ C penalty",
+      "controlnet_strength": 0.72,
+      "controlnet_end_percent": 0.76,
+      "cfg": 6.2,
       "stabilize": {
         "head_lock_anims": ["idle", "walk"],
         "stabilize_idle_shield": false,
-        "neck_ratio_min": 0.42,
-        "neck_ratio_max": 0.50,
-        "neck_ratio_prefer": 0.46
+        "neck_ratio_min": 0.49,
+        "neck_ratio_max": 0.58,
+        "neck_ratio_prefer": 0.53
       },
-      "positive_anchor": "1boy, solo, chibi, 2-head-tall, pixel art, sprite, fluffy silver white short hair, single curved ahoge, calm violet eyes, gold laurel leaf hair ornament with royal blue ribbon, white and royal navy blue ceremonial priest robe cloak with gold trim and blue diamond chest brooch, white gold boots, small white dove bird hovering above outstretched hand, facing left, full body, simple background, (green background:1.35), flat color, crisp dark outlines, game asset",
-      "weapon_tags": "holding tall ornate golden cleric staff with glowing blue diamond gem and blue tassels",
-      "negative_extra": "green clothing, sword, bow, shield, purple background, blue background",
+      "immutable_identity_anchor": "1boy, solo, chibi, 2-head-tall, small full body sprite centered with wide margin, standing straight upright, three-quarter front view facing left, compact chibi proportion matching reference, pixel art, sprite, clean crisp pixel shading, fluffy warm pearl-white short layered hair, (single curved upward ahoge on crown:1.22), clean smooth pale face, calm violet eyes, (warm gold laurel leaf hair ornament with dark navy ribbon and gold tassel on right side of hair:1.30), (pure ivory white and dark navy blue ceremonial priest robe coat with rich warm gold trim:1.38), white shoulder mantle with gold border and cobalt blue diamond chest brooch, dark navy inner tunic with gold buckle, flared white sleeves with gold cuffs, open white coat tails with dark navy lining and warm gold hem trim, dark navy pants, (ivory white boots with warm gold trim:1.28), full body, simple background, (solid lime green background:1.45), flat color, crisp dark outlines, game asset",
+      "positive_anchor": "1boy, solo, chibi, 2-head-tall, small full body sprite centered with wide margin, standing straight upright, three-quarter front view facing left, compact chibi proportion matching reference, pixel art, sprite, clean crisp pixel shading, fluffy warm pearl-white short layered hair, (single curved upward ahoge on crown:1.22), clean smooth pale face, calm violet eyes, (warm gold laurel leaf hair ornament with dark navy ribbon and gold tassel on right side of hair:1.30), (pure ivory white and dark navy blue ceremonial priest robe coat with rich warm gold trim:1.38), white shoulder mantle with gold border and cobalt blue diamond chest brooch, dark navy inner tunic with gold buckle, flared white sleeves with gold cuffs, open white coat tails with dark navy lining and warm gold hem trim, dark navy pants, (ivory white boots with warm gold trim:1.28), full body, simple background, (solid lime green background:1.45), flat color, crisp dark outlines, game asset",
+      "weapon_tags": "(holding tall rich warm golden cleric staff with circular halo head, cobalt blue diamond gem, and navy tassels in left hand:1.34), (small cute pure white dove bird with wings spread hovering neatly above outstretched open right palm:1.34)",
+      "negative_extra": "sky, blue sky, cyan sky, clouds, glow, aura, light beam, halo, lens flare, bokeh, bright light, bloom, gradient, horizon, grass, outdoors, scenery, purple tint, lavender tint, magenta tint, neon purple, violet lighting, oversaturated, different outfit, changed clothes, dark robe, black robe, black armor, redesigned costume, missing staff, missing dove, crouching, squatting, hunched back, shrinking, chibi squash, bent knees deep, back view, turning away, ground shadow, cast shadow, puddle, noisy pixels, speckled face, magenta noise, hat, hood, veil, crown, sword, bow, shield, book, green clothing, green hair, green eyes, cyan background, turquoise background, teal background, blue background, purple background, zoomed in, close-up, large head, oversized body",
       "anims_meta": {
         "idle": {
           "frames": 6,
@@ -419,10 +428,12 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.72,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.78,
-          "prompt_suffix": "standing serene cleric stance, breathing idle, holding tall golden staff upright, white dove hovering by palm"
+          "ipadapter_weight": 0.86,
+          "ipadapter_end_at": 0.89,
+          "controlnet_strength": 0.68,
+          "controlnet_end_percent": 0.74,
+          "openpose_strength": 0.68,
+          "prompt_suffix": "standing calm upright cleric stance, gentle breathing idle"
         },
         "walk": {
           "frames": 6,
@@ -432,10 +443,20 @@
           "hitFrames": [],
           "nextAnim": null,
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "gentle priest walking stride forward to the left, holding golden staff, white dove fluttering beside hand"
+          "ipadapter_weight": 0.85,
+          "ipadapter_end_at": 0.88,
+          "controlnet_strength": 0.75,
+          "controlnet_end_percent": 0.78,
+          "openpose_strength": 0.75,
+          "prompt_suffix": "walking forward to the left, clear alternating leg stride, golden staff held cleanly forward-left separated from robe",
+          "frame_overrides": {
+            "0": "walking step forward to the left, clear leg separation, golden staff held cleanly forward-left separated from white robe",
+            "1": "wide walking stride contact pose, front white boot stepped forward and rear white boot extended back, golden staff held cleanly forward-left away from robe",
+            "2": "walking passing pose, front boot planted upright and rear knee lifted mid-stride, golden staff held upright forward-left",
+            "3": "walking opposite transition step forward to the left, golden staff held cleanly forward-left separated from robe",
+            "4": "wide opposite walking stride contact pose, white boots stepped wide apart, golden staff held cleanly forward-left away from robe",
+            "5": "opposite passing stride pose, knee lifted cleanly mid-step, golden staff held upright forward-left"
+          }
         },
         "attack_1": {
           "frames": 6,
@@ -445,23 +466,35 @@
           "hitFrames": [2],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "dynamic holy casting pose, thrusting ornate golden staff forward to the left channeling blue light, action pose"
+          "ipadapter_weight": 0.84,
+          "ipadapter_end_at": 0.87,
+          "controlnet_strength": 0.74,
+          "controlnet_end_percent": 0.76,
+          "openpose_strength": 0.74,
+          "prompt_suffix": "upright casting pose, extending tall warm golden staff forward to the left",
+          "frame_overrides": {
+            "0": "upright casting preparation, steadying tall golden staff forward-left and lifting right palm under white dove",
+            "1": "upright casting windup, drawing tall golden staff slightly back and raising right palm under white dove",
+            "2": "upright casting release, extending tall golden staff forward-left clearly separated from robe while lifting right palm under white dove",
+            "3": "upright casting follow-through, golden staff extended forward-left slightly elevated",
+            "4": "upright smooth recovery, lowering golden staff back toward standing stance",
+            "5": "upright serene cleric stance matching reference"
+          }
         },
         "dash": {
           "frames": 4,
-          "fps": 14.0,
+          "fps": 11.0,
           "loop": false,
           "allowMove": false,
           "hitFrames": [],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.68,
-          "ipadapter_end_at": 0.80,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "swift graceful cleric glide dash forward to the left, billowing white and navy priest cape, holding staff back"
+          "ipadapter_weight": 0.84,
+          "ipadapter_end_at": 0.87,
+          "controlnet_strength": 0.75,
+          "controlnet_end_percent": 0.78,
+          "openpose_strength": 0.75,
+          "prompt_suffix": "swift graceful cleric forward glide dash to the left, leaning briskly forward, white and navy robe tails trailing behind"
         },
         "skill_q": {
           "frames": 8,
@@ -471,10 +504,22 @@
           "hitFrames": [2, 4, 6],
           "nextAnim": "idle",
           "max_snap_dist": 0,
-          "ipadapter_weight": 0.66,
-          "ipadapter_end_at": 0.78,
-          "openpose_strength": 0.86,
-          "prompt_suffix": "sacred radiant prayer whirl, raising ornate golden staff high and sweeping holy blessing around, fluttering white dove, action pose"
+          "ipadapter_weight": 0.83,
+          "ipadapter_end_at": 0.86,
+          "controlnet_strength": 0.74,
+          "controlnet_end_percent": 0.76,
+          "openpose_strength": 0.74,
+          "prompt_suffix": "upright prayer invocation, raising tall warm golden staff cleanly while white dove hovers by right palm",
+          "frame_overrides": {
+            "0": "upright prayer invocation start, lifting tall golden staff forward-left and raising right palm",
+            "1": "upright prayer gathering, raising both hands cleanly to shoulder height with tall golden staff",
+            "2": "upright first judgment cast, extending tall golden staff forward-left while lifting right palm high",
+            "3": "upright second prayer gather, lifting both arms wide at shoulder height",
+            "4": "upright second judgment cast, elevating tall golden staff upward-left",
+            "5": "upright peak prayer invocation, raising both hands symmetrically at cheek level with tall golden staff",
+            "6": "upright final judgment cast, extending tall golden staff far forward-left in braced upright stance",
+            "7": "upright serene recovery returning to calm cleric idle stance"
+          }
         }
       }
     }

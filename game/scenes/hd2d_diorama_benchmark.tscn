@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Lookdev/Hd2dDioramaController.cs" id="1_ctrl"]
+
+[node name="Hd2dDioramaBenchmark" type="Node3D"]
+script = ExtResource("1_ctrl")

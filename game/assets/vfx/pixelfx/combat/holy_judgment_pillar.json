@@ -1,0 +1,17 @@
+{
+  "key": "holy_judgment_pillar",
+  "sourceId": "holy/holy-pillar",
+  "sourceRepo": "https://github.com/patch-gg/pixelfx",
+  "license": "MIT",
+  "file": "holy_judgment_pillar.png",
+  "frameCount": 14,
+  "frameWidth": 192,
+  "frameHeight": 232,
+  "fps": 20,
+  "loop": false,
+  "blendMode": "add",
+  "pivot": [
+    96,
+    204
+  ]
+}

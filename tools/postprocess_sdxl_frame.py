@@ -383,11 +383,13 @@ def remove_foot_puddle_and_shadow(arr: np.ndarray, kind: str) -> tuple[np.ndarra
                 and 58 <= max_c <= 175
             )
 
-            # Cool slate / mauve-slate flat ground shadow oval under warm boots in bottom 5px (green chroma)
+            # Cool slate / mauve-slate flat ground shadow oval under boots in bottom 5px (green chroma);
+            # min_c >= 48 protects deep dark-navy boot/robe shading (g=22..37) from ever being touched!
             is_cool_ground_shadow = (
                 kind == "green"
                 and y >= y_max - 5
-                and 58 <= max_c <= 135
+                and 72 <= max_c <= 135
+                and min_c >= 48
                 and r <= 115
                 and b >= r - 10
                 and b >= g + 10

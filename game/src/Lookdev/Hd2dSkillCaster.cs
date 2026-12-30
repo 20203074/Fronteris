@@ -399,31 +399,35 @@ public partial class Hd2dSkillCaster : Node3D
         else
         {
             bool isFireball = cls.Id == CharacterClassCatalog.FireElementalistId;
+            bool isPriestBolt = cls.Id == CharacterClassCatalog.PriestId;
             spr = new Sprite3D
             {
                 Texture = _texBasicProj,
                 Hframes = 4,
                 Vframes = 3,
                 FrameCoords = new Vector2I(0, cls.BasicProjectileRow),
-                PixelSize = isFireball ? 0.023f : 0.022f,
+                PixelSize = isFireball ? 0.023f : (isPriestBolt ? 0.022f : 0.022f),
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
                 Shaded = false,
                 DoubleSided = true,
                 AlphaCut = SpriteBase3D.AlphaCutMode.Disabled,
                 Modulate = isFireball
                     ? new Color(1.16f, 1.10f, 1.04f, 1.0f)
-                    : new Color(1.32f, 1.32f, 1.32f, 1.0f),
+                    : (isPriestBolt
+                        ? new Color(1.16f, 1.22f, 1.28f, 1.0f)
+                        : new Color(1.32f, 1.32f, 1.32f, 1.0f)),
                 RotationDegrees = new Vector3(-28.0f, 0.0f, 0.0f),
             };
         }
         root.AddChild(spr);
 
         bool isFireElem = cls.Id == CharacterClassCatalog.FireElementalistId;
+        bool isPriest = cls.Id == CharacterClassCatalog.PriestId;
         var light = new OmniLight3D
         {
             LightColor = cls.AccentColor,
-            LightEnergy = useCrispArrow ? 0.45f : (isFireElem ? 1.35f : 1.9f),
-            OmniRange = useCrispArrow ? 1.5f : (isFireElem ? 2.4f : 2.8f),
+            LightEnergy = useCrispArrow ? 0.45f : ((isFireElem || isPriest) ? 1.35f : 1.9f),
+            OmniRange = useCrispArrow ? 1.5f : ((isFireElem || isPriest) ? 2.4f : 2.8f),
             ShadowEnabled = false,
         };
         root.AddChild(light);
@@ -434,7 +438,7 @@ public partial class Hd2dSkillCaster : Node3D
 
         SpawnHitSparkFlipbook(muzzlePos, cls.AccentColor, pixelSize: useCrispArrow ? 0.011f : 0.014f);
 
-        float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : (isFireElem ? 11.2f : 10.2f);
+        float speed = cls.Id == CharacterClassCatalog.ArcherId ? 13.0f : (isPriest ? 11.4f : (isFireElem ? 11.2f : 10.2f));
         _projectiles.Add(new ActiveProjectile
         {
             Root = root,
@@ -568,6 +572,13 @@ public partial class Hd2dSkillCaster : Node3D
         if (Player.CurrentClass.Id == CharacterClassCatalog.FireElementalistId)
         {
             FireElementalistFirestormWave(spec, hitIdx, dmgPerHit, isCrimson);
+            return;
+        }
+
+        // Priest dedicated ranged Q ([Q] 성광 심판): synchronized 3-wave Holy Judgment pillars + rune circle + CC stagger on skill_q hitFrames ([2, 4, 6])
+        if (Player.CurrentClass.Id == CharacterClassCatalog.PriestId)
+        {
+            FirePriestHolyJudgmentWave(spec, hitIdx, dmgPerHit, isCrimson);
             return;
         }
 
@@ -813,6 +824,144 @@ public partial class Hd2dSkillCaster : Node3D
         }
 
         int hitCount = ApplyAoEDamage(blastCenter, aoeRadius, dmgPerHit, fireAccent, isStagger: hitIdx == 2, triggerHitstop: hitIdx == 0);
+        if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
+        {
+            SpawnPlayerHealPopup(spec.HealPerHit * hitCount);
+        }
+    }
+
+    private void FirePriestHolyJudgmentWave(CompiledSkillSpec spec, int hitIdx, int dmgPerHit, bool isCrimson)
+    {
+        if (Player == null) return;
+
+        Vector3 forward = GetFlatForward();
+        Vector3 right = new Vector3(-forward.Z, 0.0f, forward.X).Normalized();
+        Vector3 origin = Player.GlobalPosition;
+        Vector3 blastCenter = origin + forward * 2.35f;
+
+        // Soft-lock Holy Judgment epicenter onto the closest forward target within ranged reach (0.65m..3.95m)
+        float bestDist = float.MaxValue;
+        Vector2 fFlat = new Vector2(forward.X, forward.Z).Normalized();
+        foreach (Node node in GetTree().GetNodesInGroup(SkillTargetDummy.TargetGroup))
+        {
+            if (node is not IDamageableTarget target) continue;
+            Vector3 tPos = target.GetTargetWorldPosition();
+            Vector2 dFlat = new Vector2(tPos.X - origin.X, tPos.Z - origin.Z);
+            float dist = dFlat.Length();
+            if (dist < 0.65f || dist > 3.95f) continue;
+            if (dFlat.Normalized().Dot(fFlat) >= 0.35f && dist < bestDist)
+            {
+                bestDist = dist;
+                blastCenter = new Vector3(tPos.X, origin.Y, tPos.Z);
+            }
+        }
+
+        Color holyAccent = isCrimson
+            ? new Color(1.0f, 0.72f, 0.42f, 1.0f)
+            : new Color(0.68f, 0.90f, 1.0f, 1.0f);
+        float aoeRadius = MathF.Max(1.90f, spec.Radius);
+
+        // Clean additive pixelfx Holy Judgment layering (BlendMode.Add -> zero dark twilight edges or smoke!)
+        if (hitIdx == 0)
+        {
+            // Golden staff-tip cast spark
+            SpawnHitSparkFlipbook(Player.GetWeaponMuzzleWorldPosition(), holyAccent, pixelSize: 0.012f);
+
+            // Radiant sky-gold sacred rune circle flat on ground under the Holy Judgment mark
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "env",
+                "portal_rune_circle",
+                blastCenter + new Vector3(0.0f, 0.06f, 0.0f),
+                pixelSize: 0.022f,
+                tint: new Color(0.74f, 0.92f, 1.0f, 0.90f),
+                billboard: false,
+                rotationDegrees: new Vector3(-90.0f, 0.0f, 0.0f),
+                fadeOut: true);
+
+            // Descending heavenly pixel holy pillar (shafts + sun iris + floor sigil + drifting white feathers!)
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "holy_judgment_pillar",
+                blastCenter + new Vector3(0.0f, 1.30f, 0.0f),
+                pixelSize: 0.0125f,
+                tint: new Color(0.96f, 0.98f, 1.0f, 0.98f),
+                billboard: true,
+                fadeOut: true);
+
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 1.05f, 0.0f), holyAccent, 2.3f, 4.2f, 0.65f);
+        }
+        else if (hitIdx == 1)
+        {
+            // Twin flanking descending heavenly pillars + sacred seal shimmer at center
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "holy_judgment_pillar",
+                blastCenter - right * 0.78f + new Vector3(0.0f, 1.20f, 0.0f),
+                pixelSize: 0.0102f,
+                tint: new Color(0.92f, 0.96f, 1.0f, 0.94f),
+                billboard: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "holy_judgment_pillar",
+                blastCenter + right * 0.78f + new Vector3(0.0f, 1.20f, 0.0f),
+                pixelSize: 0.0102f,
+                tint: new Color(0.92f, 0.96f, 1.0f, 0.94f),
+                billboard: true,
+                flipH: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "divine_shield",
+                blastCenter + new Vector3(0.0f, 0.58f, 0.0f),
+                pixelSize: 0.016f,
+                tint: new Color(0.84f, 0.94f, 1.0f, 0.86f),
+                billboard: true,
+                fadeOut: true);
+
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 1.05f, 0.0f), holyAccent, 2.1f, 4.2f, 0.55f);
+        }
+        else
+        {
+            // Wave 3 Climax: grand central Holy Judgment pillar + radiant sunburst + celestial shockwave ring + Visual CC Stagger!
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "holy_judgment_pillar",
+                blastCenter + new Vector3(0.0f, 1.42f, 0.0f),
+                pixelSize: 0.0138f,
+                tint: new Color(1.0f, 0.98f, 0.92f, 1.0f),
+                billboard: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "holy_sunburst",
+                blastCenter + new Vector3(0.0f, 0.72f, 0.0f),
+                pixelSize: 0.0135f,
+                tint: new Color(1.0f, 0.96f, 0.88f, 0.94f),
+                billboard: true,
+                fadeOut: true);
+            PixelfxLibrary.SpawnOneShot(
+                GetVfxContainer(),
+                "combat",
+                "spin_slash_gold",
+                blastCenter + new Vector3(0.0f, 0.34f, 0.0f),
+                pixelSize: 0.0155f,
+                tint: new Color(0.84f, 0.95f, 1.0f, 0.90f),
+                billboard: false,
+                rotationDegrees: new Vector3(-66.0f, 0.0f, 0.0f),
+                fadeOut: true);
+
+            SpawnEphemeralLight(blastCenter + new Vector3(0.0f, 1.15f, 0.0f), new Color(1.0f, 0.95f, 0.76f, 1.0f), 2.6f, 4.6f, 0.55f);
+        }
+
+        int hitCount = ApplyAoEDamage(blastCenter, aoeRadius, dmgPerHit, holyAccent, isStagger: hitIdx == 2, triggerHitstop: hitIdx == 0);
         if (isCrimson && hitCount > 0 && spec.HealPerHit > 0)
         {
             SpawnPlayerHealPopup(spec.HealPerHit * hitCount);

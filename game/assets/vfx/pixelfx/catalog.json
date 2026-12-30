@@ -254,6 +254,40 @@
         92,
         232
       ]
+    },
+    {
+      "key": "holy_judgment_pillar",
+      "sourceId": "holy/holy-pillar",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "holy_judgment_pillar.png",
+      "frameCount": 14,
+      "frameWidth": 192,
+      "frameHeight": 232,
+      "fps": 20,
+      "loop": false,
+      "blendMode": "add",
+      "pivot": [
+        96,
+        204
+      ]
+    },
+    {
+      "key": "holy_sunburst",
+      "sourceId": "holy/sunburst",
+      "sourceRepo": "https://github.com/patch-gg/pixelfx",
+      "license": "MIT",
+      "file": "holy_sunburst.png",
+      "frameCount": 12,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "fps": 18,
+      "loop": true,
+      "blendMode": "add",
+      "pivot": [
+        64,
+        64
+      ]
     }
   ]
 }
